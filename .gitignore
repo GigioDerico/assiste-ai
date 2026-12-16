@@ -1,4 +1,8 @@
 .env
 .env.*
+!.env.example
 .worktrees/
 .superpowers/
+.expo/
+dist/
+node_modules/

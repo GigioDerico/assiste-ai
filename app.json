@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "Assiste Aí",
+    "slug": "assiste-ai",
+    "version": "1.0.0",
+    "scheme": "assisteai",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-image"
+    ]
+  }
+}
