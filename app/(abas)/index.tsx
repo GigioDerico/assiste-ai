@@ -22,11 +22,13 @@ import {
   useLancamentosSemana,
   useVistosPorUltimo,
 } from '../../src/dados/consultas/busca';
+import { useEstadoTitulosUsuario } from '../../src/dados/consultas/listas';
 import {
   formatarSubtituloBusca,
   type FiltroBusca,
   type ItemBusca,
 } from '../../src/dominio/busca';
+import { resolverEstadoTitulo } from '../../src/dominio/listas';
 import { useTema } from '../../src/temas/ThemeProvider';
 import { useResponsivo } from '../../src/temas/useResponsivo';
 
@@ -95,6 +97,7 @@ export default function BuscaScreen() {
   const buscaQuery = useBusca(termo, filtro);
   const lancamentosQuery = useLancamentosSemana(filtro);
   const vistosQuery = useVistosPorUltimo();
+  const estadoTitulos = useEstadoTitulosUsuario();
 
   const colunas = ehTelaLarga ? 5 : ehDesktop ? 4 : largura > 480 ? 3 : 2;
   const gapGrade = ehDesktop ? 20 : 12;
@@ -197,6 +200,11 @@ export default function BuscaScreen() {
             >
               {linha.map((item) => {
                 const subtitulo = formatarSubtituloBusca(item);
+                const estadoUsuario = resolverEstadoTitulo(
+                  item.kind,
+                  item.id,
+                  estadoTitulos.mapaEstados,
+                );
 
                 return (
                   <Pressable
@@ -243,6 +251,21 @@ export default function BuscaScreen() {
                         ]}
                       >
                         {subtitulo}
+                      </Text>
+                    ) : null}
+                    {estadoUsuario ? (
+                      <Text
+                        numberOfLines={2}
+                        style={[
+                          estilos.gradeEstado,
+                          {
+                            color: tema.cor.destaqueTexto,
+                            fontFamily: tema.fonte.textoSemi,
+                            fontVariant: ['tabular-nums'],
+                          },
+                        ]}
+                      >
+                        {estadoUsuario}
                       </Text>
                     ) : null}
                   </Pressable>
@@ -810,6 +833,10 @@ const estilos = StyleSheet.create({
     lineHeight: 20,
   },
   gradeSubtitulo: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  gradeEstado: {
     fontSize: 13,
     lineHeight: 18,
   },
