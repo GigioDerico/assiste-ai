@@ -36,6 +36,7 @@ function invalidarConsultasTitulo(
     queryClient.invalidateQueries({ queryKey: ['watchlist'] }),
     queryClient.invalidateQueries({ queryKey: ['estado-titulos-usuario'] }),
     queryClient.invalidateQueries({ queryKey: ['selos-titulo', tipoSelo, tmdbId] }),
+    queryClient.invalidateQueries({ queryKey: ['meus-selos'] }),
     queryClient.invalidateQueries({ queryKey: ['ranking-selos'] }),
   ]);
 }
@@ -201,13 +202,13 @@ export function useDesmarcarAssistido() {
       mediaType: 'movie' | 'tv';
       tmdbId: number;
       seasonNumber?: number | null;
+      todasTemporadas?: boolean;
     }) => {
       const userId = sessao?.user?.id;
       if (!userId) {
         throw new Error('Faça login para editar seus assistidos.');
       }
 
-      const temporada = params.seasonNumber ?? null;
       const query = supabase
         .from('watch_entries')
         .delete()
@@ -215,8 +216,10 @@ export function useDesmarcarAssistido() {
         .eq('media_type', params.mediaType)
         .eq('tmdb_id', params.tmdbId);
 
-      const { error } =
-        temporada === null
+      const temporada = params.seasonNumber ?? null;
+      const { error } = params.todasTemporadas
+        ? await query
+        : temporada === null
           ? await query.is('season_number', null)
           : await query.eq('season_number', temporada);
 

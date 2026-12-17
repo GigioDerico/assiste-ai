@@ -243,6 +243,7 @@ export function useToggleSelo() {
         queryClient.invalidateQueries({
           queryKey: ['selos-titulo', params.tipo, params.tmdbId],
         }),
+        queryClient.invalidateQueries({ queryKey: ['meus-selos'] }),
         queryClient.invalidateQueries({ queryKey: ['ranking-selos'] }),
       ]);
     },
@@ -284,4 +285,56 @@ export function useRankingSelos(
     },
     enabled: Boolean(userId && habilitado),
   });
+}
+
+export interface MeuSeloResumo {
+  tipo: TipoSelo;
+  tmdbId: number;
+  temporada: number | null;
+}
+
+const CHAVE_FILME = (tmdbId: number) => `movie:${tmdbId}`;
+const CHAVE_SERIE = (tmdbId: number) => `tv:${tmdbId}`;
+
+/** Consulta leve dos selos já dados pelo usuário para exibir o estado nos cards de filmes e séries. */
+export function useMeusSelos() {
+  const { sessao } = useSession();
+  const userId = sessao?.user?.id ?? null;
+
+  const consulta = useQuery<Set<string>>({
+    queryKey: ['meus-selos', userId],
+    queryFn: async () => {
+      if (!userId) {
+        return new Set<string>();
+      }
+
+      const { data, error } = await supabase
+        .from('selos')
+        .select('tipo, tmdb_id, temporada')
+        .eq('user_id', userId);
+
+      if (error) {
+        throw error;
+      }
+
+      const conjunto = new Set<string>();
+      for (const row of data ?? []) {
+        if (row.tipo === 'filme') {
+          conjunto.add(CHAVE_FILME(row.tmdb_id));
+        } else if (row.tipo === 'temporada') {
+          conjunto.add(CHAVE_SERIE(row.tmdb_id));
+        }
+      }
+      return conjunto;
+    },
+    enabled: Boolean(userId),
+  });
+
+  const conjunto = consulta.data ?? new Set<string>();
+
+  return {
+    temSelo: (mediaType: 'movie' | 'tv', tmdbId: number) =>
+      conjunto.has(mediaType === 'movie' ? CHAVE_FILME(tmdbId) : CHAVE_SERIE(tmdbId)),
+    isLoading: userId ? consulta.isLoading : false,
+  };
 }

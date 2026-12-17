@@ -16,9 +16,10 @@ import { Botao } from '../../src/componentes/Botao';
 import { CardPoster } from '../../src/componentes/CardPoster';
 import { Cartao } from '../../src/componentes/Cartao';
 import { IconeOlho } from '../../src/componentes/Icones';
+import { ModalClassificarRapido } from '../../src/componentes/ModalClassificarRapido';
 import { Poster } from '../../src/componentes/Poster';
 import { ShellWeb } from '../../src/componentes/ShellWeb';
-import { useEstadoTitulosUsuario } from '../../src/dados/consultas/listas';
+import { useAcoesCardTitulo } from '../../src/dados/consultas/acoesCard';
 import { usePessoa } from '../../src/dados/consultas/pessoa';
 import { useTraduzirTexto } from '../../src/dados/consultas/titulo';
 import { resolverEstadoFilmografia } from '../../src/dominio/listas';
@@ -113,7 +114,8 @@ export default function PessoaScreen() {
   const parametroValido = personId !== null;
 
   const pessoaQuery = usePessoa(personId);
-  const estadoTitulos = useEstadoTitulosUsuario();
+  const acoesCard = useAcoesCardTitulo();
+  const { estadoTitulos } = acoesCard;
   const traduzir = useTraduzirTexto();
   const pessoa = pessoaQuery.data;
 
@@ -244,6 +246,13 @@ export default function PessoaScreen() {
                   titulo={obra.title}
                   subtitulo={subtitulo}
                   posterPath={obra.posterPath}
+                  acoesCard={acoesCard.construirAcoesCard({
+                    mediaType: obra.mediaType,
+                    tmdbId: obra.tmdbId,
+                    title: obra.title,
+                    year: obra.year,
+                    posterPath: obra.posterPath,
+                  })}
                   accessibilityLabel={`${obra.title}. ${subtitulo}. Abrir página`}
                   onPress={() => router.push(rotaParaCredito(obra))}
                 />
@@ -609,6 +618,19 @@ export default function PessoaScreen() {
             </View>
           </View>
         </ScrollView>
+
+        <ModalClassificarRapido
+          item={acoesCard.itemClassificar}
+          seloDado={
+            acoesCard.itemClassificar
+              ? acoesCard.meusSelos.temSelo(
+                  acoesCard.itemClassificar.mediaType,
+                  acoesCard.itemClassificar.tmdbId,
+                )
+              : false
+          }
+          aoFechar={acoesCard.fecharClassificar}
+        />
       </SafeAreaView>
     </ShellWeb>
   );

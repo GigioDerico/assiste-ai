@@ -21,14 +21,15 @@ import {
   MOSTRAR_FAIXA_EM_CARTAZ,
 } from '../../src/componentes/FaixaEmCartaz';
 import { IconeOlho } from '../../src/componentes/Icones';
+import { ModalClassificarRapido } from '../../src/componentes/ModalClassificarRapido';
 import { PicoteVertical } from '../../src/componentes/Picote';
 import { Poster } from '../../src/componentes/Poster';
+import { useAcoesCardTitulo } from '../../src/dados/consultas/acoesCard';
 import {
   useBusca,
   useLancamentosSemana,
   useVistosPorUltimo,
 } from '../../src/dados/consultas/busca';
-import { useEstadoTitulosUsuario } from '../../src/dados/consultas/listas';
 import {
   formatarSubtituloBusca,
   type FiltroBusca,
@@ -103,7 +104,8 @@ export default function BuscaScreen() {
   const buscaQuery = useBusca(termo, filtro);
   const lancamentosQuery = useLancamentosSemana(filtro);
   const vistosQuery = useVistosPorUltimo();
-  const estadoTitulos = useEstadoTitulosUsuario();
+  const acoesCard = useAcoesCardTitulo();
+  const { estadoTitulos } = acoesCard;
 
   const colunas = ehTelaLarga ? 5 : ehDesktop ? 4 : largura > 480 ? 3 : 2;
   const gapGrade = ehDesktop ? 20 : 12;
@@ -321,14 +323,16 @@ export default function BuscaScreen() {
             >
               {linha.map((item) => {
                 const subtitulo = formatarSubtituloBusca(item);
-                const estadoUsuario = resolverEstadoTitulo(
-                  item.kind,
-                  item.id,
-                  estadoTitulos.mapaEstados,
-                );
-                const statusAssistido = Boolean(
-                  estadoUsuario && estadoUsuario !== 'Na lista Quero assistir',
-                );
+                const acoesItem =
+                  item.kind === 'movie' || item.kind === 'tv'
+                    ? acoesCard.construirAcoesCard({
+                        mediaType: item.kind,
+                        tmdbId: item.id,
+                        title: item.title,
+                        year: item.year,
+                        posterPath: item.posterOrProfilePath,
+                      })
+                    : null;
 
                 return (
                   <View
@@ -339,9 +343,7 @@ export default function BuscaScreen() {
                       titulo={item.title}
                       subtitulo={subtitulo}
                       posterPath={item.posterOrProfilePath}
-                      statusTexto={estadoUsuario}
-                      statusAssistido={statusAssistido}
-                      statusDestacado={Boolean(estadoUsuario)}
+                      acoesCard={acoesItem}
                       accessibilityLabel={
                         subtitulo ? `${item.title}. ${subtitulo}. Abrir página` : item.title
                       }
@@ -382,14 +384,16 @@ export default function BuscaScreen() {
           {itens.map((item) => {
             const tipoRotulo = item.kind === 'tv' ? 'Série' : 'Filme';
             const subtituloCurto = item.year ? `${tipoRotulo} · ${item.year}` : tipoRotulo;
-            const estadoUsuario = resolverEstadoTitulo(
-              item.kind,
-              item.id,
-              estadoTitulos.mapaEstados,
-            );
-            const statusAssistido = Boolean(
-              estadoUsuario && estadoUsuario !== 'Em Próximas atrações',
-            );
+            const acoesItem =
+              item.kind === 'movie' || item.kind === 'tv'
+                ? acoesCard.construirAcoesCard({
+                    mediaType: item.kind,
+                    tmdbId: item.id,
+                    title: item.title,
+                    year: item.year,
+                    posterPath: item.posterOrProfilePath,
+                  })
+                : null;
 
             return (
               <View
@@ -400,9 +404,7 @@ export default function BuscaScreen() {
                   titulo={item.title}
                   subtitulo={subtituloCurto}
                   posterPath={item.posterOrProfilePath}
-                  statusTexto={estadoUsuario}
-                  statusAssistido={statusAssistido}
-                  statusDestacado={Boolean(estadoUsuario)}
+                  acoesCard={acoesItem}
                   accessibilityLabel={`${item.title}. ${subtituloCurto}`}
                   onPress={() => router.push(rotaParaItem(item))}
                 />
@@ -802,6 +804,19 @@ export default function BuscaScreen() {
 
         <View style={estilos.corpo}>{renderizarCorpo()}</View>
       </View>
+
+      <ModalClassificarRapido
+        item={acoesCard.itemClassificar}
+        seloDado={
+          acoesCard.itemClassificar
+            ? acoesCard.meusSelos.temSelo(
+                acoesCard.itemClassificar.mediaType,
+                acoesCard.itemClassificar.tmdbId,
+              )
+            : false
+        }
+        aoFechar={acoesCard.fecharClassificar}
+      />
     </SafeAreaView>
   );
 }

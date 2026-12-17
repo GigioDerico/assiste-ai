@@ -13,8 +13,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Botao } from '../../src/componentes/Botao';
 import { CardPoster } from '../../src/componentes/CardPoster';
 import { IconeLixeira, IconeOlho } from '../../src/componentes/Icones';
+import { ModalClassificarRapido } from '../../src/componentes/ModalClassificarRapido';
 import { PicoteVertical } from '../../src/componentes/Picote';
 import { Poster } from '../../src/componentes/Poster';
+import { useAcoesCardTitulo } from '../../src/dados/consultas/acoesCard';
 import { useToggleQueroAssistir } from '../../src/dados/consultas/avaliacoes';
 import {
   useAssistidos,
@@ -81,6 +83,7 @@ export default function ListasScreen() {
   const assistidos = useAssistidos();
   const queroAssistir = useQueroAssistir();
   const toggleQueroAssistir = useToggleQueroAssistir();
+  const acoesCard = useAcoesCardTitulo();
 
   const colunas = ehTelaLarga ? 5 : ehDesktop ? 4 : largura > 480 ? 3 : 2;
   const gapGrade = ehDesktop ? 20 : 12;
@@ -278,6 +281,13 @@ export default function ListasScreen() {
                       subtitulo={subtitulo}
                       posterPath={item.posterPath}
                       badgeNota={notaCompacta}
+                      acoesCard={acoesCard.construirAcoesCard({
+                        mediaType: item.mediaType,
+                        tmdbId: item.tmdbId,
+                        title: item.title,
+                        year: item.year,
+                        posterPath: item.posterPath,
+                      })}
                       accessibilityLabel={`${item.title}. ${subtitulo}. Nota ${item.rotuloNota}`}
                       onPress={() => router.push(rotaTitulo(item.mediaType, item.tmdbId))}
                     />
@@ -460,34 +470,15 @@ export default function ListasScreen() {
                       titulo={item.title}
                       subtitulo={subtitulo}
                       posterPath={item.posterPath}
+                      acoesCard={acoesCard.construirAcoesCard({
+                        mediaType: item.mediaType,
+                        tmdbId: item.tmdbId,
+                        title: item.title,
+                        year: item.year,
+                        posterPath: item.posterPath,
+                      })}
                       accessibilityLabel={`${item.title}. ${subtitulo}. Abrir página`}
                       onPress={() => router.push(rotaTitulo(item.mediaType, item.tmdbId))}
-                      acaoTopoDireito={
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={`Tirar ${item.title} da lista`}
-                          onPress={(evento) => {
-                            evento?.stopPropagation?.();
-                            void toggleQueroAssistir.mutateAsync({
-                              mediaType: item.mediaType,
-                              tmdbId: item.tmdbId,
-                              naListaAtual: true,
-                            });
-                          }}
-                          disabled={toggleQueroAssistir.isPending}
-                          style={({ pressed }) => [
-                            estilos.botaoLixeira,
-                            {
-                              backgroundColor: tema.cor.superficie,
-                              borderColor: tema.cor.borda,
-                              shadowColor: tema.extras.sombraCor,
-                            },
-                            pressed && estilos.pressionado,
-                          ]}
-                        >
-                          <IconeLixeira cor={tema.cor.destaqueTexto} tamanho={18} />
-                        </Pressable>
-                      }
                     />
                   </View>
                 );
@@ -629,6 +620,19 @@ export default function ListasScreen() {
             : renderizarQueroAssistir()}
         </View>
       </ScrollView>
+
+      <ModalClassificarRapido
+        item={acoesCard.itemClassificar}
+        seloDado={
+          acoesCard.itemClassificar
+            ? acoesCard.meusSelos.temSelo(
+                acoesCard.itemClassificar.mediaType,
+                acoesCard.itemClassificar.tmdbId,
+              )
+            : false
+        }
+        aoFechar={acoesCard.fecharClassificar}
+      />
     </SafeAreaView>
   );
 }

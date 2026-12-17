@@ -40,6 +40,15 @@ jest.mock('../../../src/dados/consultas/avaliacoes', () => ({
   useToggleQueroAssistir: jest.fn(),
 }));
 
+const mockUseAcoesCardTitulo = jest.fn();
+jest.mock('../../../src/dados/consultas/acoesCard', () => ({
+  useAcoesCardTitulo: () => mockUseAcoesCardTitulo(),
+}));
+
+jest.mock('../../../src/componentes/ModalClassificarRapido', () => ({
+  ModalClassificarRapido: () => null,
+}));
+
 const mockUseAssistidos = useAssistidos as jest.MockedFunction<typeof useAssistidos>;
 const mockUseQueroAssistir = useQueroAssistir as jest.MockedFunction<typeof useQueroAssistir>;
 const mockUseToggleQueroAssistir = useToggleQueroAssistir as jest.MockedFunction<
@@ -72,6 +81,31 @@ describe('Tela 6 · Minhas listas (app/(abas)/listas.tsx)', () => {
       mutateAsync: mockMutateToggle,
       isPending: false,
     } as unknown as ReturnType<typeof useToggleQueroAssistir>);
+
+    mockUseAcoesCardTitulo.mockReturnValue({
+      estadoTitulos: { mapaEstados: new Map(), isLoading: false },
+      meusSelos: { temSelo: () => false, isLoading: false },
+      itemClassificar: null,
+      fecharClassificar: jest.fn(),
+      construirAcoesCard: (item: {
+        mediaType: 'movie' | 'tv';
+        tmdbId: number;
+      }) => ({
+        mediaType: item.mediaType,
+        naLista: true,
+        assistido: false,
+        seloDado: false,
+        ocupado: false,
+        onAlternarQueroAssistir: () =>
+          mockMutateToggle({
+            mediaType: item.mediaType,
+            tmdbId: item.tmdbId,
+            naListaAtual: true,
+          }),
+        onAlternarAssistido: jest.fn(),
+        onAlternarSelo: jest.fn(),
+      }),
+    });
 
     mockUseAssistidos.mockReturnValue({
       itens: [
@@ -156,8 +190,10 @@ describe('Tela 6 · Minhas listas (app/(abas)/listas.tsx)', () => {
     expect(screen.getByText('Ruptura')).toBeTruthy();
     expect(screen.getByText('Série · 2022 · 2 temporadas')).toBeTruthy();
 
-    const botaoTirar = screen.getByRole('button', { name: 'Tirar Ruptura da lista' });
-    expect(StyleSheet.flatten(botaoTirar.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    const botaoTirar = screen.getByRole('button', {
+      name: 'Tirar Ruptura de Próximas atrações',
+    });
+    expect(StyleSheet.flatten(botaoTirar.props.style).minHeight).toBeUndefined();
 
     await fireEvent.press(botaoTirar);
     expect(mockMutateToggle).toHaveBeenCalledWith({

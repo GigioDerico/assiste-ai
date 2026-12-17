@@ -2,9 +2,21 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useTema } from '../temas/ThemeProvider';
-import { IconeOlho } from './Icones';
+import { IconeBookmark, IconeOlho, IconeSelo } from './Icones';
 import { PicoteHorizontal } from './Picote';
 import { Poster } from './Poster';
+
+/** Estado e callbacks dos 3 ícones de ação rápida exibidos na parte superior do card. */
+export interface AcoesCardPoster {
+  mediaType: 'movie' | 'tv';
+  naLista: boolean;
+  assistido: boolean;
+  seloDado: boolean;
+  ocupado?: boolean;
+  onAlternarQueroAssistir: () => void | Promise<void>;
+  onAlternarAssistido: () => void | Promise<void>;
+  onAlternarSelo: () => void | Promise<void>;
+}
 
 export interface CardPosterProps {
   titulo: string;
@@ -14,9 +26,11 @@ export interface CardPosterProps {
   onPress: () => void;
   /** Nota (1 a 10) ou texto compacto (ex: "T2 · 8") para o badge circular no canto do pôster. */
   badgeNota?: string | number | null;
-  /** Botão ou ação sobreposta no canto superior direito do pôster (ex: botão lixeira). */
+  /** Botão ou ação sobreposta no canto superior direito do pôster (legado quando `acoesCard` não é usado). */
   acaoTopoDireito?: React.ReactNode;
-  /** Texto de status abaixo do subtítulo (ex: "Sua nota 9", "Na lista Quero assistir"). */
+  /** Barra superior com 3 ícones de ação rápida (Quero assistir, Assistido/Classificar e Selo). */
+  acoesCard?: AcoesCardPoster | null;
+  /** Texto de status abaixo do subtítulo (ignorado quando `acoesCard` está ativo). */
   statusTexto?: string | null;
   /** Exibe ícone de olho antes de `statusTexto` quando o título já foi assistido. */
   statusAssistido?: boolean;
@@ -37,6 +51,7 @@ export function CardPoster({
   onPress,
   badgeNota = null,
   acaoTopoDireito = null,
+  acoesCard = null,
   statusTexto = null,
   statusAssistido = false,
   statusDestacado = false,
@@ -44,6 +59,11 @@ export function CardPoster({
   style,
 }: CardPosterProps) {
   const { tema } = useTema();
+  const mostrarStatusRodape = Boolean(statusTexto && !acoesCard);
+  const seloDesabilitado = Boolean(
+    acoesCard && acoesCard.mediaType === 'movie' && !acoesCard.assistido,
+  );
+  const queroAssistirDesabilitado = Boolean(acoesCard?.assistido);
 
   return (
     <Pressable
@@ -71,10 +91,142 @@ export function CardPoster({
           raio={0}
           textoAlternativo={`Pôster de ${titulo}`}
         />
+
+        {acoesCard ? (
+          <View style={estilos.barraAcoesTopo}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                acoesCard.naLista
+                  ? `Tirar ${titulo} de Próximas atrações`
+                  : `Adicionar ${titulo} em Próximas atrações`
+              }
+              accessibilityState={{
+                selected: acoesCard.naLista,
+                disabled: Boolean(acoesCard.ocupado || queroAssistirDesabilitado),
+              }}
+              disabled={Boolean(acoesCard.ocupado || queroAssistirDesabilitado)}
+              onPress={(evento) => {
+                evento?.stopPropagation?.();
+                void acoesCard.onAlternarQueroAssistir();
+              }}
+              style={({ pressed }) => [
+                estilos.botaoIconeTopo,
+                {
+                  backgroundColor: acoesCard.naLista
+                    ? tema.cor.destaque
+                    : tema.cor.superficie,
+                  borderColor: acoesCard.naLista
+                    ? tema.cor.destaque
+                    : tema.cor.borda,
+                  shadowColor: tema.extras.sombraCor,
+                  opacity: queroAssistirDesabilitado ? 0.42 : 0.94,
+                },
+                pressed && estilos.pressionado,
+              ]}
+            >
+              <IconeBookmark
+                cor={
+                  acoesCard.naLista
+                    ? tema.cor.sobreDestaque
+                    : tema.cor.texto
+                }
+                tamanho={16}
+              />
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                acoesCard.assistido
+                  ? `Desmarcar ${titulo} como assistido`
+                  : `Marcar ${titulo} como assistido e classificar`
+              }
+              accessibilityState={{
+                selected: acoesCard.assistido,
+                disabled: Boolean(acoesCard.ocupado),
+              }}
+              disabled={Boolean(acoesCard.ocupado)}
+              onPress={(evento) => {
+                evento?.stopPropagation?.();
+                void acoesCard.onAlternarAssistido();
+              }}
+              style={({ pressed }) => [
+                estilos.botaoIconeTopo,
+                {
+                  backgroundColor: acoesCard.assistido
+                    ? tema.cor.destaque
+                    : tema.cor.superficie,
+                  borderColor: acoesCard.assistido
+                    ? tema.cor.destaque
+                    : tema.cor.borda,
+                  shadowColor: tema.extras.sombraCor,
+                },
+                pressed && estilos.pressionado,
+              ]}
+            >
+              <IconeOlho
+                cor={
+                  acoesCard.assistido
+                    ? tema.cor.sobreDestaque
+                    : tema.cor.texto
+                }
+                tamanho={16}
+              />
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                acoesCard.mediaType === 'tv'
+                  ? `Escolher temporada de ${titulo} para o selo Assiste Aí`
+                  : acoesCard.seloDado
+                    ? `Tirar o selo Assiste Aí de ${titulo}`
+                    : `Dar o selo Assiste Aí para ${titulo}`
+              }
+              accessibilityState={{
+                selected: acoesCard.seloDado,
+                disabled: Boolean(acoesCard.ocupado || seloDesabilitado),
+              }}
+              disabled={Boolean(acoesCard.ocupado || seloDesabilitado)}
+              onPress={(evento) => {
+                evento?.stopPropagation?.();
+                void acoesCard.onAlternarSelo();
+              }}
+              style={({ pressed }) => [
+                estilos.botaoIconeTopo,
+                {
+                  backgroundColor: acoesCard.seloDado
+                    ? tema.cor.destaque
+                    : tema.cor.superficie,
+                  borderColor: acoesCard.seloDado
+                    ? tema.cor.destaque
+                    : tema.cor.borda,
+                  shadowColor: tema.extras.sombraCor,
+                  opacity: seloDesabilitado ? 0.42 : 0.94,
+                },
+                pressed && estilos.pressionado,
+              ]}
+            >
+              <IconeSelo
+                cor={
+                  acoesCard.seloDado
+                    ? tema.cor.sobreDestaque
+                    : tema.cor.texto
+                }
+                tamanho={16}
+              />
+            </Pressable>
+          </View>
+        ) : acaoTopoDireito ? (
+          <View style={estilos.acaoTopoDireito}>{acaoTopoDireito}</View>
+        ) : null}
+
         {badgeNota !== null && badgeNota !== undefined ? (
           <View
             style={[
               estilos.badgeNota,
+              acoesCard ? estilos.badgeNotaInferior : estilos.badgeNotaSuperior,
               {
                 backgroundColor: tema.cor.destaque,
                 shadowColor: tema.extras.sombraCor,
@@ -95,8 +247,6 @@ export function CardPoster({
               {String(badgeNota)}
             </Text>
           </View>
-        ) : acaoTopoDireito ? (
-          <View style={estilos.acaoTopoDireito}>{acaoTopoDireito}</View>
         ) : null}
       </View>
 
@@ -134,7 +284,7 @@ export function CardPoster({
           ) : null}
         </View>
 
-        {statusTexto ? (
+        {mostrarStatusRodape ? (
           <View style={estilos.linhaStatus}>
             {statusAssistido ? (
               <IconeOlho cor={tema.cor.destaqueTexto} tamanho={14} />
@@ -182,12 +332,11 @@ const estilos = StyleSheet.create({
   },
   badgeNota: {
     position: 'absolute',
-    top: 10,
-    right: 10,
-    minWidth: 44,
-    height: 44,
+    right: 8,
+    minWidth: 40,
+    height: 40,
     paddingHorizontal: 8,
-    borderRadius: 22,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
     shadowOffset: { width: 0, height: 4 },
@@ -195,9 +344,38 @@ const estilos = StyleSheet.create({
     shadowRadius: 10,
     elevation: 4,
   },
+  badgeNotaSuperior: {
+    top: 10,
+  },
+  badgeNotaInferior: {
+    bottom: 8,
+  },
   badgeNotaTexto: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
+  },
+  barraAcoesTopo: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    right: 8,
+    zIndex: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 4,
+  },
+  botaoIconeTopo: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 3,
   },
   acaoTopoDireito: {
     position: 'absolute',

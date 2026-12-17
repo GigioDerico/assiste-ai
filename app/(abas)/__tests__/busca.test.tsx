@@ -48,6 +48,45 @@ jest.mock('../../../src/dados/consultas/listas', () => ({
   useEstadoTitulosUsuario: jest.fn(),
 }));
 
+jest.mock('../../../src/dados/consultas/acoesCard', () => {
+  const { useEstadoTitulosUsuario: useEstados } = require('../../../src/dados/consultas/listas');
+  const { chaveTitulo } = require('../../../src/dominio/listas');
+  return {
+    useAcoesCardTitulo: () => {
+      const estadoTitulos = useEstados();
+      return {
+        estadoTitulos,
+        meusSelos: { temSelo: () => false, isLoading: false },
+        itemClassificar: null,
+        fecharClassificar: jest.fn(),
+        construirAcoesCard: (item: {
+          mediaType: 'movie' | 'tv';
+          tmdbId: number;
+        }) => {
+          const estado = estadoTitulos.mapaEstados.get(
+            chaveTitulo(item.mediaType, item.tmdbId),
+          );
+          const assistido = Boolean(estado?.assistido);
+          return {
+            mediaType: item.mediaType,
+            naLista: !assistido && Boolean(estado?.naLista),
+            assistido,
+            seloDado: false,
+            ocupado: false,
+            onAlternarQueroAssistir: jest.fn(),
+            onAlternarAssistido: jest.fn(),
+            onAlternarSelo: jest.fn(),
+          };
+        },
+      };
+    },
+  };
+});
+
+jest.mock('../../../src/componentes/ModalClassificarRapido', () => ({
+  ModalClassificarRapido: () => null,
+}));
+
 const mockUseBusca = useBusca as jest.MockedFunction<typeof useBusca>;
 const mockUseLancamentosSemana = useLancamentosSemana as jest.MockedFunction<
   typeof useLancamentosSemana
@@ -453,5 +492,27 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
 
     expect(screen.getByText('Assistido · sua nota 9')).toBeTruthy();
     expect(screen.getByText('Em Próximas atrações')).toBeTruthy();
+
+    await fireEvent.changeText(
+      screen.getByLabelText('Buscar filmes, séries e pessoas'),
+      '',
+    );
+
+    // Em Vistos por último (CardPoster), exibe os 3 ícones de ação rápida na parte superior
+    mockUseVistosPorUltimo.mockReturnValue(
+      criarResultadoQuery<ItemBusca[]>({ data: ITENS_VISTOS }) as unknown as ReturnType<
+        typeof useVistosPorUltimo
+      >,
+    );
+    await renderizarBusca();
+
+    const botaoOppenheimerAssistido = screen.getByRole('button', {
+      name: 'Desmarcar Oppenheimer como assistido',
+    });
+    const botaoPeakyLista = screen.getByRole('button', {
+      name: 'Tirar Peaky Blinders de Próximas atrações',
+    });
+    expect(botaoOppenheimerAssistido.props.accessibilityState?.selected).toBe(true);
+    expect(botaoPeakyLista.props.accessibilityState?.selected).toBe(true);
   });
 });

@@ -51,6 +51,45 @@ jest.mock('../../../src/dados/consultas/listas', () => ({
   useEstadoTitulosUsuario: jest.fn(),
 }));
 
+jest.mock('../../../src/dados/consultas/acoesCard', () => {
+  const { useEstadoTitulosUsuario: useEstados } = require('../../../src/dados/consultas/listas');
+  const { chaveTitulo } = require('../../../src/dominio/listas');
+  return {
+    useAcoesCardTitulo: () => {
+      const estadoTitulos = useEstados();
+      return {
+        estadoTitulos,
+        meusSelos: { temSelo: () => false, isLoading: false },
+        itemClassificar: null,
+        fecharClassificar: jest.fn(),
+        construirAcoesCard: (item: {
+          mediaType: 'movie' | 'tv';
+          tmdbId: number;
+        }) => {
+          const estado = estadoTitulos.mapaEstados.get(
+            chaveTitulo(item.mediaType, item.tmdbId),
+          );
+          const assistido = Boolean(estado?.assistido);
+          return {
+            mediaType: item.mediaType,
+            naLista: !assistido && Boolean(estado?.naLista),
+            assistido,
+            seloDado: false,
+            ocupado: false,
+            onAlternarQueroAssistir: jest.fn(),
+            onAlternarAssistido: jest.fn(),
+            onAlternarSelo: jest.fn(),
+          };
+        },
+      };
+    },
+  };
+});
+
+jest.mock('../../../src/componentes/ModalClassificarRapido', () => ({
+  ModalClassificarRapido: () => null,
+}));
+
 jest.mock('../../../src/dados/consultas/titulo', () => ({
   useTraduzirTexto: jest.fn(),
   useRegistrarVistoPorUltimo: mockRegistrarVisto,
