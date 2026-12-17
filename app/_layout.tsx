@@ -8,6 +8,21 @@ import {
   Inter_700Bold,
 } from '@expo-google-fonts/inter';
 import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque';
+import { PlayfairDisplay_700Bold } from '@expo-google-fonts/playfair-display';
+import {
+  DMSans_400Regular,
+  DMSans_500Medium,
+  DMSans_600SemiBold,
+  DMSans_700Bold,
+} from '@expo-google-fonts/dm-sans';
+import { Oswald_600SemiBold } from '@expo-google-fonts/oswald';
+import { Montserrat_800ExtraBold } from '@expo-google-fonts/montserrat';
+import {
+  Poppins_400Regular,
+  Poppins_500Medium,
+  Poppins_600SemiBold,
+  Poppins_700Bold,
+} from '@expo-google-fonts/poppins';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -40,7 +55,7 @@ export function GuardaAutenticacao({ children }: { children: React.ReactNode }) 
   return <>{children}</>;
 }
 
-/** Layout raiz do Expo Router com fontes, área segura, cache de consultas, tema, sessão e guarda. */
+/** Layout raiz do Expo Router com fontes dos 4 temas, área segura, cache, tema, sessão e guarda. */
 export default function RootLayout() {
   const [queryClient] = useState(() => new QueryClient());
 
@@ -50,6 +65,17 @@ export default function RootLayout() {
     Inter_600SemiBold,
     Inter_700Bold,
     BricolageGrotesque_700Bold,
+    PlayfairDisplay_700Bold,
+    DMSans_400Regular,
+    DMSans_500Medium,
+    DMSans_600SemiBold,
+    DMSans_700Bold,
+    Oswald_600SemiBold,
+    Montserrat_800ExtraBold,
+    Poppins_400Regular,
+    Poppins_500Medium,
+    Poppins_600SemiBold,
+    Poppins_700Bold,
   });
 
   return (
