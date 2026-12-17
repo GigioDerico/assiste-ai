@@ -38,6 +38,8 @@ export const temaNeutro: Tema = {
   },
   extras: {
     sombraCor: 'rgba(60, 40, 20, 0.08)',
+    sombraCss: '0 1px 2px rgba(60, 40, 20, 0.08), 0 4px 14px rgba(60, 40, 20, 0.07)',
+    sombraRepousoCss: '0 1px 2px rgba(60, 40, 20, 0.06)',
     granulado: false,
     logo: {
       sofa: '#1E8A80',

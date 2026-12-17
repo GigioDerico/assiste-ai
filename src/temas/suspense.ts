@@ -38,7 +38,11 @@ export const temaSuspense: Tema = {
   },
   extras: {
     sombraCor: 'rgba(0, 0, 0, 0.65)',
+    sombraCss: '0 10px 30px rgba(0, 0, 0, 0.65)',
+    sombraRepousoCss: '0 2px 8px rgba(0, 0, 0, 0.40)',
     granulado: true,
+    texturaFundoCss:
+      'repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 3px)',
     logo: {
       sofa: '#B3201F',
       sofaBrilho: '#D2413A',

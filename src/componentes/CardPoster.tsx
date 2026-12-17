@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { estiloHoverCardWeb } from '../temas/estiloWeb';
 import { useTema } from '../temas/ThemeProvider';
 import { IconeBookmark, IconeOlho, IconeSelo } from './Icones';
 import { PicoteHorizontal } from './Picote';
@@ -59,6 +60,7 @@ export function CardPoster({
   style,
 }: CardPosterProps) {
   const { tema } = useTema();
+  const [emHover, setEmHover] = useState(false);
   const mostrarStatusRodape = Boolean(statusTexto && !acoesCard);
   const seloDesabilitado = Boolean(
     acoesCard && acoesCard.mediaType === 'movie' && !acoesCard.assistido,
@@ -70,14 +72,17 @@ export function CardPoster({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
+      onHoverIn={() => setEmHover(true)}
+      onHoverOut={() => setEmHover(false)}
       style={({ pressed }) => [
         estilos.cartao,
         {
           backgroundColor: tema.cor.cartao,
-          borderColor: tema.cor.borda,
+          borderColor: emHover ? tema.cor.textoSuave : tema.cor.borda,
           borderRadius: tema.raio.pequeno,
           shadowColor: tema.extras.sombraCor,
         },
+        estiloHoverCardWeb(tema, emHover, -4),
         style,
         pressed && estilos.pressionado,
       ]}

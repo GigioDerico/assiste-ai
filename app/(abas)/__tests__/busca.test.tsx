@@ -336,6 +336,9 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
     const input = screen.getByLabelText('Buscar filmes, séries e pessoas');
     await fireEvent.changeText(input, 'cillian');
 
+    const botaoLimpar = screen.getByRole('button', { name: 'Limpar busca' });
+    expect(botaoLimpar).toBeTruthy();
+
     expect(screen.getAllByText('Pessoas').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('Filmes e séries')).toBeTruthy();
 

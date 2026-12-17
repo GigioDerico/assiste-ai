@@ -38,6 +38,8 @@ export const temaRomance: Tema = {
   },
   extras: {
     sombraCor: 'rgba(140, 47, 69, 0.08)',
+    sombraCss: '0 2px 6px rgba(140, 47, 69, 0.08), 0 10px 28px rgba(140, 47, 69, 0.10)',
+    sombraRepousoCss: '0 1px 3px rgba(140, 47, 69, 0.06)',
     granulado: false,
     logo: {
       sofa: '#C0506A',

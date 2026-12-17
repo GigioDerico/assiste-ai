@@ -38,6 +38,8 @@ export const temaDicaStreaming: Tema = {
   },
   extras: {
     sombraCor: 'rgba(11, 42, 63, 0.10)',
+    sombraCss: '0 4px 0 rgba(10, 10, 10, 0.18)',
+    sombraRepousoCss: '0 2px 0 rgba(10, 10, 10, 0.10)',
     granulado: false,
     logo: {
       sofa: '#00B2FF',

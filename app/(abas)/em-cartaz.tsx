@@ -26,6 +26,7 @@ import {
   type ItemRankingSelo,
   type PeriodoRanking,
 } from '../../src/dominio/selos';
+import { estiloHoverCardWeb } from '../../src/temas/estiloWeb';
 import { useTema } from '../../src/temas/ThemeProvider';
 import { useResponsivo } from '../../src/temas/useResponsivo';
 
@@ -51,6 +52,224 @@ function tituloExibicaoRanking(item: ItemRankingSelo): string {
 function subtituloExibicaoRanking(item: ItemRankingSelo): string {
   const tipo = item.tipo === 'temporada' ? 'Série' : 'Filme';
   return item.year ? `${tipo} · ${item.year}` : tipo;
+}
+
+function LinhaRankingCartaz({
+  item,
+  posicao,
+  ehDesktop,
+  meuUserId,
+  onPress,
+}: {
+  item: ItemRankingSelo;
+  posicao: number;
+  ehDesktop: boolean;
+  meuUserId: string | null;
+  onPress: () => void;
+}) {
+  const { tema } = useTema();
+  const [emHover, setEmHover] = useState(false);
+
+  const primeiroLugar = posicao === 1;
+  const tituloItem = tituloExibicaoRanking(item);
+  const subtituloItem = subtituloExibicaoRanking(item);
+  const recomendadores = ordenarRecomendadores(item.quem, meuUserId);
+  const textoQuem = formatarNomesRecomendadores(recomendadores, meuUserId);
+  const rotuloUltimo = formatarUltimoSelo(item.ultimoSelo);
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${posicao}º lugar: ${tituloItem}. ${item.total} ${item.total === 1 ? 'selo' : 'selos'}.`}
+      onPress={onPress}
+      onHoverIn={() => setEmHover(true)}
+      onHoverOut={() => setEmHover(false)}
+      style={({ pressed }) => [
+        estilos.linhaIngresso,
+        {
+          backgroundColor: tema.cor.cartao,
+          borderColor: emHover ? tema.cor.textoSuave : tema.cor.borda,
+          borderRadius: tema.raio.cartao,
+          shadowColor: tema.extras.sombraCor,
+        },
+        estiloHoverCardWeb(tema, emHover, -3),
+        pressed && estilos.pressionado,
+      ]}
+    >
+      <View
+        style={[
+          estilos.canhotoPosicao,
+          {
+            width: ehDesktop ? 84 : 62,
+            backgroundColor: primeiroLugar
+              ? tema.cor.destaque
+              : tema.cor.superficie,
+          },
+        ]}
+      >
+        <Text
+          style={[
+            estilos.canhotoLugarLabel,
+            {
+              color: primeiroLugar
+                ? tema.cor.sobreDestaque
+                : tema.cor.textoSuave,
+              fontFamily: tema.fonte.textoNegrito,
+            },
+          ]}
+        >
+          LUGAR
+        </Text>
+        <Text
+          style={[
+            estilos.canhotoLugarNumero,
+            {
+              fontSize: ehDesktop ? 32 : 24,
+              color: primeiroLugar
+                ? tema.cor.sobreDestaque
+                : tema.cor.texto,
+              fontFamily: tema.fonte.titulo,
+              fontVariant: ['tabular-nums'],
+            },
+          ]}
+        >
+          {`${posicao}º`}
+        </Text>
+      </View>
+
+      <PicoteVertical tamanhoCorte={16} />
+
+      <View style={estilos.posterEnvoltorio}>
+        <Poster
+          caminho={item.posterPath}
+          largura={ehDesktop ? 64 : 50}
+          altura={ehDesktop ? 96 : 75}
+          raio={8}
+          textoAlternativo={`Capa de ${tituloItem}`}
+        />
+      </View>
+
+      <View style={estilos.corpoCentro}>
+        <Text
+          numberOfLines={2}
+          style={[
+            estilos.itemTitulo,
+            {
+              fontSize: ehDesktop ? 20 : 16,
+              color: tema.cor.texto,
+              fontFamily: tema.fonte.titulo,
+            },
+          ]}
+        >
+          {tituloItem}
+        </Text>
+        <Text
+          numberOfLines={1}
+          style={[
+            estilos.itemSubtitulo,
+            {
+              color: tema.cor.textoSuave,
+              fontFamily: tema.fonte.texto,
+              fontVariant: ['tabular-nums'],
+            },
+          ]}
+        >
+          {subtituloItem}
+        </Text>
+
+        <View style={estilos.linhaQuem}>
+          <View style={estilos.avataresSobrepostos}>
+            {recomendadores.slice(0, 4).map((rec, idx) => {
+              const ehProprio = Boolean(meuUserId && rec.userId === meuUserId);
+              return (
+                <View
+                  key={rec.userId}
+                  style={[
+                    estilos.avatarItem,
+                    idx > 0 && estilos.avatarDeslocado,
+                    {
+                      borderColor: ehProprio
+                        ? tema.cor.destaque
+                        : tema.cor.cartao,
+                    },
+                  ]}
+                >
+                  <AvatarUsuario
+                    nome={rec.displayName}
+                    avatarUrl={rec.avatarUrl}
+                    tamanho={28}
+                  />
+                </View>
+              );
+            })}
+          </View>
+          {textoQuem ? (
+            <Text
+              numberOfLines={1}
+              style={[
+                estilos.textoQuem,
+                { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+              ]}
+            >
+              {textoQuem}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+
+      <PicoteVertical tamanhoCorte={16} />
+
+      <View
+        style={[
+          estilos.canhotoContagem,
+          {
+            width: ehDesktop ? 116 : 86,
+            backgroundColor: tema.cor.superficie,
+          },
+        ]}
+      >
+        <View style={estilos.canhotoContagemTopo}>
+          <IconeSelo cor={tema.cor.destaqueTexto} tamanho={ehDesktop ? 20 : 18} />
+          <Text
+            style={[
+              estilos.canhotoTotalNumero,
+              {
+                fontSize: ehDesktop ? 28 : 22,
+                color: tema.cor.destaqueTexto,
+                fontFamily: tema.fonte.titulo,
+                fontVariant: ['tabular-nums'],
+              },
+            ]}
+          >
+            {String(item.total)}
+          </Text>
+        </View>
+        <Text
+          style={[
+            estilos.canhotoSelosLabel,
+            { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
+          ]}
+        >
+          {item.total === 1 ? 'selo' : 'selos'}
+        </Text>
+        {rotuloUltimo ? (
+          <Text
+            numberOfLines={1}
+            style={[
+              estilos.canhotoUltimoLabel,
+              {
+                color: tema.cor.textoSuave,
+                fontFamily: tema.fonte.texto,
+                fontVariant: ['tabular-nums'],
+              },
+            ]}
+          >
+            {rotuloUltimo}
+          </Text>
+        ) : null}
+      </View>
+    </Pressable>
+  );
 }
 
 /** Tela Em cartaz: ranking coletivo dos títulos e temporadas mais recomendados com o Selo Assiste Aí. */
@@ -150,207 +369,16 @@ export default function EmCartazScreen() {
 
     return (
       <View style={estilos.listaRanking}>
-        {itens.map((item, indice) => {
-          const posicao = indice + 1;
-          const primeiroLugar = posicao === 1;
-          const tituloItem = tituloExibicaoRanking(item);
-          const subtituloItem = subtituloExibicaoRanking(item);
-          const recomendadores = ordenarRecomendadores(item.quem, meuUserId);
-          const textoQuem = formatarNomesRecomendadores(recomendadores, meuUserId);
-          const rotuloUltimo = formatarUltimoSelo(item.ultimoSelo);
-
-          return (
-            <Pressable
-              key={`${item.tipo}-${item.tmdbId}-${item.temporada ?? 'filme'}`}
-              accessibilityRole="button"
-              accessibilityLabel={`${posicao}º lugar: ${tituloItem}. ${item.total} ${item.total === 1 ? 'selo' : 'selos'}.`}
-              onPress={() => router.push(rotaItemRanking(item))}
-              style={({ pressed }) => [
-                estilos.linhaIngresso,
-                {
-                  backgroundColor: tema.cor.cartao,
-                  borderColor: tema.cor.borda,
-                  borderRadius: tema.raio.cartao,
-                  shadowColor: tema.extras.sombraCor,
-                },
-                pressed && estilos.pressionado,
-              ]}
-            >
-              <View
-                style={[
-                  estilos.canhotoPosicao,
-                  {
-                    width: ehDesktop ? 84 : 62,
-                    backgroundColor: primeiroLugar
-                      ? tema.cor.destaque
-                      : tema.cor.superficie,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    estilos.canhotoLugarLabel,
-                    {
-                      color: primeiroLugar
-                        ? tema.cor.sobreDestaque
-                        : tema.cor.textoSuave,
-                      fontFamily: tema.fonte.textoNegrito,
-                    },
-                  ]}
-                >
-                  LUGAR
-                </Text>
-                <Text
-                  style={[
-                    estilos.canhotoLugarNumero,
-                    {
-                      fontSize: ehDesktop ? 32 : 24,
-                      color: primeiroLugar
-                        ? tema.cor.sobreDestaque
-                        : tema.cor.texto,
-                      fontFamily: tema.fonte.titulo,
-                      fontVariant: ['tabular-nums'],
-                    },
-                  ]}
-                >
-                  {`${posicao}º`}
-                </Text>
-              </View>
-
-              <PicoteVertical tamanhoCorte={16} />
-
-              <View style={estilos.posterEnvoltorio}>
-                <Poster
-                  caminho={item.posterPath}
-                  largura={ehDesktop ? 64 : 50}
-                  altura={ehDesktop ? 96 : 75}
-                  raio={8}
-                  textoAlternativo={`Capa de ${tituloItem}`}
-                />
-              </View>
-
-              <View style={estilos.corpoCentro}>
-                <Text
-                  numberOfLines={2}
-                  style={[
-                    estilos.itemTitulo,
-                    {
-                      fontSize: ehDesktop ? 20 : 16,
-                      color: tema.cor.texto,
-                      fontFamily: tema.fonte.titulo,
-                    },
-                  ]}
-                >
-                  {tituloItem}
-                </Text>
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    estilos.itemSubtitulo,
-                    {
-                      color: tema.cor.textoSuave,
-                      fontFamily: tema.fonte.texto,
-                      fontVariant: ['tabular-nums'],
-                    },
-                  ]}
-                >
-                  {subtituloItem}
-                </Text>
-
-                <View style={estilos.linhaQuem}>
-                  <View style={estilos.avataresSobrepostos}>
-                    {recomendadores.slice(0, 4).map((rec, idx) => {
-                      const ehProprio = Boolean(meuUserId && rec.userId === meuUserId);
-                      return (
-                        <View
-                          key={rec.userId}
-                          style={[
-                            estilos.avatarItem,
-                            idx > 0 && estilos.avatarDeslocado,
-                            {
-                              borderColor: ehProprio
-                                ? tema.cor.destaque
-                                : tema.cor.cartao,
-                            },
-                          ]}
-                        >
-                          <AvatarUsuario
-                            nome={rec.displayName}
-                            avatarUrl={rec.avatarUrl}
-                            tamanho={28}
-                          />
-                        </View>
-                      );
-                    })}
-                  </View>
-                  {textoQuem ? (
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        estilos.textoQuem,
-                        { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
-                      ]}
-                    >
-                      {textoQuem}
-                    </Text>
-                  ) : null}
-                </View>
-              </View>
-
-              <PicoteVertical tamanhoCorte={16} />
-
-              <View
-                style={[
-                  estilos.canhotoContagem,
-                  {
-                    width: ehDesktop ? 116 : 86,
-                    backgroundColor: tema.cor.superficie,
-                  },
-                ]}
-              >
-                <View style={estilos.canhotoContagemTopo}>
-                  <IconeSelo cor={tema.cor.destaqueTexto} tamanho={ehDesktop ? 20 : 18} />
-                  <Text
-                    style={[
-                      estilos.canhotoTotalNumero,
-                      {
-                        fontSize: ehDesktop ? 28 : 22,
-                        color: tema.cor.destaqueTexto,
-                        fontFamily: tema.fonte.titulo,
-                        fontVariant: ['tabular-nums'],
-                      },
-                    ]}
-                  >
-                    {String(item.total)}
-                  </Text>
-                </View>
-                <Text
-                  style={[
-                    estilos.canhotoSelosLabel,
-                    { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
-                  ]}
-                >
-                  {item.total === 1 ? 'selo' : 'selos'}
-                </Text>
-                {rotuloUltimo ? (
-                  <Text
-                    numberOfLines={1}
-                    style={[
-                      estilos.canhotoUltimoLabel,
-                      {
-                        color: tema.cor.textoSuave,
-                        fontFamily: tema.fonte.texto,
-                        fontVariant: ['tabular-nums'],
-                      },
-                    ]}
-                  >
-                    {rotuloUltimo}
-                  </Text>
-                ) : null}
-              </View>
-            </Pressable>
-          );
-        })}
+        {itens.map((item, indice) => (
+          <LinhaRankingCartaz
+            key={`${item.tipo}-${item.tmdbId}-${item.temporada ?? 'filme'}`}
+            item={item}
+            posicao={indice + 1}
+            ehDesktop={ehDesktop}
+            meuUserId={meuUserId}
+            onPress={() => router.push(rotaItemRanking(item))}
+          />
+        ))}
       </View>
     );
   }

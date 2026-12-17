@@ -9,6 +9,7 @@ import {
   TextInput,
   type TextStyle,
   View,
+  type ViewStyle,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -36,6 +37,7 @@ import {
   type ItemBusca,
 } from '../../src/dominio/busca';
 import { resolverEstadoTitulo } from '../../src/dominio/listas';
+import { estiloHoverCardWeb, estiloSombraWeb } from '../../src/temas/estiloWeb';
 import { useTema } from '../../src/temas/ThemeProvider';
 import { useResponsivo } from '../../src/temas/useResponsivo';
 
@@ -80,14 +82,106 @@ function IconeLupa({ cor }: { cor: string }) {
 
 function IconeLimpar({ cor }: { cor: string }) {
   return (
-    <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
       <Path
         d="M6 6l12 12M18 6 6 18"
         stroke={cor}
-        strokeWidth={2}
+        strokeWidth={2.2}
         strokeLinecap="round"
       />
     </Svg>
+  );
+}
+
+function CartaoPessoaItem({
+  item,
+  ehDesktop,
+  onPress,
+}: {
+  item: ItemBusca;
+  ehDesktop: boolean;
+  onPress: () => void;
+}) {
+  const { tema } = useTema();
+  const [emHover, setEmHover] = useState(false);
+  const subtitulo = formatarSubtituloBusca(item);
+  const tamanhoFoto = ehDesktop ? 72 : 52;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={
+        subtitulo ? `${item.title}. ${subtitulo}. Ver filmografia` : item.title
+      }
+      onPress={onPress}
+      onHoverIn={() => setEmHover(true)}
+      onHoverOut={() => setEmHover(false)}
+      style={({ pressed }) => [
+        ehDesktop ? estilos.pessoaPressionavelDesktop : estilos.pessoaPressionavelMobile,
+        estilos.pessoaCartao,
+        {
+          backgroundColor: tema.cor.superficie,
+          borderColor: emHover ? tema.cor.textoSuave : tema.cor.borda,
+          borderRadius: tema.raio.cartao,
+          shadowColor: tema.extras.sombraCor,
+        },
+        estiloHoverCardWeb(tema, emHover, -4),
+        pressed && estilos.cartaoPressionado,
+      ]}
+    >
+      <View style={estilos.pessoaFotoEnvoltorio}>
+        <Poster
+          caminho={item.posterOrProfilePath}
+          largura={tamanhoFoto}
+          altura={tamanhoFoto}
+          circular
+          textoAlternativo={textoAlternativoItem(item)}
+        />
+      </View>
+      <PicoteVertical tamanhoCorte={14} />
+      <View style={estilos.pessoaTexto}>
+        <View style={estilos.pessoaTopo}>
+          <Text
+            numberOfLines={2}
+            style={[
+              estilos.itemTitulo,
+              {
+                color: tema.cor.texto,
+                fontFamily: tema.fonte.textoNegrito,
+              },
+            ]}
+          >
+            {item.title}
+          </Text>
+          {subtitulo ? (
+            <Text
+              numberOfLines={2}
+              style={[
+                estilos.itemSubtitulo,
+                {
+                  color: tema.cor.textoSuave,
+                  fontFamily: tema.fonte.texto,
+                  fontVariant: ['tabular-nums'],
+                },
+              ]}
+            >
+              {subtitulo}
+            </Text>
+          ) : null}
+        </View>
+        <Text
+          style={[
+            estilos.itemAcao,
+            {
+              color: tema.cor.destaqueTexto,
+              fontFamily: tema.fonte.textoSemi,
+            },
+          ]}
+        >
+          Ver filmografia
+        </Text>
+      </View>
+    </Pressable>
   );
 }
 
@@ -128,82 +222,13 @@ export default function BuscaScreen() {
   );
 
   function renderizarCartaoPessoa(item: ItemBusca) {
-    const subtitulo = formatarSubtituloBusca(item);
-    const tamanhoFoto = ehDesktop ? 72 : 52;
-
     return (
-      <Pressable
+      <CartaoPessoaItem
         key={`person-${item.id}`}
-        accessibilityRole="button"
-        accessibilityLabel={
-          subtitulo ? `${item.title}. ${subtitulo}. Ver filmografia` : item.title
-        }
+        item={item}
+        ehDesktop={ehDesktop}
         onPress={() => router.push(rotaParaItem(item))}
-        style={({ pressed }) => [
-          ehDesktop ? estilos.pessoaPressionavelDesktop : estilos.pessoaPressionavelMobile,
-          estilos.pessoaCartao,
-          {
-            backgroundColor: tema.cor.cartao,
-            borderColor: tema.cor.borda,
-            borderRadius: tema.raio.cartao,
-            shadowColor: tema.extras.sombraCor,
-          },
-          pressed && estilos.cartaoPressionado,
-        ]}
-      >
-        <View style={estilos.pessoaFotoEnvoltorio}>
-          <Poster
-            caminho={item.posterOrProfilePath}
-            largura={tamanhoFoto}
-            altura={tamanhoFoto}
-            circular
-            textoAlternativo={textoAlternativoItem(item)}
-          />
-        </View>
-        <PicoteVertical tamanhoCorte={14} />
-        <View style={estilos.pessoaTexto}>
-          <View style={estilos.pessoaTopo}>
-            <Text
-              numberOfLines={2}
-              style={[
-                estilos.itemTitulo,
-                {
-                  color: tema.cor.texto,
-                  fontFamily: tema.fonte.textoNegrito,
-                },
-              ]}
-            >
-              {item.title}
-            </Text>
-            {subtitulo ? (
-              <Text
-                numberOfLines={2}
-                style={[
-                  estilos.itemSubtitulo,
-                  {
-                    color: tema.cor.textoSuave,
-                    fontFamily: tema.fonte.texto,
-                    fontVariant: ['tabular-nums'],
-                  },
-                ]}
-              >
-                {subtitulo}
-              </Text>
-            ) : null}
-          </View>
-          <Text
-            style={[
-              estilos.itemAcao,
-              {
-                color: tema.cor.destaqueTexto,
-                fontFamily: tema.fonte.textoSemi,
-              },
-            ]}
-          >
-            Ver filmografia
-          </Text>
-        </View>
-      </Pressable>
+      />
     );
   }
 
@@ -725,6 +750,7 @@ export default function BuscaScreen() {
               borderRadius: tema.raio.botao,
               shadowColor: tema.extras.sombraCor,
             },
+            estiloSombraWeb(tema.extras.sombraCss),
           ]}
         >
           <IconeLupa cor={buscaFocada ? tema.cor.destaqueTexto : tema.cor.texto} />
@@ -753,12 +779,17 @@ export default function BuscaScreen() {
           />
           {termo.length > 0 ? (
             <Pressable
+              testID="botao-limpar-busca"
               accessibilityRole="button"
               accessibilityLabel="Limpar busca"
+              hitSlop={6}
               onPress={() => setTermo('')}
               style={({ pressed }) => [
                 estilos.botaoLimpar,
                 { backgroundColor: tema.cor.rebaixada },
+                Platform.OS === 'web'
+                  ? ({ cursor: 'pointer' } as unknown as ViewStyle)
+                  : undefined,
                 pressed && estilos.cartaoPressionado,
               ]}
             >
@@ -867,6 +898,8 @@ const estilos = StyleSheet.create({
   botaoLimpar: {
     width: 44,
     height: 44,
+    flexShrink: 0,
+    zIndex: 2,
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
@@ -907,6 +940,8 @@ const estilos = StyleSheet.create({
     paddingVertical: 12,
   },
   lancamentosLista: {
+    paddingTop: 6,
+    paddingBottom: 14,
     paddingRight: 4,
     alignItems: 'stretch',
   },

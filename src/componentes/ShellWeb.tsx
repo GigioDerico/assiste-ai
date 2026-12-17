@@ -10,6 +10,7 @@ import { derivarNomeUsuario } from '../dados/avatar';
 import { usePerfil } from '../dados/consultas/perfil';
 import { useSessionOpcional } from '../dados/sessao';
 import { razaoContraste } from '../temas/contraste';
+import { estiloTexturaWeb } from '../temas/estiloWeb';
 import { LISTA_TEMAS } from '../temas/indice';
 import { useTema } from '../temas/ThemeProvider';
 import { useResponsivo } from '../temas/useResponsivo';
@@ -384,7 +385,13 @@ export function ShellWeb({ children, abaAtiva = null }: ShellWebProps) {
 
   if (!ehDesktop) {
     return (
-      <View style={[estilos.mobileRaiz, { backgroundColor: tema.cor.fundo }]}>
+      <View
+        style={[
+          estilos.mobileRaiz,
+          { backgroundColor: tema.cor.fundo },
+          estiloTexturaWeb(tema.extras.texturaFundoCss),
+        ]}
+      >
         {children}
       </View>
     );
@@ -396,7 +403,13 @@ export function ShellWeb({ children, abaAtiva = null }: ShellWebProps) {
       : tema.cor.destaque;
 
   return (
-    <View style={[estilos.shell, { backgroundColor: tema.cor.fundo }]}>
+    <View
+      style={[
+        estilos.shell,
+        { backgroundColor: tema.cor.fundo },
+        estiloTexturaWeb(tema.extras.texturaFundoCss),
+      ]}
+    >
       <View
         testID="sidebar-desktop"
         style={[

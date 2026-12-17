@@ -39,7 +39,10 @@ export interface Tema {
   };
   extras: {
     sombraCor: string;
+    sombraCss: string;
+    sombraRepousoCss: string;
     granulado: boolean;
+    texturaFundoCss?: string;
     logo: {
       sofa: string;
       sofaBrilho: string;

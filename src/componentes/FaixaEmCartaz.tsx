@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { useRankingSelos } from '../dados/consultas/selos';
 import { type ItemRankingSelo } from '../dominio/selos';
+import { estiloHoverCardWeb } from '../temas/estiloWeb';
 import { useTema } from '../temas/ThemeProvider';
 import { useResponsivo } from '../temas/useResponsivo';
 import { IconeSelo } from './Icones';
@@ -28,6 +29,99 @@ function tituloItem(item: ItemRankingSelo): string {
   return item.tipo === 'temporada' && item.temporada !== null
     ? `${base} · T${item.temporada}`
     : base;
+}
+
+function CartaoFaixaEmCartaz({
+  item,
+  posicao,
+  onPress,
+}: {
+  item: ItemRankingSelo;
+  posicao: number;
+  onPress: () => void;
+}) {
+  const { tema } = useTema();
+  const [emHover, setEmHover] = useState(false);
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${posicao}º da semana: ${tituloItem(item)}`}
+      onPress={onPress}
+      onHoverIn={() => setEmHover(true)}
+      onHoverOut={() => setEmHover(false)}
+      style={({ pressed }) => [
+        estilos.cartao,
+        {
+          backgroundColor: tema.cor.cartao,
+          borderColor: emHover ? tema.cor.textoSuave : tema.cor.borda,
+          borderRadius: tema.raio.pequeno,
+          shadowColor: tema.extras.sombraCor,
+        },
+        estiloHoverCardWeb(tema, emHover, -3),
+        pressed && estilos.pressionado,
+      ]}
+    >
+      <View
+        style={[
+          estilos.canhoto,
+          {
+            backgroundColor:
+              posicao === 1 ? tema.cor.destaque : tema.cor.superficie,
+          },
+        ]}
+      >
+        <Text
+          style={[
+            estilos.posicao,
+            {
+              color: posicao === 1 ? tema.cor.sobreDestaque : tema.cor.texto,
+              fontFamily: tema.fonte.titulo,
+              fontVariant: ['tabular-nums'],
+            },
+          ]}
+        >
+          {`${posicao}º`}
+        </Text>
+      </View>
+      <PicoteVertical tamanhoCorte={12} />
+      <View style={estilos.corpo}>
+        <Text
+          numberOfLines={1}
+          style={[
+            estilos.itemTitulo,
+            { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+          ]}
+        >
+          {tituloItem(item)}
+        </Text>
+        <Text
+          numberOfLines={1}
+          style={[
+            estilos.itemMeta,
+            { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+          ]}
+        >
+          {`${item.tipo === 'temporada' ? 'Série' : 'Filme'}${item.year ? ` · ${item.year}` : ''}`}
+        </Text>
+        <View style={estilos.linhaSelo}>
+          <IconeSelo cor={tema.cor.destaqueTexto} tamanho={14} />
+          <Text
+            style={[
+              estilos.contagem,
+              {
+                color: tema.cor.destaqueTexto,
+                fontFamily: tema.fonte.textoSemi,
+                fontVariant: ['tabular-nums'],
+              },
+            ]}
+          >
+            {`${item.total} ${item.total === 1 ? 'selo' : 'selos'}`}
+          </Text>
+        </View>
+      </View>
+    </Pressable>
+  );
 }
 
 /** Faixa compacta com os 3 primeiros da semana na Bilheteria, controlada por `MOSTRAR_FAIXA_EM_CARTAZ`. */
@@ -88,85 +182,14 @@ export function FaixaEmCartaz() {
       </View>
 
       <View style={[estilos.grade, ehDesktop ? estilos.gradeDesktop : estilos.gradeMobile]}>
-        {itens.slice(0, 3).map((item, idx) => {
-          const posicao = idx + 1;
-          return (
-            <Pressable
-              key={`${item.tipo}-${item.tmdbId}-${item.temporada ?? 'filme'}`}
-              accessibilityRole="button"
-              accessibilityLabel={`${posicao}º da semana: ${tituloItem(item)}`}
-              onPress={() => router.push(rotaItem(item))}
-              style={({ pressed }) => [
-                estilos.cartao,
-                {
-                  backgroundColor: tema.cor.cartao,
-                  borderColor: tema.cor.borda,
-                  borderRadius: tema.raio.pequeno,
-                },
-                pressed && estilos.pressionado,
-              ]}
-            >
-              <View
-                style={[
-                  estilos.canhoto,
-                  {
-                    backgroundColor:
-                      posicao === 1 ? tema.cor.destaque : tema.cor.superficie,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    estilos.posicao,
-                    {
-                      color: posicao === 1 ? tema.cor.sobreDestaque : tema.cor.texto,
-                      fontFamily: tema.fonte.titulo,
-                      fontVariant: ['tabular-nums'],
-                    },
-                  ]}
-                >
-                  {`${posicao}º`}
-                </Text>
-              </View>
-              <PicoteVertical tamanhoCorte={12} />
-              <View style={estilos.corpo}>
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    estilos.itemTitulo,
-                    { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
-                  ]}
-                >
-                  {tituloItem(item)}
-                </Text>
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    estilos.itemMeta,
-                    { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
-                  ]}
-                >
-                  {`${item.tipo === 'temporada' ? 'Série' : 'Filme'}${item.year ? ` · ${item.year}` : ''}`}
-                </Text>
-                <View style={estilos.linhaSelo}>
-                  <IconeSelo cor={tema.cor.destaqueTexto} tamanho={14} />
-                  <Text
-                    style={[
-                      estilos.contagem,
-                      {
-                        color: tema.cor.destaqueTexto,
-                        fontFamily: tema.fonte.textoSemi,
-                        fontVariant: ['tabular-nums'],
-                      },
-                    ]}
-                  >
-                    {`${item.total} ${item.total === 1 ? 'selo' : 'selos'}`}
-                  </Text>
-                </View>
-              </View>
-            </Pressable>
-          );
-        })}
+        {itens.slice(0, 3).map((item, idx) => (
+          <CartaoFaixaEmCartaz
+            key={`${item.tipo}-${item.tmdbId}-${item.temporada ?? 'filme'}`}
+            item={item}
+            posicao={idx + 1}
+            onPress={() => router.push(rotaItem(item))}
+          />
+        ))}
       </View>
     </View>
   );

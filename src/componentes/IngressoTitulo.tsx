@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { estiloSombraWeb } from '../temas/estiloWeb';
 import { useTema } from '../temas/ThemeProvider';
 import { useResponsivo } from '../temas/useResponsivo';
 import { Botao } from './Botao';
@@ -521,6 +522,7 @@ export function IngressoTitulo({
           borderRadius: tema.raio.cartao,
           shadowColor: tema.extras.sombraCor,
         },
+        estiloSombraWeb(tema.extras.sombraCss),
       ]}
     >
       {corpoEsquerdo}
