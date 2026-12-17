@@ -91,7 +91,8 @@ describe('Botao', () => {
     expect(StyleSheet.flatten(btn.props.style)).toEqual(
       expect.objectContaining({
         backgroundColor: temaNeutro.cor.superficie,
-        borderColor: temaNeutro.cor.borda,
+        borderColor: temaNeutro.cor.destaqueTexto,
+        borderWidth: 1.5,
       }),
     );
 

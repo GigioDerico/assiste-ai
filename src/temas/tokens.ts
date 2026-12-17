@@ -10,6 +10,7 @@ export interface Tema {
     fundo: string;
     fundoPagina: string;
     superficie: string;
+    cartao: string;
     rebaixada: string;
     texto: string;
     textoSuave: string;

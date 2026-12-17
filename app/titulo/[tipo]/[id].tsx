@@ -10,18 +10,21 @@ import {
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
 
 import { BlocoTraduzivel } from '../../../src/componentes/BlocoTraduzivel';
 import { Botao } from '../../../src/componentes/Botao';
 import { Cartao } from '../../../src/componentes/Cartao';
 import { FaixaDeNotas } from '../../../src/componentes/FaixaDeNotas';
+import { IconeVoltar } from '../../../src/componentes/Icones';
+import { IngressoTitulo } from '../../../src/componentes/IngressoTitulo';
+import { PicoteVertical } from '../../../src/componentes/Picote';
 import { Poster } from '../../../src/componentes/Poster';
 import { ShellWeb } from '../../../src/componentes/ShellWeb';
 import {
   useDesmarcarAssistido,
   useEstadoTitulo,
   useMarcarAssistido,
+  useSalvarNota,
   useToggleQueroAssistir,
 } from '../../../src/dados/consultas/avaliacoes';
 import { usePerfil } from '../../../src/dados/consultas/perfil';
@@ -33,7 +36,7 @@ import {
   useTraduzirTexto,
   type DetalhesTitulo,
 } from '../../../src/dados/consultas/titulo';
-import { formatarDataCurtaPtBr } from '../../../src/dominio/avaliacoes';
+import { dataHojeIso, formatarDataCurtaPtBr } from '../../../src/dominio/avaliacoes';
 import {
   formatarAnosSerie,
   formatarDuracao,
@@ -135,43 +138,7 @@ function agruparEmPares<T>(itens: readonly T[]): T[][] {
   return pares;
 }
 
-function IconeVoltar({ cor }: { cor: string }) {
-  return (
-    <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
-      <Path
-        d="M15 5l-7 7 7 7"
-        stroke={cor}
-        strokeWidth={2.2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </Svg>
-  );
-}
-
-function IconeCheck({ cor }: { cor: string }) {
-  return (
-    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
-      <Path
-        d="M5 12.5l4.5 4.5L19 7.5"
-        stroke={cor}
-        strokeWidth={2.4}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </Svg>
-  );
-}
-
-function IconeMais({ cor }: { cor: string }) {
-  return (
-    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
-      <Path d="M12 5v14M5 12h14" stroke={cor} strokeWidth={2.4} strokeLinecap="round" />
-    </Svg>
-  );
-}
-
-function BotaoVoltar({ onPress }: { onPress: () => void }) {
+function BotaoVoltar({ onPress, ehDesktop }: { onPress: () => void; ehDesktop: boolean }) {
   const { tema } = useTema();
 
   return (
@@ -181,6 +148,7 @@ function BotaoVoltar({ onPress }: { onPress: () => void }) {
       onPress={onPress}
       style={({ pressed }) => [
         estilos.botaoVoltar,
+        !ehDesktop && estilos.botaoVoltarMobile,
         {
           backgroundColor: tema.cor.superficie,
           borderColor: tema.cor.borda,
@@ -190,14 +158,16 @@ function BotaoVoltar({ onPress }: { onPress: () => void }) {
       ]}
     >
       <IconeVoltar cor={tema.cor.texto} />
-      <Text
-        style={[
-          estilos.textoVoltar,
-          { color: tema.cor.texto, fontFamily: tema.fonte.texto },
-        ]}
-      >
-        Voltar
-      </Text>
+      {ehDesktop ? (
+        <Text
+          style={[
+            estilos.textoVoltar,
+            { color: tema.cor.texto, fontFamily: tema.fonte.texto },
+          ]}
+        >
+          Voltar
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
@@ -223,10 +193,10 @@ export default function TituloScreen() {
 
   const estadoTitulo = useEstadoTitulo(mediaType, tmdbId);
   const marcarAssistido = useMarcarAssistido();
+  const salvarNota = useSalvarNota();
   const desmarcarAssistido = useDesmarcarAssistido();
   const toggleQueroAssistir = useToggleQueroAssistir();
 
-  const [confirmandoDesmarcar, setConfirmandoDesmarcar] = useState(false);
   const [erroAcao, setErroAcao] = useState<string | null>(null);
 
   useRegistrarVistoPorUltimo(
@@ -281,7 +251,7 @@ export default function TituloScreen() {
           style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}
         >
           <View style={[estilos.containerEstado, estiloContainerResponsivo]}>
-            <BotaoVoltar onPress={voltar} />
+            <BotaoVoltar onPress={voltar} ehDesktop={ehDesktop} />
             <View style={estilos.estadoCentral}>
               <ActivityIndicator size="large" color={tema.cor.destaque} />
               <Text
@@ -307,7 +277,7 @@ export default function TituloScreen() {
           style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}
         >
           <View style={[estilos.containerEstado, estiloContainerResponsivo]}>
-            <BotaoVoltar onPress={voltar} />
+            <BotaoVoltar onPress={voltar} ehDesktop={ehDesktop} />
             <View style={estilos.estadoCentral}>
               <Text
                 style={[
@@ -346,9 +316,27 @@ export default function TituloScreen() {
         mediaType: titulo.mediaType,
         tmdbId: titulo.tmdbId,
       });
-      router.push(`/nota/${tipoRota}/${titulo.tmdbId}`);
     } catch {
       setErroAcao('Não foi possível registrar como assistido agora.');
+    }
+  }
+
+  async function aoDarNotaRapida(novaNota: number) {
+    if (!titulo) {
+      return;
+    }
+    setErroAcao(null);
+    try {
+      await salvarNota.mutateAsync({
+        mediaType: titulo.mediaType,
+        tmdbId: titulo.tmdbId,
+        temporada: null,
+        nota: novaNota,
+        comentario: registroPrincipal?.comment ?? '',
+        dataIso: registroPrincipal?.watched_on ?? dataHojeIso(),
+      });
+    } catch {
+      setErroAcao('Não foi possível salvar sua nota agora.');
     }
   }
 
@@ -379,7 +367,6 @@ export default function TituloScreen() {
         tmdbId: titulo.tmdbId,
         seasonNumber: null,
       });
-      setConfirmandoDesmarcar(false);
     } catch {
       setErroAcao('Não foi possível remover de Assistidos agora.');
     }
@@ -434,15 +421,25 @@ export default function TituloScreen() {
   const blocoTemporadas =
     titulo.mediaType === 'tv' && titulo.seasons.length > 0 ? (
       <View style={estilos.secao}>
-        <Text
-          style={[
-            estilos.subtituloSecao,
-            { fontSize: ehDesktop ? 22 : 18 },
-            estiloTituloSecao,
-          ]}
-        >
-          Temporadas
-        </Text>
+        <View style={estilos.cabecalhoTemporadas}>
+          <Text
+            style={[
+              estilos.subtituloSecao,
+              { fontSize: ehDesktop ? 22 : 18 },
+              estiloTituloSecao,
+            ]}
+          >
+            Temporadas
+          </Text>
+          <Text
+            style={[
+              estilos.subtituloTemporadas,
+              { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+            ]}
+          >
+            Cada temporada tem nota própria. Clique numa para dar ou mudar a nota.
+          </Text>
+        </View>
 
         {ehDesktop ? (
           <View style={estilos.listaVertical}>
@@ -454,8 +451,6 @@ export default function TituloScreen() {
                     temporada.episodeCount,
                   );
                   const notaTemporada = notasPorTemporada.get(temporada.seasonNumber) ?? null;
-                  const textoAcao =
-                    notaTemporada !== null ? `Sua nota ${notaTemporada}` : 'Dar nota';
 
                   return (
                     <Pressable
@@ -469,37 +464,36 @@ export default function TituloScreen() {
                       }
                       style={({ pressed }) => [
                         estilos.temporadaItemDesktop,
+                        estilos.temporadaIngresso,
+                        {
+                          backgroundColor: tema.cor.cartao,
+                          borderColor: tema.cor.borda,
+                          borderRadius: tema.raio.pequeno,
+                        },
                         pressed && estilos.pressionado,
                       ]}
                     >
-                      <Cartao style={estilos.temporadaCartao}>
-                        <View
+                      <View style={estilos.temporadaNumeroColuna}>
+                        <Text
                           style={[
-                            estilos.temporadaBadge,
+                            estilos.temporadaNumeroTexto,
                             {
-                              backgroundColor: tema.cor.destaqueSuave,
-                              borderRadius: tema.raio.pequeno,
+                              color: tema.cor.textoSuave,
+                              fontFamily: tema.fonte.titulo,
+                              fontVariant: ['tabular-nums'],
                             },
                           ]}
                         >
-                          <Text
-                            style={[
-                              estilos.temporadaBadgeTexto,
-                              {
-                                color: tema.cor.sobreDestaqueSuave,
-                                fontFamily: tema.fonte.textoNegrito,
-                                fontVariant: ['tabular-nums'],
-                              },
-                            ]}
-                          >
-                            {`T${temporada.seasonNumber}`}
-                          </Text>
-                        </View>
+                          {`T${temporada.seasonNumber}`}
+                        </Text>
+                      </View>
+                      <PicoteVertical tamanhoCorte={14} />
+                      <View style={estilos.temporadaCorpoIngresso}>
                         <View style={estilos.temporadaTexto}>
                           <Text
                             style={[
                               estilos.temporadaTitulo,
-                              { color: tema.cor.texto, fontFamily: tema.fonte.texto },
+                              { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
                             ]}
                           >
                             {`Temporada ${temporada.seasonNumber}`}
@@ -519,19 +513,40 @@ export default function TituloScreen() {
                             </Text>
                           ) : null}
                         </View>
-                        <Text
-                          style={[
-                            estilos.temporadaAcao,
-                            {
-                              color: tema.cor.destaqueTexto,
-                              fontFamily: tema.fonte.textoSemi,
-                              fontVariant: ['tabular-nums'],
-                            },
-                          ]}
-                        >
-                          {textoAcao}
-                        </Text>
-                      </Cartao>
+                        {notaTemporada !== null ? (
+                          <View
+                            style={[
+                              estilos.temporadaNotaPilula,
+                              { backgroundColor: tema.cor.destaque },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                estilos.temporadaNotaPilulaTexto,
+                                {
+                                  color: tema.cor.sobreDestaque,
+                                  fontFamily: tema.fonte.titulo,
+                                  fontVariant: ['tabular-nums'],
+                                },
+                              ]}
+                            >
+                              {String(notaTemporada)}
+                            </Text>
+                          </View>
+                        ) : (
+                          <Text
+                            style={[
+                              estilos.temporadaAcao,
+                              {
+                                color: tema.cor.destaqueTexto,
+                                fontFamily: tema.fonte.textoSemi,
+                              },
+                            ]}
+                          >
+                            Dar nota
+                          </Text>
+                        )}
+                      </View>
                     </Pressable>
                   );
                 })}
@@ -547,8 +562,6 @@ export default function TituloScreen() {
                 temporada.episodeCount,
               );
               const notaTemporada = notasPorTemporada.get(temporada.seasonNumber) ?? null;
-              const textoAcao =
-                notaTemporada !== null ? `Sua nota ${notaTemporada}` : 'Dar nota';
 
               return (
                 <Pressable
@@ -561,16 +574,36 @@ export default function TituloScreen() {
                     )
                   }
                   style={({ pressed }) => [
-                    estilos.temporadaPressionavel,
+                    estilos.temporadaIngresso,
+                    {
+                      backgroundColor: tema.cor.cartao,
+                      borderColor: tema.cor.borda,
+                      borderRadius: tema.raio.pequeno,
+                    },
                     pressed && estilos.pressionado,
                   ]}
                 >
-                  <Cartao style={estilos.temporadaCartao}>
+                  <View style={estilos.temporadaNumeroColuna}>
+                    <Text
+                      style={[
+                        estilos.temporadaNumeroTexto,
+                        {
+                          color: tema.cor.textoSuave,
+                          fontFamily: tema.fonte.titulo,
+                          fontVariant: ['tabular-nums'],
+                        },
+                      ]}
+                    >
+                      {`T${temporada.seasonNumber}`}
+                    </Text>
+                  </View>
+                  <PicoteVertical tamanhoCorte={14} />
+                  <View style={estilos.temporadaCorpoIngresso}>
                     <View style={estilos.temporadaTexto}>
                       <Text
                         style={[
                           estilos.temporadaTitulo,
-                          { color: tema.cor.texto, fontFamily: tema.fonte.texto },
+                          { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
                         ]}
                       >
                         {`Temporada ${temporada.seasonNumber}`}
@@ -590,19 +623,40 @@ export default function TituloScreen() {
                         </Text>
                       ) : null}
                     </View>
-                    <Text
-                      style={[
-                        estilos.temporadaAcao,
-                        {
-                          color: tema.cor.destaqueTexto,
-                          fontFamily: tema.fonte.textoSemi,
-                          fontVariant: ['tabular-nums'],
-                        },
-                      ]}
-                    >
-                      {textoAcao}
-                    </Text>
-                  </Cartao>
+                    {notaTemporada !== null ? (
+                      <View
+                        style={[
+                          estilos.temporadaNotaPilula,
+                          { backgroundColor: tema.cor.destaque },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            estilos.temporadaNotaPilulaTexto,
+                            {
+                              color: tema.cor.sobreDestaque,
+                              fontFamily: tema.fonte.titulo,
+                              fontVariant: ['tabular-nums'],
+                            },
+                          ]}
+                        >
+                          {String(notaTemporada)}
+                        </Text>
+                      </View>
+                    ) : (
+                      <Text
+                        style={[
+                          estilos.temporadaAcao,
+                          {
+                            color: tema.cor.destaqueTexto,
+                            fontFamily: tema.fonte.textoSemi,
+                          },
+                        ]}
+                      >
+                        Dar nota
+                      </Text>
+                    )}
+                  </View>
                 </Pressable>
               );
             })}
@@ -825,9 +879,9 @@ export default function TituloScreen() {
           contentContainerStyle={estilos.conteudoScroll}
         >
           <View style={[estilos.container, estiloContainerResponsivo]}>
-            <BotaoVoltar onPress={voltar} />
+            <BotaoVoltar onPress={voltar} ehDesktop={ehDesktop} />
 
-            {titulo.backdropPath ? (
+            {ehDesktop && titulo.backdropPath ? (
               <View
                 style={[
                   estilos.cabecalhoBackdrop,
@@ -854,10 +908,10 @@ export default function TituloScreen() {
                   gap: ehDesktop ? 32 : 16,
                   alignItems: ehDesktop ? 'flex-end' : 'flex-start',
                 },
-                titulo.backdropPath
+                titulo.backdropPath && ehDesktop
                   ? {
-                      marginTop: ehDesktop ? -120 : -56,
-                      paddingHorizontal: ehDesktop ? 28 : 12,
+                      marginTop: -120,
+                      paddingHorizontal: 28,
                     }
                   : null,
               ]}
@@ -961,133 +1015,30 @@ export default function TituloScreen() {
               metacritic={notasExternas?.metacritic ?? null}
               tmdbVoteAverage={titulo.tmdbVoteAverage}
               minhaNota={registroPrincipal?.score ?? null}
+              mediaType={titulo.mediaType}
             />
 
             <View style={estilos.blocoAcoes}>
-              {registroPrincipal ? (
-                <>
-                  <View style={ehDesktop ? estilos.linhaBotoesDesktop : estilos.linhaBotoes}>
-                    <View style={ehDesktop ? undefined : estilos.colunaBotao}>
-                      <Botao
-                        titulo={registroPrincipal.score !== null ? 'Editar nota' : 'Dar nota'}
-                        variante="primario"
-                        onPress={() => router.push(`/nota/${tipoRota}/${titulo.tmdbId}`)}
-                      />
-                    </View>
-                    <View style={ehDesktop ? undefined : estilos.colunaBotao}>
-                      <Botao
-                        titulo="Desmarcar"
-                        variante="secundario"
-                        onPress={() => setConfirmandoDesmarcar(true)}
-                        desabilitado={desmarcarAssistido.isPending}
-                      />
-                    </View>
-                  </View>
-
-                  {textoDataAssistido ? (
-                    <Text
-                      style={[
-                        estilos.ajudaAcoes,
-                        {
-                          color: tema.cor.destaqueTexto,
-                          fontFamily: tema.fonte.textoSemi,
-                          fontVariant: ['tabular-nums'],
-                        },
-                      ]}
-                    >
-                      {registroPrincipal.score !== null
-                        ? `${textoDataAssistido} · Sua nota ${registroPrincipal.score}`
-                        : textoDataAssistido}
-                    </Text>
-                  ) : null}
-
-                  {registroPrincipal.comment ? (
-                    <Cartao style={estilos.cartaoComentarioPessoal}>
-                      <Text
-                        style={[
-                          estilos.comentarioPessoalTexto,
-                          { color: tema.cor.texto, fontFamily: tema.fonte.texto },
-                        ]}
-                      >
-                        {registroPrincipal.comment}
-                      </Text>
-                    </Cartao>
-                  ) : null}
-
-                  {confirmandoDesmarcar ? (
-                    <Cartao style={estilos.cartaoConfirmacao}>
-                      <Text
-                        style={[
-                          estilos.confirmacaoTitulo,
-                          { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
-                        ]}
-                      >
-                        Remover de Assistidos?
-                      </Text>
-                      <View style={estilos.confirmacaoBotoes}>
-                        <Botao
-                          titulo="Cancelar"
-                          variante="secundario"
-                          onPress={() => setConfirmandoDesmarcar(false)}
-                          desabilitado={desmarcarAssistido.isPending}
-                        />
-                        <Botao
-                          titulo="Confirmar"
-                          variante="primario"
-                          onPress={() => {
-                            void confirmarRemocaoAssistido();
-                          }}
-                          carregando={desmarcarAssistido.isPending}
-                        />
-                      </View>
-                    </Cartao>
-                  ) : null}
-                </>
-              ) : (
-                <>
-                  <View style={ehDesktop ? estilos.linhaBotoesDesktop : estilos.linhaBotoes}>
-                    <View style={ehDesktop ? undefined : estilos.colunaBotao}>
-                      <Botao
-                        titulo="Assistido"
-                        variante="primario"
-                        icone={<IconeCheck cor={tema.cor.sobreDestaque} />}
-                        onPress={() => {
-                          void aoTocarAssistido();
-                        }}
-                        carregando={marcarAssistido.isPending}
-                      />
-                    </View>
-                    <View style={ehDesktop ? undefined : estilos.colunaBotao}>
-                      <Botao
-                        titulo={
-                          estadoTitulo.naLista
-                            ? 'Na lista Quero assistir'
-                            : 'Incluir na lista'
-                        }
-                        variante="secundario"
-                        icone={
-                          estadoTitulo.naLista ? undefined : (
-                            <IconeMais cor={tema.cor.destaqueTexto} />
-                          )
-                        }
-                        onPress={() => {
-                          void aoTocarQueroAssistir();
-                        }}
-                        carregando={toggleQueroAssistir.isPending}
-                      />
-                    </View>
-                  </View>
-                  <Text
-                    style={[
-                      estilos.ajudaAcoes,
-                      { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
-                    ]}
-                  >
-                    Assistido abre a tela de nota. Incluir na lista guarda o título em Quero
-                    assistir.
-                  </Text>
-                </>
-              )}
+              <IngressoTitulo
+                mediaType={titulo.mediaType}
+                assistido={Boolean(registroPrincipal)}
+                naLista={estadoTitulo.naLista}
+                nota={registroPrincipal?.score ?? null}
+                dataTexto={textoDataAssistido}
+                comentario={registroPrincipal?.comment ?? null}
+                temComentario={Boolean(registroPrincipal?.comment)}
+                ocupado={
+                  marcarAssistido.isPending ||
+                  desmarcarAssistido.isPending ||
+                  toggleQueroAssistir.isPending
+                }
+                salvandoNotaRapida={salvarNota.isPending}
+                onMarcarAssistido={aoTocarAssistido}
+                onAlternarQueroAssistir={aoTocarQueroAssistir}
+                onDarNotaRapida={aoDarNotaRapida}
+                onAbrirNota={() => router.push(`/nota/${tipoRota}/${titulo.tmdbId}`)}
+                onDesmarcarAssistido={confirmarRemocaoAssistido}
+              />
 
               {erroAcao ? (
                 <Text
@@ -1175,6 +1126,11 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
+  },
+  botaoVoltarMobile: {
+    width: 44,
+    height: 44,
+    paddingHorizontal: 0,
   },
   textoVoltar: {
     fontSize: 15,
@@ -1331,6 +1287,12 @@ const estilos = StyleSheet.create({
   listaVertical: {
     gap: 12,
   },
+  cabecalhoTemporadas: {
+    gap: 4,
+  },
+  subtituloTemporadas: {
+    fontSize: 14,
+  },
   temporadasLinhaDesktop: {
     flexDirection: 'row',
     gap: 12,
@@ -1340,26 +1302,43 @@ const estilos = StyleSheet.create({
     minWidth: 0,
     minHeight: 44,
   },
-  temporadaPressionavel: {
-    minHeight: 44,
+  temporadaIngresso: {
+    minHeight: 68,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    overflow: 'hidden',
   },
-  temporadaCartao: {
-    paddingVertical: 14,
-    paddingHorizontal: 16,
+  temporadaNumeroColuna: {
+    width: 58,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  temporadaNumeroTexto: {
+    fontSize: 20,
+    fontWeight: '700',
+  },
+  temporadaCorpoIngresso: {
+    flex: 1,
+    minWidth: 0,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
   },
-  temporadaBadge: {
-    minWidth: 40,
-    height: 40,
+  temporadaNotaPilula: {
+    minWidth: 44,
+    height: 44,
     paddingHorizontal: 8,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  temporadaBadgeTexto: {
-    fontSize: 14,
+  temporadaNotaPilulaTexto: {
+    fontSize: 18,
     fontWeight: '700',
   },
   temporadaTexto: {
@@ -1374,7 +1353,7 @@ const estilos = StyleSheet.create({
     fontSize: 13,
   },
   temporadaAcao: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
   },
   resenhaCartao: {

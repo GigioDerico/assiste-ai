@@ -14,6 +14,7 @@ export interface PosterProps {
   altura: number;
   circular?: boolean;
   preencher?: boolean;
+  raio?: number;
   textoAlternativo: string;
 }
 
@@ -24,14 +25,18 @@ export function Poster({
   altura,
   circular = false,
   preencher = false,
+  raio: raioProp,
   textoAlternativo,
 }: PosterProps) {
   const { tema } = useTema();
-  const raio = circular
-    ? preencher
-      ? 999
-      : Math.min(largura, altura) / 2
-    : tema.raio.pequeno;
+  const raio =
+    raioProp !== undefined
+      ? raioProp
+      : circular
+        ? preencher
+          ? 999
+          : Math.min(largura, altura) / 2
+        : tema.raio.pequeno;
   const tamanhoIcone = Math.max(20, Math.round(Math.min(largura, altura) * 0.36));
   const estiloDimensoes = preencher
     ? { width: '100%' as const, aspectRatio: circular ? 1 : 2 / 3 }

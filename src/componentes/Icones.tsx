@@ -1,0 +1,115 @@
+import React from 'react';
+import type { ColorValue } from 'react-native';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+
+export interface IconeProps {
+  cor: ColorValue;
+  tamanho?: number;
+}
+
+/** Ícone de olho usado para sinalizar títulos já assistidos. */
+export function IconeOlho({ cor, tamanho = 16 }: IconeProps) {
+  return (
+    <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"
+        stroke={cor}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Circle cx={12} cy={12} r={3} stroke={cor} strokeWidth={2} />
+    </Svg>
+  );
+}
+
+/** Ícone de marcador (bookmark) usado em Quero assistir. */
+export function IconeBookmark({ cor, tamanho = 18 }: IconeProps) {
+  return (
+    <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M6 4h12a1 1 0 0 1 1 1v16l-7-4-7 4V5a1 1 0 0 1 1-1z"
+        stroke={cor}
+        strokeWidth={2}
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+/** Ícone de porta/seta para sair do aplicativo. */
+export function IconeSair({ cor, tamanho = 20 }: IconeProps) {
+  return (
+    <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"
+        stroke={cor}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+/** Ícone de pessoa usado na aba Perfil. */
+export function IconeUsuario({ cor, tamanho = 22 }: IconeProps) {
+  return (
+    <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
+      <Circle cx={12} cy={8} r={4} stroke={cor} strokeWidth={2} />
+      <Path
+        d="M5 20c1.4-3.6 4-5.5 7-5.5s5.6 1.9 7 5.5"
+        stroke={cor}
+        strokeWidth={2}
+        strokeLinecap="round"
+      />
+    </Svg>
+  );
+}
+
+/** Ícone de câmera para seleção de foto de avatar. */
+export function IconeCamera({ cor, tamanho = 18 }: IconeProps) {
+  return (
+    <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.4-2h4.2l1.4 2h2A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-9z"
+        stroke={cor}
+        strokeWidth={2}
+        strokeLinejoin="round"
+      />
+      <Circle cx={12} cy={13} r={3.2} stroke={cor} strokeWidth={2} />
+    </Svg>
+  );
+}
+
+/** Ícone de seta voltar. */
+export function IconeVoltar({ cor, tamanho = 18 }: IconeProps) {
+  return (
+    <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M15 5l-7 7 7 7"
+        stroke={cor}
+        strokeWidth={2.2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+/** Ícone de imagem/galeria genérico. */
+export function IconeFoto({ cor, tamanho = 18 }: IconeProps) {
+  return (
+    <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
+      <Rect x={3} y={4} width={18} height={16} rx={2.5} stroke={cor} strokeWidth={2} />
+      <Circle cx={8.5} cy={9.5} r={1.5} fill={cor} />
+      <Path
+        d="m5.5 17 4.5-4.5 3 3 2.5-2.5 3 4"
+        stroke={cor}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}

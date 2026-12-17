@@ -7,6 +7,7 @@ import {
   useDesmarcarAssistido,
   useEstadoTitulo,
   useMarcarAssistido,
+  useSalvarNota,
   useToggleQueroAssistir,
 } from '../../../src/dados/consultas/avaliacoes';
 import { usePerfil } from '../../../src/dados/consultas/perfil';
@@ -66,6 +67,7 @@ jest.mock('../../../src/dados/consultas/titulo', () => {
 jest.mock('../../../src/dados/consultas/avaliacoes', () => ({
   useEstadoTitulo: jest.fn(),
   useMarcarAssistido: jest.fn(),
+  useSalvarNota: jest.fn(),
   useDesmarcarAssistido: jest.fn(),
   useToggleQueroAssistir: jest.fn(),
 }));
@@ -82,6 +84,7 @@ const mockUseRegistrarVistoPorUltimo = useRegistrarVistoPorUltimo as jest.Mocked
 >;
 const mockUseEstadoTitulo = useEstadoTitulo as jest.MockedFunction<typeof useEstadoTitulo>;
 const mockUseMarcarAssistido = useMarcarAssistido as jest.MockedFunction<typeof useMarcarAssistido>;
+const mockUseSalvarNota = useSalvarNota as jest.MockedFunction<typeof useSalvarNota>;
 const mockUseDesmarcarAssistido = useDesmarcarAssistido as jest.MockedFunction<
   typeof useDesmarcarAssistido
 >;
@@ -200,6 +203,7 @@ async function renderizarTela() {
 describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
   let mockMutateAsync: jest.Mock<Promise<string>, [string]>;
   let mockMarcarAssistido: jest.Mock;
+  let mockSalvarNota: jest.Mock;
   let mockDesmarcarAssistido: jest.Mock;
   let mockToggleQueroAssistir: jest.Mock;
 
@@ -217,6 +221,7 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
     mockUseLocalSearchParams.mockReturnValue({ tipo: 'filme', id: '872585' });
     mockMutateAsync = jest.fn<Promise<string>, [string]>();
     mockMarcarAssistido = jest.fn().mockResolvedValue(undefined);
+    mockSalvarNota = jest.fn().mockResolvedValue(undefined);
     mockDesmarcarAssistido = jest.fn().mockResolvedValue(undefined);
     mockToggleQueroAssistir = jest.fn().mockResolvedValue(true);
 
@@ -235,6 +240,10 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
       mutateAsync: mockMarcarAssistido,
       isPending: false,
     } as unknown as ReturnType<typeof useMarcarAssistido>);
+    mockUseSalvarNota.mockReturnValue({
+      mutateAsync: mockSalvarNota,
+      isPending: false,
+    } as unknown as ReturnType<typeof useSalvarNota>);
     mockUseDesmarcarAssistido.mockReturnValue({
       mutateAsync: mockDesmarcarAssistido,
       isPending: false,
@@ -246,6 +255,11 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
     mockUsePerfil.mockReturnValue({
       theme: 'neutro',
       showTranslate: true,
+      displayName: null,
+      avatarUrl: null,
+      nomeExibicao: 'Usuário',
+      inicial: 'U',
+      email: 'u@exemplo.com',
       carregado: true,
       isLoading: false,
       isError: false,
@@ -336,13 +350,9 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
     expect(screen.getByText('8,1')).toBeTruthy();
     expect(screen.getByText('Sua nota')).toBeTruthy();
 
-    expect(screen.getByRole('button', { name: 'Assistido' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Incluir na lista' })).toBeTruthy();
-    expect(
-      screen.getByText(
-        'Assistido abre a tela de nota. Incluir na lista guarda o título em Quero assistir.',
-      ),
-    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Já assisti' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Quero assistir' })).toBeTruthy();
+    expect(screen.getByText('Já viu esse filme?')).toBeTruthy();
 
     expect(screen.getByText('Sinopse')).toBeTruthy();
     expect(screen.getByText(OPPENHEIMER.overview)).toBeTruthy();
@@ -424,7 +434,7 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
 
     expect(screen.getByText('Oppenheimer')).toBeTruthy();
     expect(screen.getAllByTestId('cartao-nota')).toHaveLength(5);
-    expect(screen.getAllByText('–')).toHaveLength(4);
+    expect(screen.getAllByText('–')).toHaveLength(5);
     expect(screen.getByText('IMDb · sem votos')).toBeTruthy();
     expect(screen.getByText('8,1')).toBeTruthy();
   });
@@ -492,21 +502,20 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
 
     await renderizarTela();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Incluir na lista' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Quero assistir' }));
     expect(mockToggleQueroAssistir).toHaveBeenCalledWith({
       mediaType: 'movie',
       tmdbId: 872585,
       naListaAtual: false,
     });
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Assistido' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Já assisti' }));
     await waitFor(() => {
       expect(mockMarcarAssistido).toHaveBeenCalledWith({
         mediaType: 'movie',
         tmdbId: 872585,
       });
     });
-    expect(mockPush).toHaveBeenCalledWith('/nota/filme/872585');
 
     mockUseLocalSearchParams.mockReturnValue({ tipo: 'serie', id: '60574' });
     mockUseTituloDetalhes.mockReturnValue(
@@ -549,7 +558,8 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
 
     await renderizarTela();
 
-    expect(screen.getByText('Sua nota 8')).toBeTruthy();
+    expect(screen.getByText('ASSISTIDO')).toBeTruthy();
+    expect(screen.getByText('8')).toBeTruthy();
     expect(screen.getByText('Clássico')).toBeTruthy();
 
     await fireEvent.press(
@@ -575,6 +585,11 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
     mockUsePerfil.mockReturnValue({
       theme: 'neutro',
       showTranslate: false,
+      displayName: null,
+      avatarUrl: null,
+      nomeExibicao: 'Usuário',
+      inicial: 'U',
+      email: 'u@exemplo.com',
       carregado: true,
       isLoading: false,
       isError: false,

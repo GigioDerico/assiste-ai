@@ -334,8 +334,11 @@ export default function NotaScreen() {
           style={[
             estilos.placarNumero,
             {
+              fontSize: ehDesktop ? 64 : 56,
+              lineHeight: ehDesktop ? 68 : 60,
               color: tema.cor.destaqueTexto,
-              fontFamily: tema.fonte.textoNegrito,
+              fontFamily: tema.fonte.titulo,
+              fontWeight: '700',
               fontVariant: ['tabular-nums'],
             },
           ]}
@@ -484,7 +487,7 @@ export default function NotaScreen() {
             desabilitado={salvarNota.isPending}
           />
         </View>
-        <View style={ehDesktop ? undefined : estilos.acaoFlex}>
+        <View style={ehDesktop ? undefined : estilos.acaoSalvarMobile}>
           <Botao
             titulo="Salvar nota"
             variante="primario"
@@ -648,6 +651,9 @@ const estilos = StyleSheet.create({
   },
   acaoFlex: {
     flex: 1,
+  },
+  acaoSalvarMobile: {
+    flex: 2,
   },
   estadoCentral: {
     flex: 1,

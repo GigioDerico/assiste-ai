@@ -88,7 +88,7 @@ describe('ShellWeb', () => {
     expect(StyleSheet.flatten(botaoListas.props.style).minHeight).toBeGreaterThanOrEqual(44);
     expect(StyleSheet.flatten(botaoAjustes.props.style).minHeight).toBeGreaterThanOrEqual(44);
 
-    expect(screen.getByText('Tema · Neutro')).toBeTruthy();
+    expect(screen.getByText('Tema')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Alternar para tema Romance' })).toBeTruthy();
     expect(
       screen.getByRole('button', { name: 'Alternar para tema Suspense e terror' }),
@@ -127,7 +127,7 @@ describe('ShellWeb', () => {
 
     const textoAi = await screen.findByText('AÍ');
     const estiloAi = StyleSheet.flatten(textoAi.props.style);
-    expect(estiloAi.color).toBe(temaDicaStreaming.cor.fundoPagina);
+    expect(estiloAi.color).toBe(temaDicaStreaming.cor.destaque);
     expect(estiloAi.color).not.toBe(temaDicaStreaming.cor.superficie);
   });
 });

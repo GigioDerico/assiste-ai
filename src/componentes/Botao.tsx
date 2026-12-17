@@ -24,8 +24,8 @@ function resolverCoresVariante(tema: Tema, variante: VarianteBotao) {
       return {
         fundo: tema.cor.superficie,
         texto: tema.cor.destaqueTexto,
-        borda: tema.cor.borda,
-        larguraBorda: 1,
+        borda: tema.cor.destaqueTexto,
+        larguraBorda: 1.5,
       };
     case 'fantasma':
       return {

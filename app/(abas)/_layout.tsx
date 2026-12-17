@@ -3,6 +3,7 @@ import type { ColorValue } from 'react-native';
 import { Tabs, usePathname } from 'expo-router';
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import { IconeUsuario } from '../../src/componentes/Icones';
 import { ShellWeb, type AbaPrincipal } from '../../src/componentes/ShellWeb';
 import { useTema } from '../../src/temas/ThemeProvider';
 import { useResponsivo } from '../../src/temas/useResponsivo';
@@ -46,6 +47,9 @@ function resolverAbaAtiva(pathname: string): AbaPrincipal {
   if (pathname.startsWith('/ajustes')) {
     return 'ajustes';
   }
+  if (pathname.startsWith('/perfil')) {
+    return 'perfil';
+  }
   return 'buscar';
 }
 
@@ -69,13 +73,13 @@ export default function AbasLayout() {
                 backgroundColor: tema.cor.superficie,
                 borderTopColor: tema.cor.borda,
                 borderTopWidth: 1,
-                height: 76,
+                height: 84,
                 paddingTop: 8,
-                paddingBottom: 10,
+                paddingBottom: 12,
               },
           tabBarLabelStyle: {
             fontFamily: tema.fonte.textoSemi,
-            fontSize: 13,
+            fontSize: 12,
             fontWeight: '600',
           },
         }}
@@ -99,6 +103,13 @@ export default function AbasLayout() {
           options={{
             title: 'Ajustes',
             tabBarIcon: ({ color }) => <IconeAjustes cor={color} />,
+          }}
+        />
+        <Tabs.Screen
+          name="perfil"
+          options={{
+            title: 'Perfil',
+            tabBarIcon: ({ color }) => <IconeUsuario cor={color} tamanho={24} />,
           }}
         />
       </Tabs>

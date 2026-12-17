@@ -94,6 +94,11 @@ describe('Tela 7 · Ajustes (app/(abas)/ajustes.tsx)', () => {
     mockUsePerfil.mockReturnValue({
       theme: 'neutro',
       showTranslate: true,
+      displayName: null,
+      avatarUrl: null,
+      nomeExibicao: 'Giorgio',
+      inicial: 'G',
+      email: 'giorgio@exemplo.com',
       carregado: true,
       isLoading: false,
       isError: false,

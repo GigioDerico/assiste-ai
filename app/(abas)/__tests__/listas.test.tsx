@@ -141,7 +141,7 @@ describe('Tela 6 · Minhas listas (app/(abas)/listas.tsx)', () => {
     expect(screen.getByText('Oppenheimer')).toBeTruthy();
     expect(screen.getByText('9')).toBeTruthy();
     expect(screen.getByText('O Urso')).toBeTruthy();
-    expect(screen.getByText('T2 · nota 8')).toBeTruthy();
+    expect(screen.getByText('T2 · 8')).toBeTruthy();
 
     await fireEvent.press(screen.getByText('O Urso'));
     expect(mockPush).toHaveBeenCalledWith('/titulo/serie/136315');
@@ -177,7 +177,7 @@ describe('Tela 6 · Minhas listas (app/(abas)/listas.tsx)', () => {
     await renderizarListas();
     await fireEvent.press(screen.getByRole('tab', { name: 'Quero assistir (0)' }));
     expect(
-      screen.getByText('Sua lista está vazia. Use Incluir na lista na página de um título.'),
+      screen.getByText('Sua lista está vazia. Use Quero assistir na página de um título.'),
     ).toBeTruthy();
   });
 

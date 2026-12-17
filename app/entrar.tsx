@@ -25,15 +25,15 @@ const MENSAGEM_ERRO_INESPERADO =
 const DESTAQUES_ENTRADA: ReadonlyArray<{ titulo: string; descricao: string }> = [
   {
     titulo: 'Busca única',
-    descricao: 'Filmes, séries e pessoas num só campo, em português.',
+    descricao: 'Filmes, séries e pessoas num campo só.',
   },
   {
     titulo: 'Todas as notas',
-    descricao: 'IMDb, Rotten Tomatoes, Metacritic, TMDB e a sua nota lado a lado.',
+    descricao: 'IMDb, Rotten Tomatoes, Metacritic, TMDB e a sua, lado a lado.',
   },
   {
     titulo: 'Suas listas',
-    descricao: 'Quero assistir, Assistidos e o que você avaliou, sempre à mão.',
+    descricao: 'O que você assistiu e o que quer assistir.',
   },
 ];
 
@@ -288,12 +288,6 @@ export default function EntrarScreen() {
                 <View style={estilos.listaDestaques}>
                   {DESTAQUES_ENTRADA.map((item) => (
                     <View key={item.titulo} style={estilos.destaqueItem}>
-                      <View
-                        style={[
-                          estilos.destaquePonto,
-                          { backgroundColor: tema.cor.destaque },
-                        ]}
-                      />
                       <View style={estilos.destaqueTexto}>
                         <Text
                           style={[
@@ -402,13 +396,6 @@ const estilos = StyleSheet.create({
   destaqueItem: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 12,
-  },
-  destaquePonto: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    marginTop: 7,
   },
   destaqueTexto: {
     flex: 1,

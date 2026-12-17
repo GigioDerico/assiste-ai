@@ -11,6 +11,9 @@ import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Botao } from '../../src/componentes/Botao';
+import { CardPoster } from '../../src/componentes/CardPoster';
+import { IconeOlho } from '../../src/componentes/Icones';
+import { PicoteVertical } from '../../src/componentes/Picote';
 import { Poster } from '../../src/componentes/Poster';
 import { useToggleQueroAssistir } from '../../src/dados/consultas/avaliacoes';
 import {
@@ -46,6 +49,13 @@ function formatarSubtituloAssistido(item: ItemListaAssistido): string {
   return `${tipo} · ${data}`;
 }
 
+function formatarNotaBadgeLista(rotuloNota: string): string {
+  if (rotuloNota === 'Sem nota') {
+    return '–';
+  }
+  return rotuloNota.replace(' · nota ', ' · ');
+}
+
 function formatarSubtituloQueroAssistir(item: ItemQueroAssistir): string {
   const partes: string[] = [item.mediaType === 'tv' ? 'Série' : 'Filme'];
   if (item.year) {
@@ -61,7 +71,7 @@ function formatarSubtituloQueroAssistir(item: ItemQueroAssistir): string {
   return partes.join(' · ');
 }
 
-/** Tela 6 · Minhas listas: Assistidos e Quero assistir (L1–L4). */
+/** Tela 6 · Minhas listas: Assistidos e Quero assistir em estilo ingresso no desktop e mobile. */
 export default function ListasScreen() {
   const { tema } = useTema();
   const { largura, ehDesktop, ehTelaLarga } = useResponsivo();
@@ -93,7 +103,7 @@ export default function ListasScreen() {
     return `${rotuloWant} · os incluídos por último primeiro`;
   }, [abaAtiva, assistidos.mediaNotas, assistidos.total, queroAssistir.total]);
 
-  function renderizarGradeAssistidos() {
+  function renderizarAssistidos() {
     if (assistidos.isLoading) {
       return (
         <View style={estilos.estadoCentral}>
@@ -145,6 +155,103 @@ export default function ListasScreen() {
       );
     }
 
+    if (!ehDesktop) {
+      return (
+        <View style={estilos.listaIngressosMobile}>
+          {assistidos.itens.map((item) => {
+            const subtitulo = formatarSubtituloAssistido(item);
+            const notaCompacta = formatarNotaBadgeLista(item.rotuloNota);
+            const temNota = notaCompacta !== '–';
+
+            return (
+              <Pressable
+                key={`${item.mediaType}-${item.tmdbId}`}
+                accessibilityRole="button"
+                accessibilityLabel={`${item.title}. ${subtitulo}. Nota ${item.rotuloNota}`}
+                onPress={() => router.push(rotaTitulo(item.mediaType, item.tmdbId))}
+                style={({ pressed }) => [
+                  estilos.ingressoMobile,
+                  {
+                    backgroundColor: tema.cor.cartao,
+                    borderColor: tema.cor.borda,
+                    borderRadius: tema.raio.cartao,
+                    shadowColor: tema.extras.sombraCor,
+                  },
+                  pressed && estilos.pressionado,
+                ]}
+              >
+                <View style={estilos.ingressoPosterMobile}>
+                  <Poster
+                    caminho={item.posterPath}
+                    largura={44}
+                    altura={66}
+                    raio={8}
+                    textoAlternativo={`Capa de ${item.title}`}
+                  />
+                </View>
+
+                <PicoteVertical tamanhoCorte={14} />
+
+                <View style={estilos.ingressoCorpoMobile}>
+                  <Text
+                    numberOfLines={2}
+                    style={[
+                      estilos.cardTitulo,
+                      { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+                    ]}
+                  >
+                    {item.title}
+                  </Text>
+                  <View style={estilos.linhaSubtituloOlho}>
+                    <IconeOlho cor={tema.cor.destaqueTexto} tamanho={14} />
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        estilos.cardSubtitulo,
+                        {
+                          color: tema.cor.textoSuave,
+                          fontFamily: tema.fonte.texto,
+                          fontVariant: ['tabular-nums'],
+                        },
+                      ]}
+                    >
+                      {subtitulo}
+                    </Text>
+                  </View>
+                </View>
+
+                <View
+                  style={[
+                    estilos.circuloNotaMobile,
+                    {
+                      backgroundColor: temNota ? tema.cor.destaque : tema.cor.superficie,
+                      borderColor: tema.cor.borda,
+                      borderWidth: temNota ? 0 : 1,
+                    },
+                  ]}
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      estilos.circuloNotaTexto,
+                      {
+                        color: temNota ? tema.cor.sobreDestaque : tema.cor.textoSuave,
+                        fontFamily: tema.fonte.titulo,
+                        fontSize: notaCompacta.length > 3 ? 13 : 19,
+                        fontVariant: ['tabular-nums'],
+                      },
+                    ]}
+                  >
+                    {notaCompacta}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      );
+    }
+
     const linhas = agruparEmLinhas(assistidos.itens, colunas);
 
     return (
@@ -159,72 +266,22 @@ export default function ListasScreen() {
             >
               {linha.map((item) => {
                 const subtitulo = formatarSubtituloAssistido(item);
+                const notaCompacta = formatarNotaBadgeLista(item.rotuloNota);
 
                 return (
-                  <Pressable
+                  <View
                     key={`${item.mediaType}-${item.tmdbId}`}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${item.title}. ${subtitulo}. Nota ${item.rotuloNota}`}
-                    onPress={() => router.push(rotaTitulo(item.mediaType, item.tmdbId))}
-                    style={({ pressed }) => [
-                      estilos.gradeItem,
-                      pressed && estilos.pressionado,
-                    ]}
+                    style={estilos.gradeItem}
                   >
-                    <View style={estilos.posterWrapper}>
-                      <Poster
-                        caminho={item.posterPath}
-                        largura={180}
-                        altura={270}
-                        preencher
-                        textoAlternativo={`Capa de ${item.title}`}
-                      />
-                      <View
-                        style={[
-                          estilos.badgeNota,
-                          {
-                            backgroundColor: tema.cor.destaqueSuave,
-                            borderRadius: tema.raio.botao,
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            estilos.badgeNotaTexto,
-                            {
-                              color: tema.cor.sobreDestaqueSuave,
-                              fontFamily: tema.fonte.textoNegrito,
-                              fontVariant: ['tabular-nums'],
-                            },
-                          ]}
-                        >
-                          {item.rotuloNota}
-                        </Text>
-                      </View>
-                    </View>
-                    <Text
-                      numberOfLines={2}
-                      style={[
-                        estilos.cardTitulo,
-                        { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
-                      ]}
-                    >
-                      {item.title}
-                    </Text>
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        estilos.cardSubtitulo,
-                        {
-                          color: tema.cor.textoSuave,
-                          fontFamily: tema.fonte.texto,
-                          fontVariant: ['tabular-nums'],
-                        },
-                      ]}
-                    >
-                      {subtitulo}
-                    </Text>
-                  </Pressable>
+                    <CardPoster
+                      titulo={item.title}
+                      subtitulo={subtitulo}
+                      posterPath={item.posterPath}
+                      badgeNota={notaCompacta}
+                      accessibilityLabel={`${item.title}. ${subtitulo}. Nota ${item.rotuloNota}`}
+                      onPress={() => router.push(rotaTitulo(item.mediaType, item.tmdbId))}
+                    />
+                  </View>
                 );
               })}
               {Array.from({ length: espacosVazios }, (_, idx) => (
@@ -237,7 +294,7 @@ export default function ListasScreen() {
     );
   }
 
-  function renderizarGradeQueroAssistir() {
+  function renderizarQueroAssistir() {
     if (queroAssistir.isLoading) {
       return (
         <View style={estilos.estadoCentral}>
@@ -284,8 +341,106 @@ export default function ListasScreen() {
             { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
           ]}
         >
-          Sua lista está vazia. Use Incluir na lista na página de um título.
+          Sua lista está vazia. Use Quero assistir na página de um título.
         </Text>
+      );
+    }
+
+    if (!ehDesktop) {
+      return (
+        <View style={estilos.listaIngressosMobile}>
+          {queroAssistir.itens.map((item) => {
+            const subtitulo = formatarSubtituloQueroAssistir(item);
+
+            return (
+              <View key={`${item.mediaType}-${item.tmdbId}`} style={estilos.itemQueroMobile}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${item.title}. ${subtitulo}. Abrir página`}
+                  onPress={() => router.push(rotaTitulo(item.mediaType, item.tmdbId))}
+                  style={({ pressed }) => [
+                    estilos.ingressoMobile,
+                    {
+                      backgroundColor: tema.cor.cartao,
+                      borderColor: tema.cor.borda,
+                      borderRadius: tema.raio.cartao,
+                      shadowColor: tema.extras.sombraCor,
+                    },
+                    pressed && estilos.pressionado,
+                  ]}
+                >
+                  <View style={estilos.ingressoPosterMobile}>
+                    <Poster
+                      caminho={item.posterPath}
+                      largura={44}
+                      altura={66}
+                      raio={8}
+                      textoAlternativo={`Capa de ${item.title}`}
+                    />
+                  </View>
+
+                  <PicoteVertical tamanhoCorte={14} />
+
+                  <View style={estilos.ingressoCorpoMobile}>
+                    <Text
+                      numberOfLines={2}
+                      style={[
+                        estilos.cardTitulo,
+                        { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+                      ]}
+                    >
+                      {item.title}
+                    </Text>
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        estilos.cardSubtitulo,
+                        {
+                          color: tema.cor.textoSuave,
+                          fontFamily: tema.fonte.texto,
+                          fontVariant: ['tabular-nums'],
+                        },
+                      ]}
+                    >
+                      {subtitulo}
+                    </Text>
+                  </View>
+                </Pressable>
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Tirar ${item.title} da lista`}
+                  onPress={() => {
+                    void toggleQueroAssistir.mutateAsync({
+                      mediaType: item.mediaType,
+                      tmdbId: item.tmdbId,
+                      naListaAtual: true,
+                    });
+                  }}
+                  disabled={toggleQueroAssistir.isPending}
+                  style={({ pressed }) => [
+                    estilos.botaoRemover,
+                    {
+                      backgroundColor: tema.cor.superficie,
+                      borderColor: tema.cor.borda,
+                      borderRadius: tema.raio.botao,
+                    },
+                    pressed && estilos.pressionado,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      estilos.botaoRemoverTexto,
+                      { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
+                    ]}
+                  >
+                    Tirar da lista
+                  </Text>
+                </Pressable>
+              </View>
+            );
+          })}
+        </View>
       );
     }
 
@@ -309,48 +464,13 @@ export default function ListasScreen() {
                     key={`${item.mediaType}-${item.tmdbId}`}
                     style={estilos.gradeItem}
                   >
-                    <Pressable
-                      accessibilityRole="button"
+                    <CardPoster
+                      titulo={item.title}
+                      subtitulo={subtitulo}
+                      posterPath={item.posterPath}
                       accessibilityLabel={`${item.title}. ${subtitulo}. Abrir página`}
                       onPress={() => router.push(rotaTitulo(item.mediaType, item.tmdbId))}
-                      style={({ pressed }) => [
-                        estilos.cardClicavel,
-                        pressed && estilos.pressionado,
-                      ]}
-                    >
-                      <Poster
-                        caminho={item.posterPath}
-                        largura={180}
-                        altura={270}
-                        preencher
-                        textoAlternativo={`Capa de ${item.title}`}
-                      />
-                      <Text
-                        numberOfLines={2}
-                        style={[
-                          estilos.cardTitulo,
-                          {
-                            color: tema.cor.texto,
-                            fontFamily: tema.fonte.textoNegrito,
-                          },
-                        ]}
-                      >
-                        {item.title}
-                      </Text>
-                      <Text
-                        numberOfLines={2}
-                        style={[
-                          estilos.cardSubtitulo,
-                          {
-                            color: tema.cor.textoSuave,
-                            fontFamily: tema.fonte.texto,
-                            fontVariant: ['tabular-nums'],
-                          },
-                        ]}
-                      >
-                        {subtitulo}
-                      </Text>
-                    </Pressable>
+                    />
 
                     <Pressable
                       accessibilityRole="button"
@@ -408,8 +528,8 @@ export default function ListasScreen() {
           style={[
             estilos.container,
             {
-              paddingHorizontal: ehDesktop ? 48 : 16,
-              paddingTop: ehDesktop ? 36 : 20,
+              paddingHorizontal: ehDesktop ? 48 : 20,
+              paddingTop: ehDesktop ? 36 : 24,
               gap: ehDesktop ? 24 : 16,
             },
           ]}
@@ -508,8 +628,8 @@ export default function ListasScreen() {
           </View>
 
           {abaAtiva === 'assistidos'
-            ? renderizarGradeAssistidos()
-            : renderizarGradeQueroAssistir()}
+            ? renderizarAssistidos()
+            : renderizarQueroAssistir()}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -559,6 +679,48 @@ const estilos = StyleSheet.create({
   resumo: {
     fontSize: 15,
   },
+  listaIngressosMobile: {
+    gap: 12,
+  },
+  itemQueroMobile: {
+    gap: 6,
+  },
+  ingressoMobile: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    padding: 10,
+    overflow: 'hidden',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    elevation: 2,
+  },
+  ingressoPosterMobile: {
+    paddingRight: 2,
+  },
+  ingressoCorpoMobile: {
+    flex: 1,
+    minWidth: 0,
+    paddingHorizontal: 6,
+    gap: 3,
+  },
+  linhaSubtituloOlho: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  circuloNotaMobile: {
+    minWidth: 48,
+    height: 48,
+    paddingHorizontal: 8,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  circuloNotaTexto: {
+    fontWeight: '700',
+  },
   grade: {
     width: '100%',
   },
@@ -571,29 +733,10 @@ const estilos = StyleSheet.create({
     minWidth: 0,
     gap: 8,
   },
-  cardClicavel: {
-    minHeight: 44,
-    gap: 8,
-  },
-  posterWrapper: {
-    position: 'relative',
-  },
-  badgeNota: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    minWidth: 36,
-    height: 36,
-    paddingHorizontal: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgeNotaTexto: {
-    fontSize: 14,
-  },
   cardTitulo: {
     fontSize: 15,
     lineHeight: 20,
+    fontWeight: '700',
   },
   cardSubtitulo: {
     fontSize: 13,

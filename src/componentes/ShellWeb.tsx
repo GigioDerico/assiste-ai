@@ -1,17 +1,24 @@
-import React from 'react';
+import React, { useContext, useState } from 'react';
 import type { ColorValue } from 'react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { QueryClientContext } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import { derivarNomeUsuario } from '../dados/avatar';
+import { usePerfil } from '../dados/consultas/perfil';
+import { useSessionOpcional } from '../dados/sessao';
 import { razaoContraste } from '../temas/contraste';
 import { LISTA_TEMAS } from '../temas/indice';
 import { useTema } from '../temas/ThemeProvider';
 import { useResponsivo } from '../temas/useResponsivo';
+import { AvatarUsuario } from './AvatarUsuario';
+import { IconeSair } from './Icones';
 import { Logo } from './Logo';
+import { PicoteVertical } from './Picote';
 
 /** Identificadores das abas principais exibidas na navegação. */
-export type AbaPrincipal = 'buscar' | 'listas' | 'ajustes';
+export type AbaPrincipal = 'buscar' | 'listas' | 'ajustes' | 'perfil';
 
 /** Propriedades aceitas pelo contêiner responsivo `ShellWeb`. */
 export interface ShellWebProps {
@@ -20,7 +27,7 @@ export interface ShellWebProps {
 }
 
 interface ItemNavegacao {
-  id: AbaPrincipal;
+  id: Exclude<AbaPrincipal, 'perfil'>;
   rotulo: string;
   rota: '/' | '/listas' | '/ajustes';
   renderizarIcone: (cor: ColorValue) => React.ReactNode;
@@ -79,11 +86,211 @@ const ITENS_NAVEGACAO: ReadonlyArray<ItemNavegacao> = [
   },
 ];
 
+function BlocoIdentidadeComPerfil({
+  abaPerfilAtiva,
+  aoAbrirPerfil,
+}: {
+  abaPerfilAtiva: boolean;
+  aoAbrirPerfil: () => void;
+}) {
+  const { tema } = useTema();
+  const sessaoCtx = useSessionOpcional();
+  const perfil = usePerfil();
+  const [saindo, setSaindo] = useState(false);
+
+  if (!sessaoCtx?.sessao) {
+    return null;
+  }
+
+  const email = sessaoCtx.sessao.user.email ?? 'Conta conectada';
+  const nome = perfil.nomeExibicao || derivarNomeUsuario(perfil.displayName, email);
+
+  async function aoSair() {
+    if (saindo || !sessaoCtx) return;
+    setSaindo(true);
+    try {
+      await sessaoCtx.sair();
+    } finally {
+      setSaindo(false);
+    }
+  }
+
+  return (
+    <View style={estilos.mebox}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Seu perfil: ${nome}`}
+        accessibilityState={{ selected: abaPerfilAtiva }}
+        onPress={aoAbrirPerfil}
+        style={({ pressed }) => [
+          estilos.cartaoUsuario,
+          {
+            backgroundColor: tema.cor.cartao,
+            borderColor: abaPerfilAtiva ? tema.cor.destaqueTexto : tema.cor.borda,
+            borderWidth: abaPerfilAtiva ? 2 : 1,
+            borderRadius: tema.raio.pequeno,
+          },
+          pressed && estilos.pressionado,
+        ]}
+      >
+        <View style={estilos.avatarEnvoltorio}>
+          <AvatarUsuario nome={nome} avatarUrl={perfil.avatarUrl} tamanho={40} />
+        </View>
+        <PicoteVertical corFundoCorte={tema.cor.superficie} tamanhoCorte={12} />
+        <View style={estilos.dadosUsuario}>
+          <Text
+            numberOfLines={1}
+            style={[
+              estilos.nomeUsuario,
+              { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
+            ]}
+          >
+            {nome}
+          </Text>
+          <Text
+            numberOfLines={1}
+            style={[
+              estilos.emailUsuario,
+              { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+            ]}
+          >
+            {email}
+          </Text>
+        </View>
+      </Pressable>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Sair do app"
+        disabled={saindo}
+        onPress={() => {
+          void aoSair();
+        }}
+        style={({ pressed }) => [
+          estilos.botaoSairSidebar,
+          pressed && estilos.pressionado,
+          saindo && estilos.saindo,
+        ]}
+      >
+        <IconeSair cor={tema.cor.textoSuave} tamanho={20} />
+        <Text
+          style={[
+            estilos.textoSairSidebar,
+            { color: tema.cor.textoSuave, fontFamily: tema.fonte.textoSemi },
+          ]}
+        >
+          Sair do app
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function BlocoIdentidadeSomenteSessao({
+  abaPerfilAtiva,
+  aoAbrirPerfil,
+}: {
+  abaPerfilAtiva: boolean;
+  aoAbrirPerfil: () => void;
+}) {
+  const { tema } = useTema();
+  const sessaoCtx = useSessionOpcional();
+  const [saindo, setSaindo] = useState(false);
+
+  if (!sessaoCtx?.sessao) {
+    return null;
+  }
+
+  const email = sessaoCtx.sessao.user.email ?? 'Conta conectada';
+  const nome = derivarNomeUsuario(null, email);
+
+  async function aoSair() {
+    if (saindo || !sessaoCtx) return;
+    setSaindo(true);
+    try {
+      await sessaoCtx.sair();
+    } finally {
+      setSaindo(false);
+    }
+  }
+
+  return (
+    <View style={estilos.mebox}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Seu perfil: ${nome}`}
+        accessibilityState={{ selected: abaPerfilAtiva }}
+        onPress={aoAbrirPerfil}
+        style={({ pressed }) => [
+          estilos.cartaoUsuario,
+          {
+            backgroundColor: tema.cor.cartao,
+            borderColor: abaPerfilAtiva ? tema.cor.destaqueTexto : tema.cor.borda,
+            borderWidth: abaPerfilAtiva ? 2 : 1,
+            borderRadius: tema.raio.pequeno,
+          },
+          pressed && estilos.pressionado,
+        ]}
+      >
+        <View style={estilos.avatarEnvoltorio}>
+          <AvatarUsuario nome={nome} tamanho={40} />
+        </View>
+        <PicoteVertical corFundoCorte={tema.cor.superficie} tamanhoCorte={12} />
+        <View style={estilos.dadosUsuario}>
+          <Text
+            numberOfLines={1}
+            style={[
+              estilos.nomeUsuario,
+              { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
+            ]}
+          >
+            {nome}
+          </Text>
+          <Text
+            numberOfLines={1}
+            style={[
+              estilos.emailUsuario,
+              { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+            ]}
+          >
+            {email}
+          </Text>
+        </View>
+      </Pressable>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Sair do app"
+        disabled={saindo}
+        onPress={() => {
+          void aoSair();
+        }}
+        style={({ pressed }) => [
+          estilos.botaoSairSidebar,
+          pressed && estilos.pressionado,
+          saindo && estilos.saindo,
+        ]}
+      >
+        <IconeSair cor={tema.cor.textoSuave} tamanho={20} />
+        <Text
+          style={[
+            estilos.textoSairSidebar,
+            { color: tema.cor.textoSuave, fontFamily: tema.fonte.textoSemi },
+          ]}
+        >
+          Sair do app
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
 /** Layout responsivo que exibe barra lateral fixa no desktop (> 760 px) e apenas o conteúdo no mobile. */
 export function ShellWeb({ children, abaAtiva = null }: ShellWebProps) {
   const { tema, temaId, definirTema } = useTema();
   const { ehDesktop } = useResponsivo();
   const router = useRouter();
+  const queryClient = useContext(QueryClientContext);
 
   if (!ehDesktop) {
     return (
@@ -96,7 +303,7 @@ export function ShellWeb({ children, abaAtiva = null }: ShellWebProps) {
   const corTextoAi =
     razaoContraste(tema.extras.logo.textoAi, tema.cor.superficie) >= 3
       ? tema.extras.logo.textoAi
-      : tema.cor.fundoPagina;
+      : tema.cor.destaque;
 
   return (
     <View style={[estilos.shell, { backgroundColor: tema.cor.fundo }]}>
@@ -172,51 +379,65 @@ export function ShellWeb({ children, abaAtiva = null }: ShellWebProps) {
           })}
         </View>
 
-        <View style={[estilos.rodapeSidebar, { borderTopColor: tema.cor.borda }]}>
-          <Text
-            style={[
-              estilos.rotuloTema,
-              {
-                color: tema.cor.textoSuave,
-                fontFamily: tema.fonte.texto,
-              },
-            ]}
-          >
-            {`Tema · ${tema.rotulo}`}
-          </Text>
-          <View style={estilos.grupoTemasRapidos}>
-            {LISTA_TEMAS.map((itemTema) => {
-              const ativo = itemTema.id === temaId;
+        <View style={estilos.rodapeSidebar}>
+          <View style={estilos.blocoTema}>
+            <Text
+              style={[
+                estilos.rotuloTema,
+                {
+                  color: tema.cor.textoSuave,
+                  fontFamily: tema.fonte.textoSemi,
+                },
+              ]}
+            >
+              Tema
+            </Text>
+            <View style={estilos.grupoTemasRapidos}>
+              {LISTA_TEMAS.map((itemTema) => {
+                const ativo = itemTema.id === temaId;
 
-              return (
-                <Pressable
-                  key={itemTema.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Alternar para tema ${itemTema.rotulo}`}
-                  accessibilityState={{ selected: ativo }}
-                  onPress={() => {
-                    void definirTema(itemTema.id);
-                  }}
-                  style={({ pressed }) => [
-                    estilos.botaoTemaRapido,
-                    {
-                      backgroundColor: itemTema.cor.fundo,
-                      borderColor: ativo ? tema.cor.destaqueTexto : tema.cor.borda,
-                      borderWidth: ativo ? 3 : 1.5,
-                    },
-                    pressed && estilos.pressionado,
-                  ]}
-                >
-                  <View
-                    style={[
-                      estilos.pontoTemaRapido,
-                      { backgroundColor: itemTema.cor.destaque },
+                return (
+                  <Pressable
+                    key={itemTema.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Alternar para tema ${itemTema.rotulo}`}
+                    accessibilityState={{ selected: ativo }}
+                    onPress={() => {
+                      void definirTema(itemTema.id);
+                    }}
+                    style={({ pressed }) => [
+                      estilos.botaoTemaRapido,
+                      {
+                        backgroundColor: itemTema.cor.fundo,
+                        borderColor: ativo ? tema.cor.destaqueTexto : tema.cor.borda,
+                        borderWidth: ativo ? 3 : 1.5,
+                      },
+                      pressed && estilos.pressionado,
                     ]}
-                  />
-                </Pressable>
-              );
-            })}
+                  >
+                    <View
+                      style={[
+                        estilos.pontoTemaRapido,
+                        { backgroundColor: itemTema.cor.destaque },
+                      ]}
+                    />
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
+
+          {queryClient ? (
+            <BlocoIdentidadeComPerfil
+              abaPerfilAtiva={abaAtiva === 'perfil'}
+              aoAbrirPerfil={() => router.push('/perfil')}
+            />
+          ) : (
+            <BlocoIdentidadeSomenteSessao
+              abaPerfilAtiva={abaAtiva === 'perfil'}
+              aoAbrirPerfil={() => router.push('/perfil')}
+            />
+          )}
         </View>
       </View>
 
@@ -238,7 +459,7 @@ const estilos = StyleSheet.create({
     borderRightWidth: 1,
     paddingVertical: 28,
     paddingHorizontal: 20,
-    gap: 32,
+    gap: 28,
   },
   marcaBotao: {
     minHeight: 48,
@@ -265,8 +486,9 @@ const estilos = StyleSheet.create({
   },
   rodapeSidebar: {
     marginTop: 'auto',
-    borderTopWidth: 1,
-    paddingTop: 16,
+    gap: 16,
+  },
+  blocoTema: {
     gap: 10,
   },
   rotuloTema: {
@@ -289,11 +511,53 @@ const estilos = StyleSheet.create({
     height: 18,
     borderRadius: 9,
   },
+  mebox: {
+    gap: 6,
+  },
+  cartaoUsuario: {
+    minHeight: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  avatarEnvoltorio: {
+    paddingLeft: 8,
+    paddingRight: 2,
+    paddingVertical: 8,
+  },
+  dadosUsuario: {
+    flex: 1,
+    minWidth: 0,
+    paddingRight: 10,
+    paddingVertical: 8,
+    gap: 1,
+  },
+  nomeUsuario: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  emailUsuario: {
+    fontSize: 12,
+  },
+  botaoSairSidebar: {
+    minHeight: 44,
+    paddingHorizontal: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  textoSairSidebar: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
   areaPrincipal: {
     flex: 1,
     minWidth: 0,
   },
   pressionado: {
     opacity: 0.82,
+  },
+  saindo: {
+    opacity: 0.55,
   },
 });

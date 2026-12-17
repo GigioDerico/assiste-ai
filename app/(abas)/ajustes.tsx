@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useContext, useMemo, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -7,16 +7,24 @@ import {
   Text,
   View,
 } from 'react-native';
+import { QueryClientContext } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AvatarUsuario } from '../../src/componentes/AvatarUsuario';
 import { Botao } from '../../src/componentes/Botao';
 import { Cartao } from '../../src/componentes/Cartao';
+import { IconeSair } from '../../src/componentes/Icones';
 import { LogoTmdb } from '../../src/componentes/LogoTmdb';
+import { PicoteVertical } from '../../src/componentes/Picote';
+import { derivarNomeUsuario } from '../../src/dados/avatar';
+import { useAssistidos } from '../../src/dados/consultas/listas';
 import {
   useAtualizarPerfil,
   usePerfil,
 } from '../../src/dados/consultas/perfil';
 import { useSession } from '../../src/dados/sessao';
+import { formatarNotaDecimal } from '../../src/dominio/notas';
 import { LISTA_TEMAS } from '../../src/temas/indice';
 import { useTema } from '../../src/temas/ThemeProvider';
 import type { Tema } from '../../src/temas/tokens';
@@ -30,20 +38,47 @@ function agruparEmLinhas<T>(itens: readonly T[], colunas: number): T[][] {
   return linhas;
 }
 
-/** Tela 7 · Ajustes: seleção dos 4 temas, switch de tradução, conta e créditos TMDB/OMDb (A1–A5). */
+function ResumoEstatisticasMobile() {
+  const { tema } = useTema();
+  const assistidos = useAssistidos();
+  const media =
+    assistidos.mediaNotas !== null ? formatarNotaDecimal(assistidos.mediaNotas) : null;
+  const texto =
+    media !== null
+      ? `${assistidos.total} assistidos · média ${media}`
+      : `${assistidos.total} assistidos`;
+
+  return (
+    <Text
+      style={[
+        estilos.resumoCarteirinha,
+        {
+          color: tema.cor.textoSuave,
+          fontFamily: tema.fonte.texto,
+          fontVariant: ['tabular-nums'],
+        },
+      ]}
+    >
+      {texto}
+    </Text>
+  );
+}
+
+/** Tela 7 · Ajustes: carteirinha no mobile, seleção dos 4 temas, switch de tradução, conta e créditos TMDB/OMDb. */
 export default function AjustesScreen() {
   const { tema, temaId } = useTema();
   const { ehDesktop } = useResponsivo();
   const { sessao, sair } = useSession();
+  const router = useRouter();
+  const queryClient = useContext(QueryClientContext);
   const perfil = usePerfil();
   const atualizarPerfil = useAtualizarPerfil();
   const [erroAcao, setErroAcao] = useState<string | null>(null);
   const [saindo, setSaindo] = useState(false);
 
-  const colunasTemas = ehDesktop ? 4 : 2;
   const linhasTemas = useMemo(
-    () => agruparEmLinhas(LISTA_TEMAS, colunasTemas),
-    [colunasTemas],
+    () => (ehDesktop ? agruparEmLinhas(LISTA_TEMAS, 4) : []),
+    [ehDesktop],
   );
 
   const estiloTituloSecao = useMemo(
@@ -91,6 +126,8 @@ export default function AjustesScreen() {
   }
 
   const emailUsuario = sessao?.user?.email ?? 'Conta conectada';
+  const nomeExibicao =
+    perfil.nomeExibicao || derivarNomeUsuario(perfil.displayName, sessao?.user?.email);
 
   return (
     <SafeAreaView
@@ -105,8 +142,8 @@ export default function AjustesScreen() {
           style={[
             estilos.container,
             {
-              paddingHorizontal: ehDesktop ? 48 : 16,
-              paddingTop: ehDesktop ? 36 : 20,
+              paddingHorizontal: ehDesktop ? 48 : 20,
+              paddingTop: ehDesktop ? 36 : 24,
               gap: ehDesktop ? 28 : 20,
             },
           ]}
@@ -122,6 +159,96 @@ export default function AjustesScreen() {
           </Text>
 
           <View style={estilos.colunaSecoes}>
+            {!ehDesktop ? (
+              <View style={estilos.blocoMobilePerfil}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Abrir perfil de ${nomeExibicao}`}
+                  onPress={() => router.push('/perfil')}
+                  style={({ pressed }) => [
+                    estilos.carteirinhaMobile,
+                    {
+                      backgroundColor: tema.cor.cartao,
+                      borderColor: tema.cor.borda,
+                      borderRadius: tema.raio.cartao,
+                      shadowColor: tema.extras.sombraCor,
+                    },
+                    pressed && estilos.pressionado,
+                  ]}
+                >
+                  <View
+                    style={[
+                      estilos.canhotoMobile,
+                      { backgroundColor: tema.cor.destaque },
+                    ]}
+                  >
+                    <AvatarUsuario
+                      nome={nomeExibicao}
+                      avatarUrl={perfil.avatarUrl}
+                      tamanho={52}
+                      invertido
+                    />
+                    <Text
+                      style={[
+                        estilos.rotuloSocioMobile,
+                        {
+                          color: tema.cor.sobreDestaque,
+                          fontFamily: tema.fonte.textoNegrito,
+                        },
+                      ]}
+                    >
+                      SÓCIO
+                    </Text>
+                  </View>
+
+                  <PicoteVertical tamanhoCorte={16} />
+
+                  <View style={estilos.corpoCarteirinhaMobile}>
+                    <Text
+                      style={[
+                        estilos.sobretituloCarteirinha,
+                        {
+                          color: tema.cor.textoSuave,
+                          fontFamily: tema.fonte.textoNegrito,
+                        },
+                      ]}
+                    >
+                      CARTEIRINHA
+                    </Text>
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        estilos.nomeCarteirinhaMobile,
+                        { color: tema.cor.texto, fontFamily: tema.fonte.titulo },
+                      ]}
+                    >
+                      {nomeExibicao}
+                    </Text>
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        estilos.emailCarteirinhaMobile,
+                        { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                      ]}
+                    >
+                      {emailUsuario}
+                    </Text>
+                    {queryClient ? <ResumoEstatisticasMobile /> : null}
+                  </View>
+                </Pressable>
+
+                <Botao
+                  titulo="Sair do app"
+                  variante="secundario"
+                  carregando={saindo}
+                  icone={<IconeSair cor={tema.cor.destaqueTexto} tamanho={18} />}
+                  onPress={() => {
+                    void aoSair();
+                  }}
+                />
+              </View>
+            ) : null}
+
             <View style={estilos.secao}>
               <View style={estilos.cabecalhoSecao}>
                 <Text
@@ -144,11 +271,9 @@ export default function AjustesScreen() {
                 </Text>
               </View>
 
-              <View style={estilos.gradeTemas}>
-                {linhasTemas.map((linha, indiceLinha) => {
-                  const espacosVazios = colunasTemas - linha.length;
-
-                  return (
+              {ehDesktop ? (
+                <View style={estilos.gradeTemas}>
+                  {linhasTemas.map((linha, indiceLinha) => (
                     <View key={`tema-linha-${indiceLinha}`} style={estilos.linhaTemas}>
                       {linha.map((itemTema) => {
                         const emUso = itemTema.id === temaId;
@@ -243,13 +368,93 @@ export default function AjustesScreen() {
                           </Pressable>
                         );
                       })}
-                      {Array.from({ length: espacosVazios }, (_, idx) => (
-                        <View key={`vazio-t-${idx}`} style={estilos.cartaoTemaVazio} />
-                      ))}
                     </View>
-                  );
-                })}
-              </View>
+                  ))}
+                </View>
+              ) : (
+                <View style={estilos.listaTemasMobile}>
+                  {LISTA_TEMAS.map((itemTema) => {
+                    const emUso = itemTema.id === temaId;
+
+                    return (
+                      <Pressable
+                        key={itemTema.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Tema ${itemTema.rotulo}`}
+                        accessibilityState={{ selected: emUso }}
+                        onPress={() => {
+                          void escolherTema(itemTema);
+                        }}
+                        style={({ pressed }) => [
+                          estilos.linhaTemaMobile,
+                          {
+                            backgroundColor: tema.cor.superficie,
+                            borderColor: emUso ? tema.cor.destaqueTexto : tema.cor.borda,
+                            borderWidth: emUso ? 2 : 1,
+                            borderRadius: tema.raio.pequeno,
+                          },
+                          pressed && estilos.pressionado,
+                        ]}
+                      >
+                        <View style={estilos.amostraCoresMobile}>
+                          <View
+                            style={[
+                              estilos.faixaCorMobile,
+                              { backgroundColor: itemTema.cor.fundo },
+                            ]}
+                          />
+                          <View
+                            style={[
+                              estilos.faixaCorMobile,
+                              { backgroundColor: itemTema.cor.destaque },
+                            ]}
+                          />
+                          <View
+                            style={[
+                              estilos.faixaCorMobile,
+                              { backgroundColor: itemTema.cor.cartao },
+                            ]}
+                          />
+                        </View>
+
+                        <View style={estilos.textoTemaMobile}>
+                          <Text
+                            style={[
+                              estilos.rotuloTema,
+                              { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
+                            ]}
+                          >
+                            {itemTema.rotulo}
+                          </Text>
+                          <Text
+                            numberOfLines={1}
+                            style={[
+                              estilos.descricaoTema,
+                              { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                            ]}
+                          >
+                            {itemTema.descricao}
+                          </Text>
+                        </View>
+
+                        {emUso ? (
+                          <Text
+                            style={[
+                              estilos.marcaEmUsoMobile,
+                              {
+                                color: tema.cor.destaqueTexto,
+                                fontFamily: tema.fonte.textoNegrito,
+                              },
+                            ]}
+                          >
+                            Em uso
+                          </Text>
+                        ) : null}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              )}
             </View>
 
             <View style={estilos.secao}>
@@ -287,46 +492,62 @@ export default function AjustesScreen() {
               </Cartao>
             </View>
 
-            <View style={estilos.secao}>
-              <Text
-                style={[
-                  estilos.subtituloSecao,
-                  { fontSize: ehDesktop ? 22 : 18 },
-                  estiloTituloSecao,
-                ]}
-              >
-                Conta
-              </Text>
-              <Cartao style={estilos.cartaoConta}>
-                <View style={estilos.contaInfo}>
-                  <Text
-                    style={[
-                      estilos.entrouComo,
-                      { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
-                    ]}
-                  >
-                    Entrou como
-                  </Text>
-                  <Text
-                    style={[
-                      estilos.emailConta,
-                      { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
-                    ]}
-                  >
-                    {emailUsuario}
-                  </Text>
-                </View>
+            {ehDesktop ? (
+              <View style={estilos.secao}>
+                <Text
+                  style={[
+                    estilos.subtituloSecao,
+                    { fontSize: 22 },
+                    estiloTituloSecao,
+                  ]}
+                >
+                  Conta
+                </Text>
+                <Cartao style={estilos.cartaoConta}>
+                  <View style={estilos.contaEsquerda}>
+                    <AvatarUsuario
+                      nome={nomeExibicao}
+                      avatarUrl={perfil.avatarUrl}
+                      tamanho={44}
+                    />
+                    <View style={estilos.contaInfo}>
+                      <Text
+                        style={[
+                          estilos.entrouComo,
+                          { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                        ]}
+                      >
+                        Entrou como
+                      </Text>
+                      <Text
+                        style={[
+                          estilos.emailConta,
+                          { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
+                        ]}
+                      >
+                        {emailUsuario}
+                      </Text>
+                    </View>
+                  </View>
 
-                <Botao
-                  titulo="Sair"
-                  variante="secundario"
-                  onPress={() => {
-                    void aoSair();
-                  }}
-                  carregando={saindo}
-                />
-              </Cartao>
-            </View>
+                  <View style={estilos.contaAcoes}>
+                    <Botao
+                      titulo="Editar perfil"
+                      variante="fantasma"
+                      onPress={() => router.push('/perfil')}
+                    />
+                    <Botao
+                      titulo="Sair"
+                      variante="secundario"
+                      onPress={() => {
+                        void aoSair();
+                      }}
+                      carregando={saindo}
+                    />
+                  </View>
+                </Cartao>
+              </View>
+            ) : null}
 
             {erroAcao ? (
               <Text
@@ -399,7 +620,55 @@ const estilos = StyleSheet.create({
   colunaSecoes: {
     maxWidth: 920,
     width: '100%',
-    gap: 32,
+    gap: 28,
+  },
+  blocoMobilePerfil: {
+    gap: 12,
+  },
+  carteirinhaMobile: {
+    flexDirection: 'row',
+    borderWidth: 1,
+    overflow: 'hidden',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.14,
+    shadowRadius: 14,
+    elevation: 2,
+  },
+  canhotoMobile: {
+    width: 92,
+    paddingVertical: 14,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  rotuloSocioMobile: {
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+  },
+  corpoCarteirinhaMobile: {
+    flex: 1,
+    minWidth: 0,
+    padding: 14,
+    justifyContent: 'center',
+    gap: 2,
+  },
+  sobretituloCarteirinha: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+  },
+  nomeCarteirinhaMobile: {
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  emailCarteirinhaMobile: {
+    fontSize: 13,
+  },
+  resumoCarteirinha: {
+    fontSize: 13,
+    marginTop: 2,
   },
   secao: {
     gap: 14,
@@ -426,12 +695,8 @@ const estilos = StyleSheet.create({
     minWidth: 0,
     overflow: 'hidden',
   },
-  cartaoTemaVazio: {
-    flex: 1,
-    minWidth: 0,
-  },
   previewTema: {
-    height: 88,
+    height: 96,
     padding: 12,
     borderBottomWidth: 1,
     flexDirection: 'row',
@@ -439,17 +704,17 @@ const estilos = StyleSheet.create({
     gap: 8,
   },
   previewBloco: {
-    width: 36,
-    height: 54,
+    width: 44,
+    height: 64,
     borderRadius: 6,
   },
   previewBlocoSuave: {
     opacity: 0.55,
   },
   previewPonto: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     marginLeft: 'auto',
   },
   infoTema: {
@@ -467,6 +732,35 @@ const estilos = StyleSheet.create({
     fontSize: 13,
     marginTop: 4,
     minHeight: 18,
+  },
+  listaTemasMobile: {
+    gap: 10,
+  },
+  linhaTemaMobile: {
+    minHeight: 60,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  amostraCoresMobile: {
+    flexDirection: 'row',
+    borderRadius: 6,
+    overflow: 'hidden',
+  },
+  faixaCorMobile: {
+    width: 14,
+    height: 28,
+  },
+  textoTemaMobile: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  marcaEmUsoMobile: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   cartaoLinha: {
     minHeight: 64,
@@ -491,8 +785,18 @@ const estilos = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 16,
   },
+  contaEsquerda: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
   contaInfo: {
     gap: 2,
+  },
+  contaAcoes: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   entrouComo: {
     fontSize: 13,

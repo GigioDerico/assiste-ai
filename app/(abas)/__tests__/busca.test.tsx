@@ -161,7 +161,7 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
     expect(screen.getByText('Buscar')).toBeTruthy();
 
     const input = screen.getByLabelText('Buscar filmes, séries e pessoas');
-    expect(input.props.placeholder).toBe('Filmes, séries e pessoas');
+    expect(input.props.placeholder).toBe('Filme, série ou pessoa');
 
     const rotulosChips = ['Tudo', 'Filmes', 'Séries', 'Pessoas'];
     for (const rotulo of rotulosChips) {

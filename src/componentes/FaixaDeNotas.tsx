@@ -18,6 +18,7 @@ export interface FaixaDeNotasProps {
   metacritic: number | null;
   tmdbVoteAverage: number | null;
   minhaNota: number | null;
+  mediaType?: 'movie' | 'tv';
 }
 
 interface ItemNota {
@@ -36,6 +37,7 @@ export function FaixaDeNotas({
   metacritic,
   tmdbVoteAverage,
   minhaNota,
+  mediaType = 'movie',
 }: FaixaDeNotasProps) {
   const { tema } = useTema();
   const { ehDesktop } = useResponsivo();
@@ -49,12 +51,16 @@ export function FaixaDeNotas({
     {
       chave: 'rotten',
       valor: formatarPorcentagem(rottenTomatoes),
-      rotulo: 'Rotten Tomatoes',
+      rotulo:
+        rottenTomatoes === null
+          ? 'Rotten Tomatoes · sem nota na fonte'
+          : 'Rotten Tomatoes',
     },
     {
       chave: 'metacritic',
       valor: formatarInteiroNota(metacritic),
-      rotulo: 'Metacritic',
+      rotulo:
+        metacritic === null ? 'Metacritic · sem nota na fonte' : 'Metacritic',
     },
     {
       chave: 'tmdb',
@@ -64,7 +70,7 @@ export function FaixaDeNotas({
     {
       chave: 'minha-nota',
       valor: formatarInteiroNota(minhaNota),
-      rotulo: 'Sua nota',
+      rotulo: mediaType === 'tv' ? 'Sua nota · série inteira' : 'Sua nota',
       ehMinhaNota: true,
       destacarValor: minhaNota !== null && Number.isFinite(minhaNota),
     },
@@ -99,7 +105,7 @@ export function FaixaDeNotas({
                     item.destacarValor || destacarCard
                       ? tema.cor.destaqueTexto
                       : tema.cor.texto,
-                  fontFamily: tema.fonte.textoNegrito,
+                  fontFamily: tema.fonte.titulo,
                   fontWeight: '700',
                   fontVariant: ['tabular-nums'],
                 },

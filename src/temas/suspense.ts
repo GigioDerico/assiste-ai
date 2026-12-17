@@ -9,6 +9,7 @@ export const temaSuspense: Tema = {
     fundo: '#0E0D0D',
     fundoPagina: '#050505',
     superficie: '#1A1717',
+    cartao: '#2C1817',
     rebaixada: '#241F1F',
     texto: '#EDE6E3',
     textoSuave: '#A99E99',

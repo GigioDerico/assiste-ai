@@ -198,6 +198,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   return <SessaoContexto.Provider value={valor}>{children}</SessaoContexto.Provider>;
 }
 
+/** Hook opcional que retorna `null` quando utilizado fora de `SessionProvider`. */
+export function useSessionOpcional(): ContextoSessao | null {
+  return useContext(SessaoContexto);
+}
+
 /** Hook para ler a sessão atual, enviar magic link e encerrar a sessão. */
 export function useSession(): ContextoSessao {
   const contexto = useContext(SessaoContexto);

@@ -3,18 +3,28 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useTema } from '../../temas/ThemeProvider';
 import type { TemaId } from '../../temas/tokens';
+import {
+  derivarNomeUsuario,
+  escolherEEnviarAvatar,
+  obterInicialUsuario,
+  removerAvatarStorage,
+} from '../avatar';
 import { useSession } from '../sessao';
 import { supabase } from '../supabase';
 
-/** Preferências persistidas na tabela `profiles`. */
+/** Preferências e identidade persistidas na tabela `profiles`. */
 export interface PreferenciasPerfil {
   theme: TemaId;
   showTranslate: boolean;
+  displayName: string | null;
+  avatarUrl: string | null;
 }
 
 const PERFIL_PADRAO: PreferenciasPerfil = {
   theme: 'neutro',
   showTranslate: true,
+  displayName: null,
+  avatarUrl: null,
 };
 
 function normalizarTemaId(valor: string | null | undefined): TemaId {
@@ -29,10 +39,11 @@ function normalizarTemaId(valor: string | null | undefined): TemaId {
   }
 }
 
-/** Lê `theme` e `show_translate` de `profiles` para o usuário autenticado. */
+/** Lê `theme`, `show_translate`, `display_name` e `avatar_url` de `profiles`. */
 export function usePerfil() {
   const { sessao } = useSession();
   const userId = sessao?.user?.id ?? null;
+  const email = sessao?.user?.email ?? null;
 
   const consulta = useQuery<PreferenciasPerfil>({
     queryKey: ['perfil', userId],
@@ -43,7 +54,7 @@ export function usePerfil() {
 
       const { data, error } = await supabase
         .from('profiles')
-        .select('theme, show_translate')
+        .select('theme, show_translate, display_name, avatar_url')
         .eq('id', userId)
         .maybeSingle();
 
@@ -59,16 +70,30 @@ export function usePerfil() {
         theme: normalizarTemaId(data.theme),
         showTranslate:
           typeof data.show_translate === 'boolean' ? data.show_translate : true,
+        displayName:
+          typeof data.display_name === 'string' && data.display_name.trim()
+            ? data.display_name.trim()
+            : null,
+        avatarUrl:
+          typeof data.avatar_url === 'string' && data.avatar_url.trim()
+            ? data.avatar_url.trim()
+            : null,
       };
     },
     enabled: Boolean(userId),
   });
 
   const dados = consulta.data ?? PERFIL_PADRAO;
+  const nomeExibicao = derivarNomeUsuario(dados.displayName, email);
 
   return {
     theme: dados.theme,
     showTranslate: dados.showTranslate,
+    displayName: dados.displayName,
+    avatarUrl: dados.avatarUrl,
+    nomeExibicao,
+    inicial: obterInicialUsuario(nomeExibicao),
+    email,
     carregado: Boolean(userId && consulta.isFetched),
     isLoading: userId ? consulta.isLoading : false,
     isError: consulta.isError,
@@ -99,14 +124,19 @@ export function useSincronizarTemaPerfil() {
   }, [definirTema, perfil.carregado, perfil.theme, sessao?.user?.id]);
 }
 
-/** Atualiza `theme` e/ou `show_translate` em `profiles` e aplica o tema na hora. */
+/** Atualiza preferências ou identidade em `profiles` e aplica o tema na hora. */
 export function useAtualizarPerfil() {
   const { sessao } = useSession();
   const { definirTema } = useTema();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (params: { theme?: TemaId; showTranslate?: boolean }) => {
+    mutationFn: async (params: {
+      theme?: TemaId;
+      showTranslate?: boolean;
+      displayName?: string | null;
+      avatarUrl?: string | null;
+    }) => {
       if (params.theme) {
         await definirTema(params.theme);
       }
@@ -120,6 +150,8 @@ export function useAtualizarPerfil() {
         id: string;
         theme?: string;
         show_translate?: boolean;
+        display_name?: string | null;
+        avatar_url?: string | null;
       } = { id: userId };
 
       if (params.theme !== undefined) {
@@ -127,6 +159,13 @@ export function useAtualizarPerfil() {
       }
       if (params.showTranslate !== undefined) {
         payload.show_translate = params.showTranslate;
+      }
+      if (params.displayName !== undefined) {
+        const limpo = params.displayName?.trim() ?? '';
+        payload.display_name = limpo ? limpo.slice(0, 80) : null;
+      }
+      if (params.avatarUrl !== undefined) {
+        payload.avatar_url = params.avatarUrl;
       }
 
       const { error } = await supabase
@@ -149,6 +188,103 @@ export function useAtualizarPerfil() {
           theme: params.theme ?? atual?.theme ?? 'neutro',
           showTranslate:
             params.showTranslate ?? atual?.showTranslate ?? true,
+          displayName:
+            params.displayName !== undefined
+              ? params.displayName?.trim() || null
+              : atual?.displayName ?? null,
+          avatarUrl:
+            params.avatarUrl !== undefined
+              ? params.avatarUrl
+              : atual?.avatarUrl ?? null,
+        }),
+      );
+      await queryClient.invalidateQueries({ queryKey: ['perfil', userId] });
+    },
+  });
+}
+
+/** Abre o seletor de foto, envia para o bucket `avatars` e salva `avatar_url` em `profiles`. */
+export function useAtualizarAvatar() {
+  const { sessao } = useSession();
+  const queryClient = useQueryClient();
+
+  return useMutation<string | null, Error, void>({
+    mutationFn: async () => {
+      const userId = sessao?.user?.id;
+      if (!userId) {
+        throw new Error('Entre na sua conta para atualizar a foto.');
+      }
+
+      const urlPublica = await escolherEEnviarAvatar(userId);
+      if (!urlPublica) {
+        return null;
+      }
+
+      const { error } = await supabase
+        .from('profiles')
+        .upsert({ id: userId, avatar_url: urlPublica }, { onConflict: 'id' });
+
+      if (error) {
+        throw error;
+      }
+
+      return urlPublica;
+    },
+    onSuccess: async (urlPublica) => {
+      const userId = sessao?.user?.id;
+      if (!userId || !urlPublica) {
+        return;
+      }
+
+      queryClient.setQueryData<PreferenciasPerfil>(
+        ['perfil', userId],
+        (atual) => ({
+          theme: atual?.theme ?? 'neutro',
+          showTranslate: atual?.showTranslate ?? true,
+          displayName: atual?.displayName ?? null,
+          avatarUrl: urlPublica,
+        }),
+      );
+      await queryClient.invalidateQueries({ queryKey: ['perfil', userId] });
+    },
+  });
+}
+
+/** Remove o arquivo do bucket `avatars` e limpa `avatar_url` em `profiles`. */
+export function useRemoverAvatar() {
+  const { sessao } = useSession();
+  const queryClient = useQueryClient();
+
+  return useMutation<void, Error, void>({
+    mutationFn: async () => {
+      const userId = sessao?.user?.id;
+      if (!userId) {
+        return;
+      }
+
+      await removerAvatarStorage(userId);
+
+      const { error } = await supabase
+        .from('profiles')
+        .upsert({ id: userId, avatar_url: null }, { onConflict: 'id' });
+
+      if (error) {
+        throw error;
+      }
+    },
+    onSuccess: async () => {
+      const userId = sessao?.user?.id;
+      if (!userId) {
+        return;
+      }
+
+      queryClient.setQueryData<PreferenciasPerfil>(
+        ['perfil', userId],
+        (atual) => ({
+          theme: atual?.theme ?? 'neutro',
+          showTranslate: atual?.showTranslate ?? true,
+          displayName: atual?.displayName ?? null,
+          avatarUrl: null,
         }),
       );
       await queryClient.invalidateQueries({ queryKey: ['perfil', userId] });

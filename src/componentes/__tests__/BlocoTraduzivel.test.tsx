@@ -49,7 +49,7 @@ describe('FaixaDeNotas', () => {
     expect(StyleSheet.flatten(minhaNotaValor.props.style)).toEqual(
       expect.objectContaining({
         color: temaNeutro.cor.destaqueTexto,
-        fontFamily: temaNeutro.fonte.textoNegrito,
+        fontFamily: temaNeutro.fonte.titulo,
         fontVariant: ['tabular-nums'],
         fontSize: 22,
       }),
@@ -82,8 +82,8 @@ describe('FaixaDeNotas', () => {
 
     expect(screen.getAllByText('–')).toHaveLength(5);
     expect(screen.getByText('IMDb · sem votos')).toBeTruthy();
-    expect(screen.getByText('Rotten Tomatoes')).toBeTruthy();
-    expect(screen.getByText('Metacritic')).toBeTruthy();
+    expect(screen.getByText('Rotten Tomatoes · sem nota na fonte')).toBeTruthy();
+    expect(screen.getByText('Metacritic · sem nota na fonte')).toBeTruthy();
     expect(screen.getByText('TMDB')).toBeTruthy();
     expect(screen.getByText('Sua nota')).toBeTruthy();
   });

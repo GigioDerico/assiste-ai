@@ -9,6 +9,7 @@ export const temaNeutro: Tema = {
     fundo: '#FBF8F4',
     fundoPagina: '#EFE9E0',
     superficie: '#FFFFFF',
+    cartao: '#E6F2EF',
     rebaixada: '#F3EEE7',
     texto: '#1F1B16',
     textoSuave: '#5B534A',

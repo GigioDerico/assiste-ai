@@ -13,7 +13,9 @@ import Svg, { Path } from 'react-native-svg';
 
 import { BlocoTraduzivel } from '../../src/componentes/BlocoTraduzivel';
 import { Botao } from '../../src/componentes/Botao';
+import { CardPoster } from '../../src/componentes/CardPoster';
 import { Cartao } from '../../src/componentes/Cartao';
+import { IconeOlho } from '../../src/componentes/Icones';
 import { Poster } from '../../src/componentes/Poster';
 import { ShellWeb } from '../../src/componentes/ShellWeb';
 import { useEstadoTitulosUsuario } from '../../src/dados/consultas/listas';
@@ -65,7 +67,7 @@ function IconeVoltar({ cor }: { cor: string }) {
   );
 }
 
-function BotaoVoltar({ onPress }: { onPress: () => void }) {
+function BotaoVoltar({ onPress, ehDesktop }: { onPress: () => void; ehDesktop: boolean }) {
   const { tema } = useTema();
 
   return (
@@ -75,6 +77,7 @@ function BotaoVoltar({ onPress }: { onPress: () => void }) {
       onPress={onPress}
       style={({ pressed }) => [
         estilos.botaoVoltar,
+        !ehDesktop && estilos.botaoVoltarMobile,
         {
           backgroundColor: tema.cor.superficie,
           borderColor: tema.cor.borda,
@@ -84,14 +87,16 @@ function BotaoVoltar({ onPress }: { onPress: () => void }) {
       ]}
     >
       <IconeVoltar cor={tema.cor.texto} />
-      <Text
-        style={[
-          estilos.textoVoltar,
-          { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
-        ]}
-      >
-        Voltar
-      </Text>
+      {ehDesktop ? (
+        <Text
+          style={[
+            estilos.textoVoltar,
+            { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
+          ]}
+        >
+          Voltar
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
@@ -157,7 +162,7 @@ export default function PessoaScreen() {
           style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}
         >
           <View style={[estilos.containerEstado, estiloContainerResponsivo]}>
-            <BotaoVoltar onPress={voltar} />
+            <BotaoVoltar onPress={voltar} ehDesktop={ehDesktop} />
             <View style={estilos.estadoCentral}>
               <ActivityIndicator size="large" color={tema.cor.destaque} />
               <Text
@@ -183,7 +188,7 @@ export default function PessoaScreen() {
           style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}
         >
           <View style={[estilos.containerEstado, estiloContainerResponsivo]}>
-            <BotaoVoltar onPress={voltar} />
+            <BotaoVoltar onPress={voltar} ehDesktop={ehDesktop} />
             <View style={estilos.estadoCentral}>
               <Text
                 style={[
@@ -227,48 +232,22 @@ export default function PessoaScreen() {
             const subtitulo = `${anoTexto} · ${rotuloTipoCredito(obra.mediaType).toLowerCase()}`;
 
             return (
-              <Pressable
+              <View
                 key={`conhecido-${obra.mediaType}-${obra.tmdbId}`}
                 testID="conhecido-por-card"
-                accessibilityRole="button"
-                accessibilityLabel={`${obra.title}. ${subtitulo}. Abrir página`}
-                onPress={() => router.push(rotaParaCredito(obra))}
-                style={({ pressed }) => [
+                style={[
                   estilos.conhecidoCard,
                   ehDesktop ? estilos.conhecidoCardDesktop : null,
-                  pressed && estilos.pressionado,
                 ]}
               >
-                <Poster
-                  caminho={obra.posterPath}
-                  largura={170}
-                  altura={255}
-                  preencher
-                  textoAlternativo={`Capa de ${obra.title}`}
+                <CardPoster
+                  titulo={obra.title}
+                  subtitulo={subtitulo}
+                  posterPath={obra.posterPath}
+                  accessibilityLabel={`${obra.title}. ${subtitulo}. Abrir página`}
+                  onPress={() => router.push(rotaParaCredito(obra))}
                 />
-                <Text
-                  numberOfLines={2}
-                  style={[
-                    estilos.conhecidoTitulo,
-                    { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
-                  ]}
-                >
-                  {obra.title}
-                </Text>
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    estilos.conhecidoSubtitulo,
-                    {
-                      color: tema.cor.textoSuave,
-                      fontFamily: tema.fonte.texto,
-                      fontVariant: ['tabular-nums'],
-                    },
-                  ]}
-                >
-                  {subtitulo}
-                </Text>
-              </Pressable>
+              </View>
             );
           })}
         </View>
@@ -286,7 +265,7 @@ export default function PessoaScreen() {
           contentContainerStyle={estilos.conteudoScroll}
         >
           <View style={[estilos.container, estiloContainerResponsivo]}>
-            <BotaoVoltar onPress={voltar} />
+            <BotaoVoltar onPress={voltar} ehDesktop={ehDesktop} />
 
             <View
               style={[
@@ -297,13 +276,14 @@ export default function PessoaScreen() {
               <View
                 style={[
                   estilos.molduraFoto,
-                  { borderRadius: tema.raio.cartao },
+                  { borderRadius: ehDesktop ? tema.raio.cartao : 48 },
                 ]}
               >
                 <Poster
                   caminho={pessoa.profilePath}
-                  largura={ehDesktop ? 240 : 120}
-                  altura={ehDesktop ? 320 : 160}
+                  largura={ehDesktop ? 240 : 96}
+                  altura={ehDesktop ? 320 : 96}
+                  circular={!ehDesktop}
                   textoAlternativo={`Foto de ${pessoa.name}`}
                 />
               </View>
@@ -313,8 +293,8 @@ export default function PessoaScreen() {
                   style={[
                     estilos.nomePessoa,
                     {
-                      fontSize: ehDesktop ? 48 : 30,
-                      lineHeight: ehDesktop ? 52 : 34,
+                      fontSize: ehDesktop ? 52 : 28,
+                      lineHeight: ehDesktop ? 56 : 32,
                     },
                     estiloTitulo,
                   ]}
@@ -326,7 +306,7 @@ export default function PessoaScreen() {
                   style={[
                     estilos.nascimento,
                     {
-                      fontSize: ehDesktop ? 17 : 15,
+                      fontSize: ehDesktop ? 17 : 14,
                       color: tema.cor.textoSuave,
                       fontFamily: tema.fonte.texto,
                       fontVariant: ['tabular-nums'],
@@ -336,7 +316,7 @@ export default function PessoaScreen() {
                   {linhaNascimento}
                 </Text>
 
-                {temBiografia ? (
+                {ehDesktop && temBiografia ? (
                   <BlocoTraduzivel
                     textoOriginal={pessoa.biography}
                     precisaTraduzir={pessoa.biographyNeedsTranslation}
@@ -348,6 +328,15 @@ export default function PessoaScreen() {
                 {ehDesktop ? blocoConhecidoPor : null}
               </View>
             </View>
+
+            {!ehDesktop && temBiografia ? (
+              <BlocoTraduzivel
+                textoOriginal={pessoa.biography}
+                precisaTraduzir={pessoa.biographyNeedsTranslation}
+                aoTraduzir={(texto) => traduzir.mutateAsync(texto)}
+                estiloTexto={{ color: tema.cor.textoSuave }}
+              />
+            ) : null}
 
             {!ehDesktop ? blocoConhecidoPor : null}
 
@@ -507,21 +496,25 @@ export default function PessoaScreen() {
                           >
                             {papelTexto}
                           </Text>
-                          <Text
-                            numberOfLines={1}
-                            style={[
-                              estilos.colVoce,
-                              estilos.celulaVoce,
-                              estilos.textoAlinhadoDireita,
-                              {
-                                color: tema.cor.destaqueTexto,
-                                fontFamily: tema.fonte.textoNegrito,
-                                fontVariant: ['tabular-nums'],
-                              },
-                            ]}
-                          >
-                            {estadoUsuario ?? ''}
-                          </Text>
+                          <View style={[estilos.colVoce, estilos.celulaVoceLinha]}>
+                            {estadoUsuario && estadoUsuario !== 'Quero assistir' ? (
+                              <IconeOlho cor={tema.cor.destaqueTexto} tamanho={15} />
+                            ) : null}
+                            <Text
+                              numberOfLines={1}
+                              style={[
+                                estilos.celulaVoce,
+                                estilos.textoAlinhadoDireita,
+                                {
+                                  color: tema.cor.destaqueTexto,
+                                  fontFamily: tema.fonte.textoNegrito,
+                                  fontVariant: ['tabular-nums'],
+                                },
+                              ]}
+                            >
+                              {estadoUsuario ?? ''}
+                            </Text>
+                          </View>
                         </Pressable>
                       );
                     })}
@@ -587,19 +580,24 @@ export default function PessoaScreen() {
                               {papelTexto ? `${tipoTexto} · ${papelTexto}` : tipoTexto}
                             </Text>
                             {estadoUsuario ? (
-                              <Text
-                                numberOfLines={1}
-                                style={[
-                                  estilos.estadoLinhaMobile,
-                                  {
-                                    color: tema.cor.destaqueTexto,
-                                    fontFamily: tema.fonte.textoNegrito,
-                                    fontVariant: ['tabular-nums'],
-                                  },
-                                ]}
-                              >
-                                {estadoUsuario}
-                              </Text>
+                              <View style={estilos.linhaEstadoMobile}>
+                                {estadoUsuario !== 'Quero assistir' ? (
+                                  <IconeOlho cor={tema.cor.destaqueTexto} tamanho={14} />
+                                ) : null}
+                                <Text
+                                  numberOfLines={1}
+                                  style={[
+                                    estilos.estadoLinhaMobile,
+                                    {
+                                      color: tema.cor.destaqueTexto,
+                                      fontFamily: tema.fonte.textoNegrito,
+                                      fontVariant: ['tabular-nums'],
+                                    },
+                                  ]}
+                                >
+                                  {estadoUsuario}
+                                </Text>
+                              </View>
                             ) : null}
                           </View>
                         </Pressable>
@@ -651,6 +649,11 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
   },
+  botaoVoltarMobile: {
+    width: 44,
+    height: 44,
+    paddingHorizontal: 0,
+  },
   textoVoltar: {
     fontSize: 15,
   },
@@ -662,8 +665,8 @@ const estilos = StyleSheet.create({
     alignItems: 'flex-start',
   },
   cabecalhoMobile: {
-    flexDirection: 'column',
-    alignItems: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   molduraFoto: {
     overflow: 'hidden',
@@ -761,6 +764,12 @@ const estilos = StyleSheet.create({
     flex: 1,
     minWidth: 96,
   },
+  celulaVoceLinha: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 6,
+  },
   textoAlinhadoDireita: {
     textAlign: 'right',
   },
@@ -798,10 +807,15 @@ const estilos = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
+  linhaEstadoMobile: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 2,
+  },
   estadoLinhaMobile: {
     fontSize: 13,
     lineHeight: 18,
-    marginTop: 2,
   },
   mensagemSuave: {
     fontSize: 15,

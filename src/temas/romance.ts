@@ -9,6 +9,7 @@ export const temaRomance: Tema = {
     fundo: '#FBF1F1',
     fundoPagina: '#F3E2E4',
     superficie: '#FFFFFF',
+    cartao: '#FAE6EB',
     rebaixada: '#F6E4E6',
     texto: '#2A1418',
     textoSuave: '#6B4A50',
