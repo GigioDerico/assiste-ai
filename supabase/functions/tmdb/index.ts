@@ -2,6 +2,7 @@ import { criarClienteAdmin, exigirUsuario } from '../_shared/auth.ts';
 import { ErroFuncao, erroResposta, jsonResposta, responderCors } from '../_shared/cors.ts';
 import {
   buscarDetalhesMockTmdb,
+  buscarLancamentosMockTmdb,
   buscarMockTmdb,
   type DetalhesTituloTmdb,
   type ElencoItem,
@@ -693,6 +694,50 @@ export async function buscarDetalhesTitulo(
   return detalhes;
 }
 
+const MAX_LANCAMENTOS_SEMANA = 10;
+
+export type RespostaLancamentosSemana = {
+  results: SearchItem[];
+  isMock?: boolean;
+};
+
+/**
+ * Busca uma amostra dos lançamentos/em alta da semana no TMDB (`/trending/all/week`),
+ * filtrando apenas filmes e séries em até 10 itens.
+ */
+export async function buscarLancamentosSemana(opcoes?: {
+  token?: string;
+  allowMock?: boolean;
+  fetchImpl?: typeof fetch;
+}): Promise<RespostaLancamentosSemana> {
+  const { token, allowMock } = resolverCredenciaisTmdb(opcoes);
+
+  if (!token.trim()) {
+    if (allowMock) {
+      return {
+        results: buscarLancamentosMockTmdb(),
+        isMock: true,
+      };
+    }
+    throw new ErroFuncao('missing_api_key', 503);
+  }
+
+  const url = `${TMDB_BASE_URL}/trending/all/week?language=pt-BR`;
+  const payload = await buscarJsonTmdb<TmdbSearchRawResponse>(
+    url,
+    token,
+    opcoes?.fetchImpl ?? fetch,
+  );
+
+  const results = (payload.results ?? [])
+    .filter((item) => item.media_type === 'movie' || item.media_type === 'tv')
+    .map((item) => mapearItemTmdb(item, 'all'))
+    .filter((item): item is SearchItem => item !== null)
+    .slice(0, MAX_LANCAMENTOS_SEMANA);
+
+  return { results };
+}
+
 /**
  * Handler HTTP principal da Edge Function `tmdb`.
  */
@@ -728,6 +773,11 @@ export async function handler(req: Request): Promise<Response> {
         mediaType: body.mediaType as 'movie' | 'tv',
         tmdbId: typeof body.tmdbId === 'number' ? body.tmdbId : Number.NaN,
       });
+      return jsonResposta(resultado, 200);
+    }
+
+    if (body?.action === 'trending') {
+      const resultado = await buscarLancamentosSemana();
       return jsonResposta(resultado, 200);
     }
 

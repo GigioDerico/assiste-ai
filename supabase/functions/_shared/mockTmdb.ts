@@ -399,3 +399,15 @@ export function buscarDetalhesMockTmdb(
     isMock: true,
   };
 }
+
+/**
+ * Retorna uma amostra de lançamentos mockados (apenas filmes e séries) para a tela inicial de Busca.
+ */
+export function buscarLancamentosMockTmdb(): SearchItem[] {
+  return FIXTURES_BUSCA.filter(({ item }) => item.kind === 'movie' || item.kind === 'tv')
+    .slice(0, 10)
+    .map(({ item }) => ({
+      ...item,
+      genresOrKnownFor: [...item.genresOrKnownFor],
+    }));
+}

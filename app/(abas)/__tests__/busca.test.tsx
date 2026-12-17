@@ -4,7 +4,11 @@ import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import type { FiltroBusca, ItemBusca } from '../../../src/dominio/busca';
-import { useBusca, useVistosPorUltimo } from '../../../src/dados/consultas/busca';
+import {
+  useBusca,
+  useLancamentosSemana,
+  useVistosPorUltimo,
+} from '../../../src/dados/consultas/busca';
 import { ThemeProvider } from '../../../src/temas/ThemeProvider';
 import { temaNeutro } from '../../../src/temas/neutro';
 import BuscaScreen from '../index';
@@ -33,10 +37,14 @@ jest.mock('react-native-safe-area-context', () => {
 
 jest.mock('../../../src/dados/consultas/busca', () => ({
   useBusca: jest.fn(),
+  useLancamentosSemana: jest.fn(),
   useVistosPorUltimo: jest.fn(),
 }));
 
 const mockUseBusca = useBusca as jest.MockedFunction<typeof useBusca>;
+const mockUseLancamentosSemana = useLancamentosSemana as jest.MockedFunction<
+  typeof useLancamentosSemana
+>;
 const mockUseVistosPorUltimo = useVistosPorUltimo as jest.MockedFunction<
   typeof useVistosPorUltimo
 >;
@@ -115,6 +123,11 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
     jest.clearAllMocks();
 
     mockUseBusca.mockReturnValue(criarResultadoQuery<ItemBusca[]>());
+    mockUseLancamentosSemana.mockReturnValue(
+      criarResultadoQuery<ItemBusca[]>({ data: [] }) as unknown as ReturnType<
+        typeof useLancamentosSemana
+      >,
+    );
     mockUseVistosPorUltimo.mockReturnValue(
       criarResultadoQuery<ItemBusca[]>({ data: [] }) as unknown as ReturnType<
         typeof useVistosPorUltimo
@@ -313,5 +326,42 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Tudo' }));
     expect(mockUseBusca).toHaveBeenLastCalledWith('cillian', 'all');
+  });
+
+  test('destaca a pílula externa no foco do input e exibe "Lançamentos da semana" clicável', async () => {
+    mockUseLancamentosSemana.mockReturnValue(
+      criarResultadoQuery<ItemBusca[]>({
+        data: [
+          {
+            kind: 'movie',
+            id: 693134,
+            title: 'Duna: Parte Dois',
+            year: 2024,
+            posterOrProfilePath: '/duna.jpg',
+            genresOrKnownFor: ['Ficção científica'],
+          },
+        ],
+      }) as unknown as ReturnType<typeof useLancamentosSemana>,
+    );
+
+    await renderizarBusca();
+
+    const campoBusca = screen.getByTestId('campo-busca');
+    const estiloSemFoco = StyleSheet.flatten(campoBusca.props.style);
+    expect(estiloSemFoco.borderColor).toBe(temaNeutro.cor.borda);
+
+    const input = screen.getByLabelText('Buscar filmes, séries e pessoas');
+    await fireEvent(input, 'focus');
+
+    const estiloComFoco = StyleSheet.flatten(screen.getByTestId('campo-busca').props.style);
+    expect(estiloComFoco.borderColor).toBe(temaNeutro.cor.destaque);
+    expect(estiloComFoco.borderWidth).toBe(2);
+
+    expect(screen.getByText('Lançamentos da semana')).toBeTruthy();
+    expect(screen.getByText('Duna: Parte Dois')).toBeTruthy();
+    expect(screen.getByText('Filme · 2024')).toBeTruthy();
+
+    await fireEvent.press(screen.getByText('Duna: Parte Dois'));
+    expect(mockPush).toHaveBeenCalledWith('/titulo/filme/693134');
   });
 });

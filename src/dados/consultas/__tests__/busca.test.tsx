@@ -8,7 +8,12 @@ import type { FiltroBusca, ItemBusca, RespostaBuscaTmdb } from '../../../dominio
 import { chamarFuncao } from '../../funcoes';
 import { useSession } from '../../sessao';
 import { supabase } from '../../supabase';
-import { useBusca, useDebouncedValue, useVistosPorUltimo } from '../busca';
+import {
+  useBusca,
+  useDebouncedValue,
+  useLancamentosSemana,
+  useVistosPorUltimo,
+} from '../busca';
 
 jest.mock('../../funcoes', () => ({
   chamarFuncao: jest.fn(),
@@ -432,5 +437,94 @@ describe('useVistosPorUltimo', () => {
       expect(screen.getByTestId('vistos-is-error').props.children).toBe('true');
       expect(screen.getByTestId('vistos-error').props.children).toBe('Erro no banco');
     });
+  });
+});
+
+function LancamentosHarness({ filtro }: { filtro: FiltroBusca }) {
+  const q = useLancamentosSemana(filtro);
+  return (
+    <View>
+      <Text testID="lanc-fetch-status">{q.fetchStatus}</Text>
+      <Text testID="lanc-dados">{JSON.stringify(q.data ?? [])}</Text>
+    </View>
+  );
+}
+
+describe('useLancamentosSemana', () => {
+  let queryClient: QueryClient;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    queryClient = criarQueryClientTeste();
+  });
+
+  test('fica ocioso sem usuário autenticado', async () => {
+    mockUseSession.mockReturnValue({
+      sessao: null,
+      carregando: false,
+      sair: jest.fn(),
+      enviarLinkAcesso: jest.fn(),
+    });
+
+    await render(
+      <QueryClientProvider client={queryClient}>
+        <LancamentosHarness filtro="all" />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByTestId('lanc-fetch-status').props.children).toBe('idle');
+    expect(mockChamarFuncao).not.toHaveBeenCalled();
+  });
+
+  test('busca lançamentos da semana e filtra movie/tv sem nova chamada', async () => {
+    mockUseSession.mockReturnValue({
+      sessao: criarSessao('user-99'),
+      carregando: false,
+      sair: jest.fn(),
+      enviarLinkAcesso: jest.fn(),
+    });
+
+    mockChamarFuncao.mockResolvedValue({
+      results: [
+        {
+          kind: 'movie',
+          id: 1,
+          title: 'Filme Novo',
+          year: 2026,
+          posterOrProfilePath: '/f.jpg',
+          genresOrKnownFor: ['Drama'],
+        },
+        {
+          kind: 'tv',
+          id: 2,
+          title: 'Série Nova',
+          year: 2026,
+          posterOrProfilePath: '/s.jpg',
+          genresOrKnownFor: ['Crime'],
+        },
+      ],
+    });
+
+    const { rerender } = await render(
+      <QueryClientProvider client={queryClient}>
+        <LancamentosHarness filtro="all" />
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(JSON.parse(screen.getByTestId('lanc-dados').props.children)).toHaveLength(2);
+    });
+    expect(mockChamarFuncao).toHaveBeenCalledWith('tmdb', { action: 'trending' });
+
+    await rerender(
+      <QueryClientProvider client={queryClient}>
+        <LancamentosHarness filtro="tv" />
+      </QueryClientProvider>,
+    );
+
+    const filtrados = JSON.parse(screen.getByTestId('lanc-dados').props.children) as ItemBusca[];
+    expect(filtrados).toHaveLength(1);
+    expect(filtrados[0].title).toBe('Série Nova');
+    expect(mockChamarFuncao).toHaveBeenCalledTimes(1);
   });
 });

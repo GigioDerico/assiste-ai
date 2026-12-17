@@ -1,6 +1,7 @@
 import { assertEquals, assertRejects } from 'jsr:@std/assert';
 import {
   buscarDetalhesTitulo,
+  buscarLancamentosSemana,
   buscarNoTmdb,
   type DetalhesTituloTmdb,
   ErroFuncao,
@@ -598,4 +599,56 @@ Deno.test('buscarDetalhesTitulo mock fallback cobre demais itens e retorna 404 p
   );
   assertEquals(err.status, 404);
   assertEquals(err.code, 'title_not_found');
+});
+
+Deno.test('buscarLancamentosSemana mapeia /trending/all/week filtrando person e limitando a 10 itens', async () => {
+  let urlChamada = '';
+  const itensMock = [
+    { id: 100, media_type: 'person', name: 'Pessoa Ignorada' },
+    ...Array.from({ length: 12 }, (_, idx) => ({
+      id: 200 + idx,
+      media_type: idx % 2 === 0 ? 'movie' : 'tv',
+      title: `Filme ${idx}`,
+      name: `Série ${idx}`,
+      release_date: '2026-12-01',
+      first_air_date: '2026-12-02',
+      poster_path: `/poster-${idx}.jpg`,
+      genre_ids: [18],
+    })),
+  ];
+
+  const fakeFetch: typeof fetch = (input) => {
+    urlChamada = String(input);
+    return Promise.resolve(
+      new Response(JSON.stringify({ results: itensMock }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+  };
+
+  const res = await buscarLancamentosSemana({
+    token: 'tmdb-secret-token',
+    allowMock: false,
+    fetchImpl: fakeFetch,
+  });
+
+  assertEquals(urlChamada.includes('/trending/all/week?language=pt-BR'), true);
+  assertEquals(res.results.length, 10);
+  assertEquals(res.results.some((item) => item.kind === 'person'), false);
+  assertEquals(res.results[0].year, 2026);
+});
+
+Deno.test('buscarLancamentosSemana usa mock fallback e recusa 503 sem chave', async () => {
+  const mock = await buscarLancamentosSemana({ token: '', allowMock: true });
+  assertEquals(mock.isMock, true);
+  assertEquals(mock.results.length > 0, true);
+  assertEquals(mock.results.some((item) => item.kind === 'person'), false);
+
+  const err = await assertRejects(
+    () => buscarLancamentosSemana({ token: '', allowMock: false }),
+    ErroFuncao,
+  );
+  assertEquals(err.status, 503);
+  assertEquals(err.code, 'missing_api_key');
 });

@@ -15,6 +15,7 @@ import { supabase } from '../supabase';
 
 const ATRASO_DEBOUNCE_PADRAO_MS = 300;
 const TEMPO_CACHE_BUSCA_MS = 60_000;
+const TEMPO_CACHE_LANCAMENTOS_MS = 1_800_000;
 const LIMITE_VISTOS_POR_ULTIMO = 20;
 
 interface RequisicaoBuscaTmdb {
@@ -22,6 +23,15 @@ interface RequisicaoBuscaTmdb {
   query: string;
   filter: FiltroBusca;
   page: number;
+}
+
+interface RequisicaoLancamentosTmdb {
+  action: 'trending';
+}
+
+interface RespostaLancamentosTmdb {
+  results: ItemBusca[];
+  isMock?: boolean;
 }
 
 type TituloVistoResumo = Pick<
@@ -155,5 +165,36 @@ export function useVistosPorUltimo() {
 
       return mapearVistosPorUltimo((data ?? []) as LinhaVistoPorUltimo[]);
     },
+  });
+}
+
+/**
+ * Carrega uma amostra dos lançamentos/em alta da semana via Edge Function `tmdb`
+ * (`action: 'trending'`), respeitando filtro `movie`/`tv` quando selecionado.
+ */
+export function useLancamentosSemana(filtro: FiltroBusca) {
+  const { sessao } = useSession();
+  const userId = sessao?.user?.id;
+
+  const selecionarLancamentos = useCallback(
+    (dados: RespostaLancamentosTmdb): ItemBusca[] => {
+      if (filtro === 'movie' || filtro === 'tv') {
+        return filtrarResultadosBusca(dados.results, filtro);
+      }
+      return dados.results;
+    },
+    [filtro],
+  );
+
+  return useQuery<RespostaLancamentosTmdb, Error, ItemBusca[]>({
+    queryKey: ['lancamentos-semana'],
+    enabled: Boolean(userId),
+    staleTime: TEMPO_CACHE_LANCAMENTOS_MS,
+    retry: 0,
+    queryFn: () =>
+      chamarFuncao<RequisicaoLancamentosTmdb, RespostaLancamentosTmdb>('tmdb', {
+        action: 'trending',
+      }),
+    select: selecionarLancamentos,
   });
 }

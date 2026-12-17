@@ -2,10 +2,13 @@ import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  type TextStyle,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -15,7 +18,11 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { Botao } from '../../src/componentes/Botao';
 import { Cartao } from '../../src/componentes/Cartao';
 import { Poster } from '../../src/componentes/Poster';
-import { useBusca, useVistosPorUltimo } from '../../src/dados/consultas/busca';
+import {
+  useBusca,
+  useLancamentosSemana,
+  useVistosPorUltimo,
+} from '../../src/dados/consultas/busca';
 import {
   formatarSubtituloBusca,
   type FiltroBusca,
@@ -77,9 +84,11 @@ export default function BuscaScreen() {
   const router = useRouter();
   const [termo, setTermo] = useState('');
   const [filtro, setFiltro] = useState<FiltroBusca>('all');
+  const [buscaFocada, setBuscaFocada] = useState(false);
 
   const termoLimpo = termo.trim();
   const buscaQuery = useBusca(termo, filtro);
+  const lancamentosQuery = useLancamentosSemana(filtro);
   const vistosQuery = useVistosPorUltimo();
 
   const renderizarItem = useCallback(
@@ -152,11 +161,107 @@ export default function BuscaScreen() {
     [router, tema],
   );
 
-  function renderizarVistosPorUltimo() {
-    const itensVistos = vistosQuery.data ?? [];
+  function renderizarLancamentosSemana() {
+    const lancamentos = lancamentosQuery.data ?? [];
+
+    if (!lancamentosQuery.isLoading && lancamentos.length === 0) {
+      return null;
+    }
 
     return (
-      <View style={estilos.secao}>
+      <View style={estilos.blocoLancamentos}>
+        <Text
+          style={[
+            estilos.secaoTitulo,
+            {
+              color: tema.cor.textoSuave,
+              fontFamily: tema.fonte.texto,
+            },
+          ]}
+        >
+          Lançamentos da semana
+        </Text>
+
+        {lancamentosQuery.isLoading ? (
+          <View style={estilos.lancamentosCarregando}>
+            <ActivityIndicator size="small" color={tema.cor.destaque} />
+            <Text
+              style={[
+                estilos.mensagemSuave,
+                {
+                  color: tema.cor.textoSuave,
+                  fontFamily: tema.fonte.texto,
+                },
+              ]}
+            >
+              Carregando lançamentos...
+            </Text>
+          </View>
+        ) : (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={estilos.lancamentosLista}
+          >
+            {lancamentos.map((item) => {
+              const tipoRotulo = item.kind === 'tv' ? 'Série' : 'Filme';
+              const subtituloCurto = item.year ? `${tipoRotulo} · ${item.year}` : tipoRotulo;
+
+              return (
+                <Pressable
+                  key={`trend-${item.kind}-${item.id}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${item.title}. ${subtituloCurto}`}
+                  onPress={() => router.push(rotaParaItem(item))}
+                  style={({ pressed }) => [
+                    estilos.lancamentoCard,
+                    pressed && estilos.cartaoPressionado,
+                  ]}
+                >
+                  <Poster
+                    caminho={item.posterOrProfilePath}
+                    largura={112}
+                    altura={168}
+                    textoAlternativo={textoAlternativoItem(item)}
+                  />
+                  <Text
+                    numberOfLines={2}
+                    style={[
+                      estilos.lancamentoTitulo,
+                      {
+                        color: tema.cor.texto,
+                        fontFamily: tema.fonte.texto,
+                      },
+                    ]}
+                  >
+                    {item.title}
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      estilos.lancamentoSubtitulo,
+                      {
+                        color: tema.cor.textoSuave,
+                        fontFamily: tema.fonte.texto,
+                      },
+                    ]}
+                  >
+                    {subtituloCurto}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        )}
+      </View>
+    );
+  }
+
+  function renderizarCabecalhoInicial() {
+    return (
+      <View style={estilos.cabecalhoInicial}>
+        {renderizarLancamentosSemana()}
         <Text
           style={[
             estilos.secaoTitulo,
@@ -168,66 +273,74 @@ export default function BuscaScreen() {
         >
           Vistos por último
         </Text>
-
-        {vistosQuery.isLoading ? (
-          <View style={estilos.estadoCentral}>
-            <ActivityIndicator size="small" color={tema.cor.destaque} />
-            <Text
-              style={[
-                estilos.mensagemSuave,
-                {
-                  color: tema.cor.textoSuave,
-                  fontFamily: tema.fonte.texto,
-                },
-              ]}
-            >
-              Carregando histórico...
-            </Text>
-          </View>
-        ) : vistosQuery.isError ? (
-          <View style={estilos.estadoCentral}>
-            <Text
-              style={[
-                estilos.mensagemSuave,
-                {
-                  color: tema.cor.textoSuave,
-                  fontFamily: tema.fonte.texto,
-                },
-              ]}
-            >
-              Não foi possível carregar os vistos por último.
-            </Text>
-            <Botao
-              titulo="Tentar novamente"
-              variante="secundario"
-              onPress={() => {
-                void vistosQuery.refetch();
-              }}
-            />
-          </View>
-        ) : itensVistos.length === 0 ? (
-          <Text
-            style={[
-              estilos.mensagemSuave,
-              {
-                color: tema.cor.textoSuave,
-                fontFamily: tema.fonte.texto,
-              },
-            ]}
-          >
-            Os títulos que você abrir aparecerão aqui.
-          </Text>
-        ) : (
-          <FlatList
-            data={itensVistos}
-            keyExtractor={(item) => `${item.kind}-${item.id}`}
-            renderItem={renderizarItem}
-            contentContainerStyle={estilos.listaConteudo}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          />
-        )}
       </View>
+    );
+  }
+
+  function renderizarVistosPorUltimo() {
+    const itensVistos = vistosQuery.data ?? [];
+
+    return (
+      <FlatList
+        data={itensVistos}
+        keyExtractor={(item) => `${item.kind}-${item.id}`}
+        renderItem={renderizarItem}
+        ListHeaderComponent={renderizarCabecalhoInicial}
+        ListEmptyComponent={
+          vistosQuery.isLoading ? (
+            <View style={estilos.estadoCentral}>
+              <ActivityIndicator size="small" color={tema.cor.destaque} />
+              <Text
+                style={[
+                  estilos.mensagemSuave,
+                  {
+                    color: tema.cor.textoSuave,
+                    fontFamily: tema.fonte.texto,
+                  },
+                ]}
+              >
+                Carregando histórico...
+              </Text>
+            </View>
+          ) : vistosQuery.isError ? (
+            <View style={estilos.estadoCentral}>
+              <Text
+                style={[
+                  estilos.mensagemSuave,
+                  {
+                    color: tema.cor.textoSuave,
+                    fontFamily: tema.fonte.texto,
+                  },
+                ]}
+              >
+                Não foi possível carregar os vistos por último.
+              </Text>
+              <Botao
+                titulo="Tentar novamente"
+                variante="secundario"
+                onPress={() => {
+                  void vistosQuery.refetch();
+                }}
+              />
+            </View>
+          ) : (
+            <Text
+              style={[
+                estilos.mensagemSuave,
+                {
+                  color: tema.cor.textoSuave,
+                  fontFamily: tema.fonte.texto,
+                },
+              ]}
+            >
+              Os títulos que você abrir aparecerão aqui.
+            </Text>
+          )
+        }
+        contentContainerStyle={estilos.listaConteudo}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      />
     );
   }
 
@@ -351,19 +464,23 @@ export default function BuscaScreen() {
         </Text>
 
         <View
+          testID="campo-busca"
           style={[
             estilos.campoBusca,
             {
               backgroundColor: tema.cor.superficie,
-              borderColor: tema.cor.textoSuave,
+              borderColor: buscaFocada ? tema.cor.destaque : tema.cor.borda,
+              borderWidth: buscaFocada ? 2 : 1,
               borderRadius: tema.raio.botao,
             },
           ]}
         >
-          <IconeLupa cor={tema.cor.textoSuave} />
+          <IconeLupa cor={buscaFocada ? tema.cor.destaqueTexto : tema.cor.textoSuave} />
           <TextInput
             value={termo}
             onChangeText={setTermo}
+            onFocus={() => setBuscaFocada(true)}
+            onBlur={() => setBuscaFocada(false)}
             placeholder="Filmes, séries e pessoas"
             placeholderTextColor={tema.cor.textoSuave}
             accessibilityLabel="Buscar filmes, séries e pessoas"
@@ -372,6 +489,9 @@ export default function BuscaScreen() {
             returnKeyType="search"
             style={[
               estilos.entradaBusca,
+              Platform.OS === 'web'
+                ? ({ outlineWidth: 0, outlineStyle: 'none' } as unknown as TextStyle)
+                : undefined,
               {
                 color: tema.cor.texto,
                 fontFamily: tema.fonte.texto,
@@ -458,6 +578,7 @@ const estilos = StyleSheet.create({
   },
   entradaBusca: {
     flex: 1,
+    minWidth: 0,
     minHeight: 44,
     fontSize: 16,
   },
@@ -489,6 +610,36 @@ const estilos = StyleSheet.create({
   secao: {
     flex: 1,
     gap: 12,
+  },
+  cabecalhoInicial: {
+    gap: 14,
+    marginBottom: 4,
+  },
+  blocoLancamentos: {
+    gap: 10,
+  },
+  lancamentosCarregando: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 12,
+  },
+  lancamentosLista: {
+    gap: 12,
+    paddingRight: 4,
+  },
+  lancamentoCard: {
+    width: 112,
+    minHeight: 44,
+    gap: 6,
+  },
+  lancamentoTitulo: {
+    fontSize: 14,
+    fontWeight: '600',
+    lineHeight: 18,
+  },
+  lancamentoSubtitulo: {
+    fontSize: 12,
   },
   secaoTitulo: {
     fontSize: 15,
