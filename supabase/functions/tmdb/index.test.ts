@@ -601,26 +601,62 @@ Deno.test('buscarDetalhesTitulo mock fallback cobre demais itens e retorna 404 p
   assertEquals(err.code, 'title_not_found');
 });
 
-Deno.test('buscarLancamentosSemana mapeia /trending/all/week filtrando person e limitando a 10 itens', async () => {
-  let urlChamada = '';
-  const itensMock = [
-    { id: 100, media_type: 'person', name: 'Pessoa Ignorada' },
+Deno.test('buscarLancamentosSemana busca 10 filmes, 10 séries e 10 mais bem avaliados ordenados por nota', async () => {
+  const urlsChamadas: string[] = [];
+
+  const filmesMock = Array.from({ length: 12 }, (_, idx) => ({
+    id: 100 + idx,
+    title: `Filme Lançamento ${idx}`,
+    release_date: '2026-12-01',
+    poster_path: `/f-${idx}.jpg`,
+    genre_ids: [18],
+  }));
+
+  const seriesMock = Array.from({ length: 12 }, (_, idx) => ({
+    id: 200 + idx,
+    name: `Série Lançamento ${idx}`,
+    first_air_date: '2026-12-02',
+    poster_path: `/s-${idx}.jpg`,
+    genre_ids: [80],
+  }));
+
+  const trendingMock = [
+    { id: 999, media_type: 'person', name: 'Pessoa Ignorada', vote_average: 9.9 },
     ...Array.from({ length: 12 }, (_, idx) => ({
-      id: 200 + idx,
+      id: 300 + idx,
       media_type: idx % 2 === 0 ? 'movie' : 'tv',
-      title: `Filme ${idx}`,
-      name: `Série ${idx}`,
-      release_date: '2026-12-01',
-      first_air_date: '2026-12-02',
-      poster_path: `/poster-${idx}.jpg`,
+      title: `Top ${idx}`,
+      name: `Top ${idx}`,
+      release_date: '2026-11-20',
+      first_air_date: '2026-11-20',
+      poster_path: `/t-${idx}.jpg`,
       genre_ids: [18],
+      vote_average: 6 + idx * 0.25,
+      vote_count: 100 + idx,
     })),
   ];
 
   const fakeFetch: typeof fetch = (input) => {
-    urlChamada = String(input);
+    const url = String(input);
+    urlsChamadas.push(url);
+    if (url.includes('/movie/now_playing')) {
+      return Promise.resolve(
+        new Response(JSON.stringify({ results: filmesMock }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    }
+    if (url.includes('/tv/on_the_air')) {
+      return Promise.resolve(
+        new Response(JSON.stringify({ results: seriesMock }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    }
     return Promise.resolve(
-      new Response(JSON.stringify({ results: itensMock }), {
+      new Response(JSON.stringify({ results: trendingMock }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       }),
@@ -633,17 +669,25 @@ Deno.test('buscarLancamentosSemana mapeia /trending/all/week filtrando person e 
     fetchImpl: fakeFetch,
   });
 
-  assertEquals(urlChamada.includes('/trending/all/week?language=pt-BR'), true);
-  assertEquals(res.results.length, 10);
-  assertEquals(res.results.some((item) => item.kind === 'person'), false);
-  assertEquals(res.results[0].year, 2026);
+  assertEquals(urlsChamadas.some((u) => u.includes('/movie/now_playing?language=pt-BR&region=BR&page=1')), true);
+  assertEquals(urlsChamadas.some((u) => u.includes('/tv/on_the_air?language=pt-BR&page=1')), true);
+  assertEquals(urlsChamadas.some((u) => u.includes('/trending/all/week?language=pt-BR')), true);
+
+  assertEquals(res.filmes.length, 10);
+  assertEquals(res.series.length, 10);
+  assertEquals(res.maisBemAvaliados.length, 10);
+  assertEquals(res.maisBemAvaliados.some((item) => item.kind === 'person'), false);
+  // Maior vote_average (idx 11 -> id 311) deve vir em primeiro
+  assertEquals(res.maisBemAvaliados[0].id, 311);
 });
 
 Deno.test('buscarLancamentosSemana usa mock fallback e recusa 503 sem chave', async () => {
   const mock = await buscarLancamentosSemana({ token: '', allowMock: true });
   assertEquals(mock.isMock, true);
-  assertEquals(mock.results.length > 0, true);
-  assertEquals(mock.results.some((item) => item.kind === 'person'), false);
+  assertEquals(mock.filmes.length > 0, true);
+  assertEquals(mock.series.length > 0, true);
+  assertEquals(mock.maisBemAvaliados.length > 0, true);
+  assertEquals(mock.maisBemAvaliados.some((item) => item.kind === 'person'), false);
 
   const err = await assertRejects(
     () => buscarLancamentosSemana({ token: '', allowMock: false }),

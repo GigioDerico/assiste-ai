@@ -161,10 +161,8 @@ export default function BuscaScreen() {
     [router, tema],
   );
 
-  function renderizarLancamentosSemana() {
-    const lancamentos = lancamentosQuery.data ?? [];
-
-    if (!lancamentosQuery.isLoading && lancamentos.length === 0) {
+  function renderizarCarrossel(tituloSecao: string, itens: ItemBusca[], chavePrefixo: string) {
+    if (itens.length === 0) {
       return null;
     }
 
@@ -179,82 +177,103 @@ export default function BuscaScreen() {
             },
           ]}
         >
-          Lançamentos da semana
+          {tituloSecao}
         </Text>
 
-        {lancamentosQuery.isLoading ? (
-          <View style={estilos.lancamentosCarregando}>
-            <ActivityIndicator size="small" color={tema.cor.destaque} />
-            <Text
-              style={[
-                estilos.mensagemSuave,
-                {
-                  color: tema.cor.textoSuave,
-                  fontFamily: tema.fonte.texto,
-                },
-              ]}
-            >
-              Carregando lançamentos...
-            </Text>
-          </View>
-        ) : (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={estilos.lancamentosLista}
-          >
-            {lancamentos.map((item) => {
-              const tipoRotulo = item.kind === 'tv' ? 'Série' : 'Filme';
-              const subtituloCurto = item.year ? `${tipoRotulo} · ${item.year}` : tipoRotulo;
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={estilos.lancamentosLista}
+        >
+          {itens.map((item) => {
+            const tipoRotulo = item.kind === 'tv' ? 'Série' : 'Filme';
+            const subtituloCurto = item.year ? `${tipoRotulo} · ${item.year}` : tipoRotulo;
 
-              return (
-                <Pressable
-                  key={`trend-${item.kind}-${item.id}`}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${item.title}. ${subtituloCurto}`}
-                  onPress={() => router.push(rotaParaItem(item))}
-                  style={({ pressed }) => [
-                    estilos.lancamentoCard,
-                    pressed && estilos.cartaoPressionado,
+            return (
+              <Pressable
+                key={`${chavePrefixo}-${item.kind}-${item.id}`}
+                accessibilityRole="button"
+                accessibilityLabel={`${item.title}. ${subtituloCurto}`}
+                onPress={() => router.push(rotaParaItem(item))}
+                style={({ pressed }) => [
+                  estilos.lancamentoCard,
+                  pressed && estilos.cartaoPressionado,
+                ]}
+              >
+                <Poster
+                  caminho={item.posterOrProfilePath}
+                  largura={112}
+                  altura={168}
+                  textoAlternativo={textoAlternativoItem(item)}
+                />
+                <Text
+                  numberOfLines={2}
+                  style={[
+                    estilos.lancamentoTitulo,
+                    {
+                      color: tema.cor.texto,
+                      fontFamily: tema.fonte.texto,
+                    },
                   ]}
                 >
-                  <Poster
-                    caminho={item.posterOrProfilePath}
-                    largura={112}
-                    altura={168}
-                    textoAlternativo={textoAlternativoItem(item)}
-                  />
-                  <Text
-                    numberOfLines={2}
-                    style={[
-                      estilos.lancamentoTitulo,
-                      {
-                        color: tema.cor.texto,
-                        fontFamily: tema.fonte.texto,
-                      },
-                    ]}
-                  >
-                    {item.title}
-                  </Text>
-                  <Text
-                    numberOfLines={1}
-                    style={[
-                      estilos.lancamentoSubtitulo,
-                      {
-                        color: tema.cor.textoSuave,
-                        fontFamily: tema.fonte.texto,
-                      },
-                    ]}
-                  >
-                    {subtituloCurto}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        )}
+                  {item.title}
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    estilos.lancamentoSubtitulo,
+                    {
+                      color: tema.cor.textoSuave,
+                      fontFamily: tema.fonte.texto,
+                    },
+                  ]}
+                >
+                  {subtituloCurto}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
       </View>
+    );
+  }
+
+  function renderizarLancamentosSemana() {
+    if (lancamentosQuery.isLoading) {
+      return (
+        <View style={estilos.lancamentosCarregando}>
+          <ActivityIndicator size="small" color={tema.cor.destaque} />
+          <Text
+            style={[
+              estilos.mensagemSuave,
+              {
+                color: tema.cor.textoSuave,
+                fontFamily: tema.fonte.texto,
+              },
+            ]}
+          >
+            Carregando destaques da semana...
+          </Text>
+        </View>
+      );
+    }
+
+    const destaques = lancamentosQuery.data;
+    if (!destaques) {
+      return null;
+    }
+
+    return (
+      <>
+        {renderizarCarrossel('Lançamentos de filmes', destaques.filmes, 'filmes')}
+        {renderizarCarrossel('Lançamentos de séries', destaques.series, 'series')}
+        {renderizarCarrossel(
+          'Mais bem avaliados da semana',
+          destaques.maisBemAvaliados,
+          'top-semana',
+        )}
+      </>
     );
   }
 

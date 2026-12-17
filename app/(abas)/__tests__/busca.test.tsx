@@ -5,6 +5,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import type { FiltroBusca, ItemBusca } from '../../../src/dominio/busca';
 import {
+  type DestaquesSemana,
   useBusca,
   useLancamentosSemana,
   useVistosPorUltimo,
@@ -124,9 +125,9 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
 
     mockUseBusca.mockReturnValue(criarResultadoQuery<ItemBusca[]>());
     mockUseLancamentosSemana.mockReturnValue(
-      criarResultadoQuery<ItemBusca[]>({ data: [] }) as unknown as ReturnType<
-        typeof useLancamentosSemana
-      >,
+      criarResultadoQuery<DestaquesSemana>({
+        data: { filmes: [], series: [], maisBemAvaliados: [] },
+      }) as unknown as ReturnType<typeof useLancamentosSemana>,
     );
     mockUseVistosPorUltimo.mockReturnValue(
       criarResultadoQuery<ItemBusca[]>({ data: [] }) as unknown as ReturnType<
@@ -328,19 +329,41 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
     expect(mockUseBusca).toHaveBeenLastCalledWith('cillian', 'all');
   });
 
-  test('destaca a pílula externa no foco do input e exibe "Lançamentos da semana" clicável', async () => {
+  test('destaca a pílula externa no foco do input e exibe os 3 carrosséis clicáveis da semana', async () => {
     mockUseLancamentosSemana.mockReturnValue(
-      criarResultadoQuery<ItemBusca[]>({
-        data: [
-          {
-            kind: 'movie',
-            id: 693134,
-            title: 'Duna: Parte Dois',
-            year: 2024,
-            posterOrProfilePath: '/duna.jpg',
-            genresOrKnownFor: ['Ficção científica'],
-          },
-        ],
+      criarResultadoQuery<DestaquesSemana>({
+        data: {
+          filmes: [
+            {
+              kind: 'movie',
+              id: 693134,
+              title: 'Duna: Parte Dois',
+              year: 2024,
+              posterOrProfilePath: '/duna.jpg',
+              genresOrKnownFor: ['Ficção científica'],
+            },
+          ],
+          series: [
+            {
+              kind: 'tv',
+              id: 95396,
+              title: 'Ruptura',
+              year: 2022,
+              posterOrProfilePath: '/ruptura.jpg',
+              genresOrKnownFor: ['Mistério'],
+            },
+          ],
+          maisBemAvaliados: [
+            {
+              kind: 'movie',
+              id: 872585,
+              title: 'Oppenheimer',
+              year: 2023,
+              posterOrProfilePath: '/opp.jpg',
+              genresOrKnownFor: ['Drama'],
+            },
+          ],
+        },
       }) as unknown as ReturnType<typeof useLancamentosSemana>,
     );
 
@@ -357,11 +380,14 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
     expect(estiloComFoco.borderColor).toBe(temaNeutro.cor.destaque);
     expect(estiloComFoco.borderWidth).toBe(2);
 
-    expect(screen.getByText('Lançamentos da semana')).toBeTruthy();
-    expect(screen.getByText('Duna: Parte Dois')).toBeTruthy();
-    expect(screen.getByText('Filme · 2024')).toBeTruthy();
+    expect(screen.getByText('Lançamentos de filmes')).toBeTruthy();
+    expect(screen.getByText('Lançamentos de séries')).toBeTruthy();
+    expect(screen.getByText('Mais bem avaliados da semana')).toBeTruthy();
 
     await fireEvent.press(screen.getByText('Duna: Parte Dois'));
     expect(mockPush).toHaveBeenCalledWith('/titulo/filme/693134');
+
+    await fireEvent.press(screen.getByText('Ruptura'));
+    expect(mockPush).toHaveBeenCalledWith('/titulo/serie/95396');
   });
 });

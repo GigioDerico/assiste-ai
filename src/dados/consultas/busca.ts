@@ -29,8 +29,13 @@ interface RequisicaoLancamentosTmdb {
   action: 'trending';
 }
 
-interface RespostaLancamentosTmdb {
-  results: ItemBusca[];
+export interface DestaquesSemana {
+  filmes: ItemBusca[];
+  series: ItemBusca[];
+  maisBemAvaliados: ItemBusca[];
+}
+
+interface RespostaLancamentosTmdb extends DestaquesSemana {
   isMock?: boolean;
 }
 
@@ -169,24 +174,39 @@ export function useVistosPorUltimo() {
 }
 
 /**
- * Carrega uma amostra dos lançamentos/em alta da semana via Edge Function `tmdb`
- * (`action: 'trending'`), respeitando filtro `movie`/`tv` quando selecionado.
+ * Carrega 10 lançamentos de filmes, 10 lançamentos de séries e 10 mais bem
+ * avaliados da semana via Edge Function `tmdb` (`action: 'trending'`).
  */
 export function useLancamentosSemana(filtro: FiltroBusca) {
   const { sessao } = useSession();
   const userId = sessao?.user?.id;
 
   const selecionarLancamentos = useCallback(
-    (dados: RespostaLancamentosTmdb): ItemBusca[] => {
-      if (filtro === 'movie' || filtro === 'tv') {
-        return filtrarResultadosBusca(dados.results, filtro);
+    (dados: RespostaLancamentosTmdb): DestaquesSemana => {
+      if (filtro === 'movie') {
+        return {
+          filmes: dados.filmes,
+          series: [],
+          maisBemAvaliados: filtrarResultadosBusca(dados.maisBemAvaliados, 'movie'),
+        };
       }
-      return dados.results;
+      if (filtro === 'tv') {
+        return {
+          filmes: [],
+          series: dados.series,
+          maisBemAvaliados: filtrarResultadosBusca(dados.maisBemAvaliados, 'tv'),
+        };
+      }
+      return {
+        filmes: dados.filmes,
+        series: dados.series,
+        maisBemAvaliados: dados.maisBemAvaliados,
+      };
     },
     [filtro],
   );
 
-  return useQuery<RespostaLancamentosTmdb, Error, ItemBusca[]>({
+  return useQuery<RespostaLancamentosTmdb, Error, DestaquesSemana>({
     queryKey: ['lancamentos-semana'],
     enabled: Boolean(userId),
     staleTime: TEMPO_CACHE_LANCAMENTOS_MS,

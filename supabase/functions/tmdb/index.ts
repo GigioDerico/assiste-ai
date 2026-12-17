@@ -2,7 +2,7 @@ import { criarClienteAdmin, exigirUsuario } from '../_shared/auth.ts';
 import { ErroFuncao, erroResposta, jsonResposta, responderCors } from '../_shared/cors.ts';
 import {
   buscarDetalhesMockTmdb,
-  buscarLancamentosMockTmdb,
+  buscarDestaquesMockTmdb,
   buscarMockTmdb,
   type DetalhesTituloTmdb,
   type ElencoItem,
@@ -106,6 +106,8 @@ type TmdbSearchRawItem = {
   genre_ids?: number[];
   known_for_department?: string;
   known_for?: TmdbKnownForRaw[];
+  vote_average?: number;
+  vote_count?: number;
 };
 
 type TmdbSearchRawResponse = {
@@ -697,13 +699,15 @@ export async function buscarDetalhesTitulo(
 const MAX_LANCAMENTOS_SEMANA = 10;
 
 export type RespostaLancamentosSemana = {
-  results: SearchItem[];
+  filmes: SearchItem[];
+  series: SearchItem[];
+  maisBemAvaliados: SearchItem[];
   isMock?: boolean;
 };
 
 /**
- * Busca uma amostra dos lançamentos/em alta da semana no TMDB (`/trending/all/week`),
- * filtrando apenas filmes e séries em até 10 itens.
+ * Busca 10 lançamentos de filmes, 10 lançamentos de séries e 10 mais bem avaliados
+ * da semana no TMDB em paralelo.
  */
 export async function buscarLancamentosSemana(opcoes?: {
   token?: string;
@@ -715,27 +719,54 @@ export async function buscarLancamentosSemana(opcoes?: {
   if (!token.trim()) {
     if (allowMock) {
       return {
-        results: buscarLancamentosMockTmdb(),
+        ...buscarDestaquesMockTmdb(),
         isMock: true,
       };
     }
     throw new ErroFuncao('missing_api_key', 503);
   }
 
-  const url = `${TMDB_BASE_URL}/trending/all/week?language=pt-BR`;
-  const payload = await buscarJsonTmdb<TmdbSearchRawResponse>(
-    url,
-    token,
-    opcoes?.fetchImpl ?? fetch,
-  );
+  const fetchFn = opcoes?.fetchImpl ?? fetch;
+  const [rawFilmes, rawSeries, rawTrending] = await Promise.all([
+    buscarJsonTmdb<TmdbSearchRawResponse>(
+      `${TMDB_BASE_URL}/movie/now_playing?language=pt-BR&region=BR&page=1`,
+      token,
+      fetchFn,
+    ),
+    buscarJsonTmdb<TmdbSearchRawResponse>(
+      `${TMDB_BASE_URL}/tv/on_the_air?language=pt-BR&page=1`,
+      token,
+      fetchFn,
+    ),
+    buscarJsonTmdb<TmdbSearchRawResponse>(
+      `${TMDB_BASE_URL}/trending/all/week?language=pt-BR`,
+      token,
+      fetchFn,
+    ),
+  ]);
 
-  const results = (payload.results ?? [])
+  const filmes = (rawFilmes.results ?? [])
+    .map((item) => mapearItemTmdb(item, 'movie'))
+    .filter((item): item is SearchItem => item !== null)
+    .slice(0, MAX_LANCAMENTOS_SEMANA);
+
+  const series = (rawSeries.results ?? [])
+    .map((item) => mapearItemTmdb(item, 'tv'))
+    .filter((item): item is SearchItem => item !== null)
+    .slice(0, MAX_LANCAMENTOS_SEMANA);
+
+  const maisBemAvaliados = [...(rawTrending.results ?? [])]
     .filter((item) => item.media_type === 'movie' || item.media_type === 'tv')
+    .sort((a, b) => {
+      const diffNota = (b.vote_average ?? 0) - (a.vote_average ?? 0);
+      if (diffNota !== 0) return diffNota;
+      return (b.vote_count ?? 0) - (a.vote_count ?? 0);
+    })
     .map((item) => mapearItemTmdb(item, 'all'))
     .filter((item): item is SearchItem => item !== null)
     .slice(0, MAX_LANCAMENTOS_SEMANA);
 
-  return { results };
+  return { filmes, series, maisBemAvaliados };
 }
 
 /**

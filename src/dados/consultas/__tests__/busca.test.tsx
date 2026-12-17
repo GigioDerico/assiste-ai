@@ -445,7 +445,9 @@ function LancamentosHarness({ filtro }: { filtro: FiltroBusca }) {
   return (
     <View>
       <Text testID="lanc-fetch-status">{q.fetchStatus}</Text>
-      <Text testID="lanc-dados">{JSON.stringify(q.data ?? [])}</Text>
+      <Text testID="lanc-dados">
+        {JSON.stringify(q.data ?? { filmes: [], series: [], maisBemAvaliados: [] })}
+      </Text>
     </View>
   );
 }
@@ -476,7 +478,7 @@ describe('useLancamentosSemana', () => {
     expect(mockChamarFuncao).not.toHaveBeenCalled();
   });
 
-  test('busca lançamentos da semana e filtra movie/tv sem nova chamada', async () => {
+  test('busca lançamentos de filmes, séries e mais bem avaliados e filtra sem nova chamada', async () => {
     mockUseSession.mockReturnValue({
       sessao: criarSessao('user-99'),
       carregando: false,
@@ -485,7 +487,27 @@ describe('useLancamentosSemana', () => {
     });
 
     mockChamarFuncao.mockResolvedValue({
-      results: [
+      filmes: [
+        {
+          kind: 'movie',
+          id: 1,
+          title: 'Filme Novo',
+          year: 2026,
+          posterOrProfilePath: '/f.jpg',
+          genresOrKnownFor: ['Drama'],
+        },
+      ],
+      series: [
+        {
+          kind: 'tv',
+          id: 2,
+          title: 'Série Nova',
+          year: 2026,
+          posterOrProfilePath: '/s.jpg',
+          genresOrKnownFor: ['Crime'],
+        },
+      ],
+      maisBemAvaliados: [
         {
           kind: 'movie',
           id: 1,
@@ -512,7 +534,10 @@ describe('useLancamentosSemana', () => {
     );
 
     await waitFor(() => {
-      expect(JSON.parse(screen.getByTestId('lanc-dados').props.children)).toHaveLength(2);
+      const dados = JSON.parse(screen.getByTestId('lanc-dados').props.children);
+      expect(dados.filmes).toHaveLength(1);
+      expect(dados.series).toHaveLength(1);
+      expect(dados.maisBemAvaliados).toHaveLength(2);
     });
     expect(mockChamarFuncao).toHaveBeenCalledWith('tmdb', { action: 'trending' });
 
@@ -522,9 +547,11 @@ describe('useLancamentosSemana', () => {
       </QueryClientProvider>,
     );
 
-    const filtrados = JSON.parse(screen.getByTestId('lanc-dados').props.children) as ItemBusca[];
-    expect(filtrados).toHaveLength(1);
-    expect(filtrados[0].title).toBe('Série Nova');
+    const filtrados = JSON.parse(screen.getByTestId('lanc-dados').props.children);
+    expect(filtrados.filmes).toHaveLength(0);
+    expect(filtrados.series).toHaveLength(1);
+    expect(filtrados.maisBemAvaliados).toHaveLength(1);
+    expect(filtrados.maisBemAvaliados[0].title).toBe('Série Nova');
     expect(mockChamarFuncao).toHaveBeenCalledTimes(1);
   });
 });

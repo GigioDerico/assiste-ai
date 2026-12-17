@@ -401,13 +401,32 @@ export function buscarDetalhesMockTmdb(
 }
 
 /**
- * Retorna uma amostra de lançamentos mockados (apenas filmes e séries) para a tela inicial de Busca.
+ * Retorna amostras mockadas de lançamentos de filmes, séries e mais bem avaliados
+ * da semana para a tela inicial de Busca.
  */
-export function buscarLancamentosMockTmdb(): SearchItem[] {
-  return FIXTURES_BUSCA.filter(({ item }) => item.kind === 'movie' || item.kind === 'tv')
+export function buscarDestaquesMockTmdb(): {
+  filmes: SearchItem[];
+  series: SearchItem[];
+  maisBemAvaliados: SearchItem[];
+} {
+  const clonar = (item: SearchItem): SearchItem => ({
+    ...item,
+    genresOrKnownFor: [...item.genresOrKnownFor],
+  });
+
+  const filmes = FIXTURES_BUSCA.filter(({ item }) => item.kind === 'movie')
     .slice(0, 10)
-    .map(({ item }) => ({
-      ...item,
-      genresOrKnownFor: [...item.genresOrKnownFor],
-    }));
+    .map(({ item }) => clonar(item));
+
+  const series = FIXTURES_BUSCA.filter(({ item }) => item.kind === 'tv')
+    .slice(0, 10)
+    .map(({ item }) => clonar(item));
+
+  const maisBemAvaliados = FIXTURES_BUSCA.filter(
+    ({ item }) => item.kind === 'movie' || item.kind === 'tv',
+  )
+    .slice(0, 10)
+    .map(({ item }) => clonar(item));
+
+  return { filmes, series, maisBemAvaliados };
 }
