@@ -103,34 +103,36 @@ export function CardPoster({
       <PicoteHorizontal corFundoCorte={corFundoCorte} tamanhoCorte={18} />
 
       <View style={estilos.corpo}>
-        <Text
-          numberOfLines={2}
-          style={[
-            estilos.titulo,
-            {
-              color: tema.cor.texto,
-              fontFamily: tema.fonte.textoNegrito,
-            },
-          ]}
-        >
-          {titulo}
-        </Text>
-
-        {subtitulo ? (
+        <View style={estilos.blocoTopo}>
           <Text
-            numberOfLines={1}
+            numberOfLines={2}
             style={[
-              estilos.subtitulo,
+              estilos.titulo,
               {
-                color: tema.cor.textoSuave,
-                fontFamily: tema.fonte.texto,
-                fontVariant: ['tabular-nums'],
+                color: tema.cor.texto,
+                fontFamily: tema.fonte.textoNegrito,
               },
             ]}
           >
-            {subtitulo}
+            {titulo}
           </Text>
-        ) : null}
+
+          {subtitulo ? (
+            <Text
+              numberOfLines={1}
+              style={[
+                estilos.subtitulo,
+                {
+                  color: tema.cor.textoSuave,
+                  fontFamily: tema.fonte.texto,
+                  fontVariant: ['tabular-nums'],
+                },
+              ]}
+            >
+              {subtitulo}
+            </Text>
+          ) : null}
+        </View>
 
         {statusTexto ? (
           <View style={estilos.linhaStatus}>
@@ -165,6 +167,8 @@ export function CardPoster({
 
 const estilos = StyleSheet.create({
   cartao: {
+    flex: 1,
+    width: '100%',
     borderWidth: 1,
     overflow: 'hidden',
     shadowOffset: { width: 0, height: 6 },
@@ -202,9 +206,14 @@ const estilos = StyleSheet.create({
     zIndex: 3,
   },
   corpo: {
+    flex: 1,
     paddingHorizontal: 12,
     paddingTop: 6,
     paddingBottom: 14,
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  blocoTopo: {
     gap: 3,
   },
   titulo: {

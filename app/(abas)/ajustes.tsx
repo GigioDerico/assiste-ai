@@ -784,11 +784,13 @@ const estilos = StyleSheet.create({
   },
   linhaTemas: {
     flexDirection: 'row',
+    alignItems: 'stretch',
     gap: 14,
   },
   cartaoTema: {
     flex: 1,
     minWidth: 0,
+    alignSelf: 'stretch',
     overflow: 'hidden',
   },
   previewTema: {
@@ -814,7 +816,9 @@ const estilos = StyleSheet.create({
     marginLeft: 'auto',
   },
   infoTema: {
+    flex: 1,
     padding: 14,
+    justifyContent: 'space-between',
     gap: 4,
   },
   rotuloTema: {

@@ -136,4 +136,63 @@ describe('ShellWeb', () => {
     expect(estiloAi.color).toBe(temaDicaStreaming.cor.destaque);
     expect(estiloAi.color).not.toBe(temaDicaStreaming.cor.superficie);
   });
+
+  test('para tablets entre 768 e 960px desativa a barra lateral (usa menu inferior igual mobile)', async () => {
+    const RN = require('react-native');
+    jest.spyOn(RN, 'useWindowDimensions').mockReturnValue({
+      width: 820,
+      height: 1180,
+      scale: 2,
+      fontScale: 1,
+    });
+
+    await render(
+      <ThemeProvider>
+        <ShellWeb abaAtiva="buscar">
+          <Text>Conteúdo tablet</Text>
+        </ShellWeb>
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByText('Conteúdo tablet')).toBeTruthy();
+    expect(screen.queryByTestId('sidebar-desktop')).toBeNull();
+  });
+
+  test('no desktop (> 960px) permite retrair a sidebar deixando apenas os ícones e expandir novamente', async () => {
+    jest.spyOn(responsivo, 'useResponsivo').mockReturnValue({
+      largura: 1280,
+      altura: 800,
+      ehTablet: false,
+      ehDesktop: true,
+      ehTelaLarga: true,
+    });
+
+    await render(
+      <ThemeProvider>
+        <ShellWeb abaAtiva="buscar">
+          <Text>Conteúdo retrátil</Text>
+        </ShellWeb>
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByText('Bilheteria')).toBeTruthy();
+    expect(screen.getByText('Em cartaz')).toBeTruthy();
+
+    const botaoRetrair = screen.getByRole('button', { name: 'Retrair menu lateral' });
+    await fireEvent.press(botaoRetrair);
+
+    expect(screen.queryByText('Bilheteria')).toBeNull();
+    expect(screen.queryByText('Em cartaz')).toBeNull();
+    expect(screen.queryByText('Tema')).toBeNull();
+
+    const botaoCartazIcone = screen.getByRole('button', { name: 'Em cartaz' });
+    await fireEvent.press(botaoCartazIcone);
+    expect(mockPush).toHaveBeenCalledWith('/em-cartaz');
+
+    const botaoExpandir = screen.getByRole('button', { name: 'Expandir menu lateral' });
+    await fireEvent.press(botaoExpandir);
+
+    expect(screen.getByText('Bilheteria')).toBeTruthy();
+    expect(screen.getByText('Tema')).toBeTruthy();
+  });
 });

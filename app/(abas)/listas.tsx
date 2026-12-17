@@ -729,11 +729,12 @@ const estilos = StyleSheet.create({
   },
   gradeLinha: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'stretch',
   },
   gradeItem: {
     flex: 1,
     minWidth: 0,
+    alignSelf: 'stretch',
     gap: 8,
   },
   cardTitulo: {

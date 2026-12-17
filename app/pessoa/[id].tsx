@@ -689,11 +689,12 @@ const estilos = StyleSheet.create({
   },
   gradeConhecido: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'stretch',
   },
   conhecidoCard: {
     flex: 1,
     minWidth: 0,
+    alignSelf: 'stretch',
     minHeight: 44,
     gap: 6,
   },

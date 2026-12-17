@@ -304,3 +304,37 @@ export function IconeSelo({ cor, tamanho = 22 }: IconeProps) {
     </Svg>
   );
 }
+
+/** Ícone para retrair a barra lateral no desktop. */
+export function IconeRetrairMenu({ cor, tamanho = 20 }: IconeProps) {
+  return (
+    <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
+      <Rect x={3} y={4} width={18} height={16} rx={2.5} stroke={cor} strokeWidth={2} />
+      <Path d="M9 4v16" stroke={cor} strokeWidth={2} />
+      <Path
+        d="m16 9-3 3 3 3"
+        stroke={cor}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+/** Ícone para expandir a barra lateral no desktop. */
+export function IconeExpandirMenu({ cor, tamanho = 20 }: IconeProps) {
+  return (
+    <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
+      <Rect x={3} y={4} width={18} height={16} rx={2.5} stroke={cor} strokeWidth={2} />
+      <Path d="M9 4v16" stroke={cor} strokeWidth={2} />
+      <Path
+        d="m13 9 3 3-3 3"
+        stroke={cor}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}

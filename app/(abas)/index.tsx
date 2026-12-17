@@ -160,33 +160,35 @@ export default function BuscaScreen() {
         </View>
         <PicoteVertical tamanhoCorte={14} />
         <View style={estilos.pessoaTexto}>
-          <Text
-            numberOfLines={2}
-            style={[
-              estilos.itemTitulo,
-              {
-                color: tema.cor.texto,
-                fontFamily: tema.fonte.textoNegrito,
-              },
-            ]}
-          >
-            {item.title}
-          </Text>
-          {subtitulo ? (
+          <View style={estilos.pessoaTopo}>
             <Text
               numberOfLines={2}
               style={[
-                estilos.itemSubtitulo,
+                estilos.itemTitulo,
                 {
-                  color: tema.cor.textoSuave,
-                  fontFamily: tema.fonte.texto,
-                  fontVariant: ['tabular-nums'],
+                  color: tema.cor.texto,
+                  fontFamily: tema.fonte.textoNegrito,
                 },
               ]}
             >
-              {subtitulo}
+              {item.title}
             </Text>
-          ) : null}
+            {subtitulo ? (
+              <Text
+                numberOfLines={2}
+                style={[
+                  estilos.itemSubtitulo,
+                  {
+                    color: tema.cor.textoSuave,
+                    fontFamily: tema.fonte.texto,
+                    fontVariant: ['tabular-nums'],
+                  },
+                ]}
+              >
+                {subtitulo}
+              </Text>
+            ) : null}
+          </View>
           <Text
             style={[
               estilos.itemAcao,
@@ -392,7 +394,7 @@ export default function BuscaScreen() {
             return (
               <View
                 key={`${chavePrefixo}-${item.kind}-${item.id}`}
-                style={{ width: larguraCarrossel }}
+                style={{ width: larguraCarrossel, alignSelf: 'stretch' }}
               >
                 <CardPoster
                   titulo={item.title}
@@ -839,6 +841,7 @@ const estilos = StyleSheet.create({
   },
   destaquePessoaCard: {
     width: 310,
+    alignSelf: 'stretch',
   },
   entradaBusca: {
     flex: 1,
@@ -890,6 +893,7 @@ const estilos = StyleSheet.create({
   },
   lancamentosLista: {
     paddingRight: 4,
+    alignItems: 'stretch',
   },
   lancamentoCard: {
     minHeight: 44,
@@ -909,16 +913,20 @@ const estilos = StyleSheet.create({
   listaPessoas: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    alignItems: 'stretch',
     gap: 14,
   },
   pessoaPressionavelDesktop: {
     minWidth: 320,
     maxWidth: 480,
     flexGrow: 1,
+    alignSelf: 'stretch',
     minHeight: 44,
   },
   pessoaPressionavelMobile: {
     width: '100%',
+    flexGrow: 1,
+    alignSelf: 'stretch',
     minHeight: 44,
   },
   pessoaCartao: {
@@ -939,7 +947,12 @@ const estilos = StyleSheet.create({
   pessoaTexto: {
     flex: 1,
     minWidth: 0,
+    alignSelf: 'stretch',
+    justifyContent: 'space-between',
     paddingLeft: 6,
+    gap: 6,
+  },
+  pessoaTopo: {
     gap: 3,
   },
   cabecalhoVistos: {
@@ -982,11 +995,12 @@ const estilos = StyleSheet.create({
   },
   gradeLinha: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'stretch',
   },
   gradeItem: {
     flex: 1,
     minWidth: 0,
+    alignSelf: 'stretch',
     minHeight: 44,
     gap: 8,
   },
