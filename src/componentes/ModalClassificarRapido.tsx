@@ -18,6 +18,11 @@ import { useToggleSelo } from '../dados/consultas/selos';
 import { dataHojeIso, MAX_COMENTARIO_CARACTERES } from '../dominio/avaliacoes';
 import { useTema } from '../temas/ThemeProvider';
 import { Botao } from './Botao';
+import { CampoDataBr } from './CampoDataBr';
+import {
+  DetalhesAvaliacaoEditor,
+  type ValoresDetalhesAvaliacao,
+} from './DetalhesAvaliacao';
 import { Estrelas } from './Estrelas';
 import { IconeSelo } from './Icones';
 import { Poster } from './Poster';
@@ -40,6 +45,13 @@ export function ModalClassificarRapido({
   const toggleSelo = useToggleSelo();
 
   const [nota, setNota] = useState<number | null>(null);
+  const [detalhes, setDetalhes] = useState<ValoresDetalhesAvaliacao>({
+    scoreStory: null,
+    scoreActing: null,
+    scoreAudiovisual: null,
+  });
+  const [dataIso, setDataIso] = useState<string>(() => dataHojeIso());
+  const [textoDataInvalido, setTextoDataInvalido] = useState('');
   const [comentario, setComentario] = useState('');
   const [seloLocal, setSeloLocal] = useState(seloDado);
   const [erro, setErro] = useState<string | null>(null);
@@ -47,6 +59,13 @@ export function ModalClassificarRapido({
   useEffect(() => {
     if (item) {
       setNota(null);
+      setDetalhes({
+        scoreStory: null,
+        scoreActing: null,
+        scoreAudiovisual: null,
+      });
+      setDataIso(dataHojeIso());
+      setTextoDataInvalido('');
       setComentario('');
       setSeloLocal(seloDado);
       setErro(null);
@@ -70,6 +89,11 @@ export function ModalClassificarRapido({
       return;
     }
 
+    if (textoDataInvalido) {
+      setErro('Informe uma data válida no formato DD/MM/AAAA (não futura).');
+      return;
+    }
+
     setErro(null);
     try {
       await salvarNota.mutateAsync({
@@ -78,7 +102,10 @@ export function ModalClassificarRapido({
         temporada: null,
         nota,
         comentario,
-        dataIso: dataHojeIso(),
+        dataIso: dataIso.trim(),
+        scoreStory: detalhes.scoreStory,
+        scoreActing: detalhes.scoreActing,
+        scoreAudiovisual: detalhes.scoreAudiovisual,
       });
       aoFechar();
     } catch (e) {
@@ -187,6 +214,21 @@ export function ModalClassificarRapido({
               />
             </View>
 
+            <View
+              style={[
+                estilos.divisorTracejado,
+                { borderTopColor: tema.cor.borda },
+              ]}
+            />
+
+            <DetalhesAvaliacaoEditor
+              valores={detalhes}
+              desabilitado={salvarNota.isPending}
+              aoMudar={(chave, valor) =>
+                setDetalhes((atual) => ({ ...atual, [chave]: valor }))
+              }
+            />
+
             <View style={estilos.blocoCampo}>
               <Text
                 style={[
@@ -194,12 +236,37 @@ export function ModalClassificarRapido({
                   { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
                 ]}
               >
-                Comentário (opcional)
+                Assistido em
+              </Text>
+              <CampoDataBr
+                valorIso={dataIso}
+                accessibilityLabel="Assistido em"
+                desabilitado={salvarNota.isPending}
+                aoMudarIso={(novoIso) => {
+                  setDataIso(novoIso);
+                  setTextoDataInvalido('');
+                  setErro(null);
+                }}
+                aoMudarTextoInvalido={(textoIncompleto) => {
+                  setTextoDataInvalido(textoIncompleto);
+                  setErro(null);
+                }}
+              />
+            </View>
+
+            <View style={estilos.blocoCampo}>
+              <Text
+                style={[
+                  estilos.rotuloCampo,
+                  { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
+                ]}
+              >
+                Comentário geral (opcional)
               </Text>
               <TextInput
                 value={comentario}
                 onChangeText={setComentario}
-                placeholder="O que você achou?"
+                placeholder="O que você achou, no geral?"
                 placeholderTextColor={tema.cor.textoSuave}
                 multiline
                 maxLength={MAX_COMENTARIO_CARACTERES}
@@ -364,6 +431,10 @@ const estilos = StyleSheet.create({
   },
   blocoCampo: {
     gap: 8,
+  },
+  divisorTracejado: {
+    borderTopWidth: 1,
+    borderStyle: 'dashed',
   },
   rotuloCampo: {
     fontSize: 14,

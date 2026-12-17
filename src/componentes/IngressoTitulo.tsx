@@ -5,6 +5,7 @@ import { estiloSombraWeb } from '../temas/estiloWeb';
 import { useTema } from '../temas/ThemeProvider';
 import { useResponsivo } from '../temas/useResponsivo';
 import { Botao } from './Botao';
+import { DetalhesAvaliacaoResumo } from './DetalhesAvaliacao';
 import { Estrelas } from './Estrelas';
 import { IconeBookmark, IconeOlho, IconeSelo } from './Icones';
 import { PicoteHorizontal, PicoteVertical } from './Picote';
@@ -14,6 +15,9 @@ export interface IngressoTituloProps {
   assistido: boolean;
   naLista: boolean;
   nota: number | null;
+  scoreStory?: number | null;
+  scoreActing?: number | null;
+  scoreAudiovisual?: number | null;
   dataTexto: string | null;
   comentario?: string | null;
   temComentario: boolean;
@@ -41,6 +45,9 @@ export function IngressoTitulo({
   assistido,
   naLista,
   nota,
+  scoreStory = null,
+  scoreActing = null,
+  scoreAudiovisual = null,
   dataTexto,
   comentario = null,
   temComentario,
@@ -349,6 +356,11 @@ export function IngressoTitulo({
               </Text>
             </Pressable>
           </View>
+          <DetalhesAvaliacaoResumo
+            scoreStory={scoreStory}
+            scoreActing={scoreActing}
+            scoreAudiovisual={scoreAudiovisual}
+          />
           {comentario ? (
             <Text
               style={[

@@ -338,3 +338,13 @@ export function IconeExpandirMenu({ cor, tamanho = 20 }: IconeProps) {
     </Svg>
   );
 }
+
+/** Ícone de calendário para seleção de data no formato brasileiro. */
+export function IconeCalendario({ cor, tamanho = 20 }: IconeProps) {
+  return (
+    <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
+      <Rect x={3} y={5} width={18} height={16} rx={2.5} stroke={cor} strokeWidth={2} />
+      <Path d="M8 3v4M16 3v4M3 10h18" stroke={cor} strokeWidth={2} strokeLinecap="round" />
+    </Svg>
+  );
+}

@@ -1,7 +1,10 @@
 import {
+  aplicarMascaraDataBr,
   dataHojeIso,
   formatarDataCurtaPtBr,
+  formatarIsoParaBr,
   MAX_COMENTARIO_CARACTERES,
+  parseBrParaIso,
   validarDataIso,
   validarEntradaNota,
 } from '../avaliacoes';
@@ -110,8 +113,43 @@ describe('domínio/avaliacoes', () => {
       }),
     ).toEqual({
       ok: false,
-      erro: 'Informe uma data válida no formato AAAA-MM-DD (não futura).',
+      erro: 'Informe uma data válida no formato DD/MM/AAAA (não futura).',
     });
+
+    expect(
+      validarEntradaNota({
+        nota: 9,
+        comentario: '',
+        dataIso: hoje,
+        mediaType: 'movie',
+        temporada: null,
+        scoreStory: 5,
+        scoreActing: 4,
+        scoreAudiovisual: 5,
+      }),
+    ).toEqual({ ok: true });
+
+    expect(
+      validarEntradaNota({
+        nota: 9,
+        comentario: '',
+        dataIso: hoje,
+        mediaType: 'movie',
+        temporada: null,
+        scoreStory: 6,
+      }),
+    ).toEqual({
+      ok: false,
+      erro: 'As notas de detalhe devem ser de 1 a 5 estrelas.',
+    });
+  });
+
+  test('formatarIsoParaBr, parseBrParaIso e aplicarMascaraDataBr operam no formato DD/MM/AAAA', () => {
+    expect(formatarIsoParaBr('2026-12-17')).toBe('17/12/2026');
+    expect(parseBrParaIso('17/12/2026')).toBe('2026-12-17');
+    expect(parseBrParaIso('31/02/2026')).toBeNull();
+    expect(aplicarMascaraDataBr('17122026')).toBe('17/12/2026');
+    expect(aplicarMascaraDataBr('1712')).toBe('17/12');
   });
 
   test('formatarDataCurtaPtBr retorna "hoje" para a data atual e abrevia datas anteriores', () => {

@@ -244,4 +244,32 @@ describe('IngressoTitulo', () => {
     expect(screen.queryByText('Selo Assiste Aí depois de assistir')).toBeNull();
     expect(screen.queryByRole('button', { name: /selo Assiste Aí/i })).toBeNull();
   });
+
+  test('exibe estrelas pequenas dos detalhes preenchidos quando ingresso tem nota', async () => {
+    await render(
+      <ThemeProvider>
+        <IngressoTitulo
+          mediaType="movie"
+          assistido
+          naLista={false}
+          nota={9}
+          scoreStory={5}
+          scoreActing={4}
+          scoreAudiovisual={null}
+          dataTexto="Assistido hoje"
+          temComentario={false}
+          onMarcarAssistido={jest.fn()}
+          onAlternarQueroAssistir={jest.fn()}
+          onDarNotaRapida={jest.fn()}
+          onAbrirNota={jest.fn()}
+          onDesmarcarAssistido={jest.fn()}
+        />
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByTestId('resumo-detalhes-avaliacao')).toBeTruthy();
+    expect(screen.getByLabelText('Enredo: 5 de 5')).toBeTruthy();
+    expect(screen.getByLabelText('Atuação: 4 de 5')).toBeTruthy();
+    expect(screen.queryByLabelText(/Imagem e som:/)).toBeNull();
+  });
 });

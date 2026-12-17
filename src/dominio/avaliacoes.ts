@@ -23,6 +23,9 @@ export interface EntradaNota {
   dataIso: string;
   mediaType: 'movie' | 'tv';
   temporada: number | null;
+  scoreStory?: number | null;
+  scoreActing?: number | null;
+  scoreAudiovisual?: number | null;
 }
 
 /** Resultado discriminado da validação de entrada de nota. */
@@ -78,6 +81,47 @@ export function validarDataIso(
   return limpa <= hojeIso;
 }
 
+/** Formata data ISO (`AAAA-MM-DD`) no padrão brasileiro (`DD/MM/AAAA`). */
+export function formatarIsoParaBr(dataIso: string): string {
+  const partes = parseDataIso(dataIso);
+  if (!partes) {
+    return '';
+  }
+  const dia = String(partes.dia).padStart(2, '0');
+  const mes = String(partes.mes).padStart(2, '0');
+  return `${dia}/${mes}/${partes.ano}`;
+}
+
+/** Converte data no padrão brasileiro (`DD/MM/AAAA`) para ISO (`AAAA-MM-DD`) se válida no calendário. */
+export function parseBrParaIso(dataBr: string): string | null {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(dataBr.trim());
+  if (!match) {
+    return null;
+  }
+
+  const iso = `${match[3]}-${match[2]}-${match[1]}`;
+  return parseDataIso(iso) ? iso : null;
+}
+
+/** Aplica máscara progressiva `DD/MM/AAAA` enquanto o usuário digita uma data. */
+export function aplicarMascaraDataBr(valor: string): string {
+  const digitos = valor.replace(/\D/g, '').slice(0, 8);
+  if (digitos.length <= 2) {
+    return digitos;
+  }
+  if (digitos.length <= 4) {
+    return `${digitos.slice(0, 2)}/${digitos.slice(2)}`;
+  }
+  return `${digitos.slice(0, 2)}/${digitos.slice(2, 4)}/${digitos.slice(4)}`;
+}
+
+function detalheNotaValido(valor: number | null | undefined): boolean {
+  if (valor === undefined || valor === null) {
+    return true;
+  }
+  return Number.isInteger(valor) && valor >= 1 && valor <= 5;
+}
+
 /** Valida nota inteira (1..10), comentário (<= 5.000 chars), data e alvo filme/série/temporada. */
 export function validarEntradaNota(entrada: EntradaNota): ResultadoValidacaoNota {
   if (
@@ -87,6 +131,17 @@ export function validarEntradaNota(entrada: EntradaNota): ResultadoValidacaoNota
     entrada.nota > 10
   ) {
     return { ok: false, erro: 'Escolha uma nota de 1 a 10.' };
+  }
+
+  if (
+    !detalheNotaValido(entrada.scoreStory) ||
+    !detalheNotaValido(entrada.scoreActing) ||
+    !detalheNotaValido(entrada.scoreAudiovisual)
+  ) {
+    return {
+      ok: false,
+      erro: 'As notas de detalhe devem ser de 1 a 5 estrelas.',
+    };
   }
 
   if (entrada.comentario.trim().length > MAX_COMENTARIO_CARACTERES) {
@@ -110,7 +165,7 @@ export function validarEntradaNota(entrada: EntradaNota): ResultadoValidacaoNota
   if (!validarDataIso(entrada.dataIso)) {
     return {
       ok: false,
-      erro: 'Informe uma data válida no formato AAAA-MM-DD (não futura).',
+      erro: 'Informe uma data válida no formato DD/MM/AAAA (não futura).',
     };
   }
 

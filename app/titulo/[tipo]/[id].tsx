@@ -346,6 +346,9 @@ export default function TituloScreen() {
         nota: novaNota,
         comentario: registroPrincipal?.comment ?? '',
         dataIso: registroPrincipal?.watched_on ?? dataHojeIso(),
+        scoreStory: registroPrincipal?.score_story ?? null,
+        scoreActing: registroPrincipal?.score_acting ?? null,
+        scoreAudiovisual: registroPrincipal?.score_audiovisual ?? null,
       });
     } catch {
       setErroAcao('Não foi possível salvar sua nota agora.');
@@ -1015,6 +1018,9 @@ export default function TituloScreen() {
                 assistido={Boolean(registroPrincipal)}
                 naLista={estadoTitulo.naLista}
                 nota={registroPrincipal?.score ?? null}
+                scoreStory={registroPrincipal?.score_story ?? null}
+                scoreActing={registroPrincipal?.score_acting ?? null}
+                scoreAudiovisual={registroPrincipal?.score_audiovisual ?? null}
                 dataTexto={textoDataAssistido}
                 comentario={registroPrincipal?.comment ?? null}
                 temComentario={Boolean(registroPrincipal?.comment)}

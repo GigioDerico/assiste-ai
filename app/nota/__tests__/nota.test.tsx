@@ -11,7 +11,11 @@ import {
   useTituloDetalhes,
   type DetalhesTitulo,
 } from '../../../src/dados/consultas/titulo';
-import { dataHojeIso, MAX_COMENTARIO_CARACTERES } from '../../../src/dominio/avaliacoes';
+import {
+  dataHojeIso,
+  formatarIsoParaBr,
+  MAX_COMENTARIO_CARACTERES,
+} from '../../../src/dominio/avaliacoes';
 import { ThemeProvider } from '../../../src/temas/ThemeProvider';
 import * as responsivo from '../../../src/temas/useResponsivo';
 import NotaScreen from '../[tipo]/[id]';
@@ -173,8 +177,14 @@ describe('Tela 5 · Dar nota (app/nota/[tipo]/[id].tsx)', () => {
     const botaoSalvar = screen.getByRole('button', { name: 'Salvar nota' });
     expect(botaoSalvar.props.accessibilityState?.disabled).toBe(false);
 
-    const campoComentario = screen.getByLabelText('O que você achou? (opcional)');
+    const campoComentario = screen.getByLabelText('Comentário geral (opcional)');
     await fireEvent.changeText(campoComentario, 'Trilha incrível');
+
+    // Seleciona detalhes opcionais e limpa um tocando novamente na mesma estrela
+    await fireEvent.press(screen.getByRole('button', { name: 'Enredo: 5 de 5' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atuação: 4 de 5' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Atuação: 4 de 5' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Imagem e som: 5 de 5' }));
 
     await fireEvent.press(botaoSalvar);
 
@@ -186,6 +196,9 @@ describe('Tela 5 · Dar nota (app/nota/[tipo]/[id].tsx)', () => {
         nota: 8,
         comentario: 'Trilha incrível',
         dataIso: dataHojeIso(),
+        scoreStory: 5,
+        scoreActing: null,
+        scoreAudiovisual: 5,
       });
     });
     expect(mockBack).toHaveBeenCalledTimes(1);
@@ -222,6 +235,9 @@ describe('Tela 5 · Dar nota (app/nota/[tipo]/[id].tsx)', () => {
         tmdb_id: 60574,
         season_number: null,
         score: 9,
+        score_story: null,
+        score_acting: null,
+        score_audiovisual: null,
         comment: 'Série excelente',
         watched_on: '2026-12-10',
         created_at: '',
@@ -234,6 +250,9 @@ describe('Tela 5 · Dar nota (app/nota/[tipo]/[id].tsx)', () => {
         tmdb_id: 60574,
         season_number: 2,
         score: 7,
+        score_story: 4,
+        score_acting: 5,
+        score_audiovisual: null,
         comment: 'Boa temporada 2',
         watched_on: '2026-12-15',
         created_at: '',
@@ -254,14 +273,14 @@ describe('Tela 5 · Dar nota (app/nota/[tipo]/[id].tsx)', () => {
     expect(screen.getByText('Peaky Blinders · temporada 2')).toBeTruthy();
     expect(screen.getByText('7')).toBeTruthy();
     expect(screen.getByDisplayValue('Boa temporada 2')).toBeTruthy();
-    expect(screen.getByDisplayValue('2026-12-15')).toBeTruthy();
+    expect(screen.getByDisplayValue('15/12/2026')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Série inteira' }));
 
     expect(screen.getByText('Peaky Blinders · série inteira')).toBeTruthy();
     expect(screen.getByText('9')).toBeTruthy();
     expect(screen.getByDisplayValue('Série excelente')).toBeTruthy();
-    expect(screen.getByDisplayValue('2026-12-10')).toBeTruthy();
+    expect(screen.getByDisplayValue('10/12/2026')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'T1' }));
     expect(screen.getByText('Peaky Blinders · temporada 1')).toBeTruthy();
@@ -269,21 +288,28 @@ describe('Tela 5 · Dar nota (app/nota/[tipo]/[id].tsx)', () => {
     expect(screen.getByDisplayValue('')).toBeTruthy();
   });
 
-  test('valida data inválida ou comentário > 5000 caracteres sem chamar salvarNota (N2, N3)', async () => {
+  test('valida data inválida no formato BR, abre Date Picker e valida comentário > 5000 caracteres (N2, N3)', async () => {
     await renderizarModal();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Nota 7' }));
-    await fireEvent.changeText(screen.getByLabelText('Assistido em'), '2099-01-01');
+    await fireEvent.changeText(screen.getByLabelText('Assistido em'), '01/01/2099');
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar nota' }));
 
     expect(
-      screen.getByText('Informe uma data válida no formato AAAA-MM-DD (não futura).'),
+      screen.getByText('Informe uma data válida no formato DD/MM/AAAA (não futura).'),
     ).toBeTruthy();
     expect(mockMutateAsync).not.toHaveBeenCalled();
 
-    await fireEvent.changeText(screen.getByLabelText('Assistido em'), dataHojeIso());
+    // Abre o Date Picker e escolhe Hoje
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Abrir calendário para escolher data' }),
+    );
+    expect(screen.getByTestId('datepicker-modal')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Hoje' }));
+    expect(screen.getByDisplayValue(formatarIsoParaBr(dataHojeIso()))).toBeTruthy();
+
     await fireEvent.changeText(
-      screen.getByLabelText('O que você achou? (opcional)'),
+      screen.getByLabelText('Comentário geral (opcional)'),
       'x'.repeat(MAX_COMENTARIO_CARACTERES + 1),
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Salvar nota' }));

@@ -16,7 +16,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { Botao } from '../../../src/componentes/Botao';
+import { CampoDataBr } from '../../../src/componentes/CampoDataBr';
 import { Cartao } from '../../../src/componentes/Cartao';
+import {
+  DetalhesAvaliacaoEditor,
+  type ValoresDetalhesAvaliacao,
+} from '../../../src/componentes/DetalhesAvaliacao';
 import { Estrelas } from '../../../src/componentes/Estrelas';
 import {
   useEstadoTitulo,
@@ -83,9 +88,14 @@ export default function NotaScreen() {
     temporadaInicial,
   );
   const [nota, setNota] = useState<number | null>(null);
+  const [detalhes, setDetalhes] = useState<ValoresDetalhesAvaliacao>({
+    scoreStory: null,
+    scoreActing: null,
+    scoreAudiovisual: null,
+  });
   const [dataIso, setDataIso] = useState<string>(() => dataHojeIso());
+  const [textoDataInvalido, setTextoDataInvalido] = useState('');
   const [comentario, setComentario] = useState('');
-  const [dataFocada, setDataFocada] = useState(false);
   const [comentarioFocado, setComentarioFocado] = useState(false);
   const [mensagemErro, setMensagemErro] = useState<string | null>(null);
 
@@ -109,18 +119,32 @@ export default function NotaScreen() {
   useEffect(() => {
     if (registroAtual) {
       setNota(registroAtual.score ?? null);
+      setDetalhes({
+        scoreStory: registroAtual.score_story ?? null,
+        scoreActing: registroAtual.score_acting ?? null,
+        scoreAudiovisual: registroAtual.score_audiovisual ?? null,
+      });
       setComentario(registroAtual.comment ?? '');
       setDataIso(registroAtual.watched_on || dataHojeIso());
     } else {
       setNota(null);
+      setDetalhes({
+        scoreStory: null,
+        scoreActing: null,
+        scoreAudiovisual: null,
+      });
       setComentario('');
       setDataIso(dataHojeIso());
     }
+    setTextoDataInvalido('');
     setMensagemErro(null);
   }, [
     temporadaSelecionada,
     registroAtual?.id,
     registroAtual?.score,
+    registroAtual?.score_story,
+    registroAtual?.score_acting,
+    registroAtual?.score_audiovisual,
     registroAtual?.comment,
     registroAtual?.watched_on,
   ]);
@@ -142,12 +166,17 @@ export default function NotaScreen() {
       return;
     }
 
+    const dataParaValidar = textoDataInvalido ? textoDataInvalido : dataIso;
+
     const validacao = validarEntradaNota({
       nota,
       comentario,
-      dataIso,
+      dataIso: dataParaValidar,
       mediaType,
       temporada: mediaType === 'tv' ? temporadaSelecionada : null,
+      scoreStory: detalhes.scoreStory,
+      scoreActing: detalhes.scoreActing,
+      scoreAudiovisual: detalhes.scoreAudiovisual,
     });
 
     if (!validacao.ok) {
@@ -165,6 +194,9 @@ export default function NotaScreen() {
         nota,
         comentario,
         dataIso: dataIso.trim(),
+        scoreStory: detalhes.scoreStory,
+        scoreActing: detalhes.scoreActing,
+        scoreAudiovisual: detalhes.scoreAudiovisual,
       });
       fecharModal();
     } catch (erro) {
@@ -366,6 +398,21 @@ export default function NotaScreen() {
         desabilitado={salvarNota.isPending}
       />
 
+      <View
+        style={[
+          estilos.divisorTracejado,
+          { borderTopColor: tema.cor.borda },
+        ]}
+      />
+
+      <DetalhesAvaliacaoEditor
+        valores={detalhes}
+        desabilitado={salvarNota.isPending}
+        aoMudar={(chave, valor) =>
+          setDetalhes((atual) => ({ ...atual, [chave]: valor }))
+        }
+      />
+
       <View style={estilos.blocoCampo}>
         <Text
           nativeID="label-data-assistido"
@@ -376,35 +423,23 @@ export default function NotaScreen() {
         >
           Assistido em
         </Text>
-        <TextInput
-          value={dataIso}
-          onChangeText={(texto) => {
-            setDataIso(texto);
+        <CampoDataBr
+          valorIso={dataIso}
+          accessibilityLabel="Assistido em"
+          desabilitado={salvarNota.isPending}
+          aoMudarIso={(novoIso) => {
+            setDataIso(novoIso);
+            setTextoDataInvalido('');
             if (mensagemErro) {
               setMensagemErro(null);
             }
           }}
-          onFocus={() => setDataFocada(true)}
-          onBlur={() => setDataFocada(false)}
-          placeholder="AAAA-MM-DD"
-          placeholderTextColor={tema.cor.textoSuave}
-          accessibilityLabel="Assistido em"
-          autoCapitalize="none"
-          autoCorrect={false}
-          maxLength={10}
-          style={[
-            estilos.campoData,
-            estiloSemOutlineWeb,
-            {
-              backgroundColor: tema.cor.fundo,
-              borderColor: dataFocada ? tema.cor.destaque : tema.cor.textoSuave,
-              borderWidth: dataFocada ? 2 : 1,
-              borderRadius: tema.raio.pequeno,
-              color: tema.cor.texto,
-              fontFamily: tema.fonte.texto,
-              fontVariant: ['tabular-nums'],
-            },
-          ]}
+          aoMudarTextoInvalido={(textoIncompleto) => {
+            setTextoDataInvalido(textoIncompleto);
+            if (mensagemErro) {
+              setMensagemErro(null);
+            }
+          }}
         />
       </View>
 
@@ -416,7 +451,7 @@ export default function NotaScreen() {
             { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
           ]}
         >
-          O que você achou? (opcional)
+          Comentário geral (opcional)
         </Text>
         <TextInput
           value={comentario}
@@ -428,9 +463,9 @@ export default function NotaScreen() {
           }}
           onFocus={() => setComentarioFocado(true)}
           onBlur={() => setComentarioFocado(false)}
-          placeholder="Escreva o que quiser lembrar"
+          placeholder="O que você achou, no geral?"
           placeholderTextColor={tema.cor.textoSuave}
-          accessibilityLabel="O que você achou? (opcional)"
+          accessibilityLabel="Comentário geral (opcional)"
           multiline
           textAlignVertical="top"
           style={[
@@ -616,6 +651,10 @@ const estilos = StyleSheet.create({
   },
   blocoCampo: {
     gap: 8,
+  },
+  divisorTracejado: {
+    borderTopWidth: 1,
+    borderStyle: 'dashed',
   },
   rotuloCampo: {
     fontSize: 15,

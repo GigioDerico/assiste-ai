@@ -149,6 +149,9 @@ export function useSalvarNota() {
       nota: number | null;
       comentario: string;
       dataIso: string;
+      scoreStory?: number | null;
+      scoreActing?: number | null;
+      scoreAudiovisual?: number | null;
     }) => {
       const validacao = validarEntradaNota({
         nota: params.nota,
@@ -156,6 +159,9 @@ export function useSalvarNota() {
         dataIso: params.dataIso,
         mediaType: params.mediaType,
         temporada: params.temporada,
+        scoreStory: params.scoreStory,
+        scoreActing: params.scoreActing,
+        scoreAudiovisual: params.scoreAudiovisual,
       });
 
       if (!validacao.ok) {
@@ -176,6 +182,9 @@ export function useSalvarNota() {
           tmdb_id: params.tmdbId,
           season_number: params.temporada,
           score: params.nota,
+          score_story: params.scoreStory ?? null,
+          score_acting: params.scoreActing ?? null,
+          score_audiovisual: params.scoreAudiovisual ?? null,
           comment: comentarioLimpo ? comentarioLimpo : null,
           watched_on: params.dataIso.trim(),
         },

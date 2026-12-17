@@ -102,17 +102,23 @@ const FUNCOES_EQUIPE_PT_BR: Record<string, string> = {
 };
 
 type TmdbKnownForRaw = {
+  adult?: boolean;
   title?: string;
+  original_title?: string;
   name?: string;
+  original_name?: string;
+  overview?: string;
 };
 
 type TmdbSearchRawItem = {
+  adult?: boolean;
   media_type?: string;
   id: number;
   title?: string;
   original_title?: string;
   name?: string;
   original_name?: string;
+  overview?: string;
   release_date?: string;
   first_air_date?: string;
   poster_path?: string | null;
@@ -137,6 +143,7 @@ type TmdbGeneroRaw = {
 
 type TmdbCastRaw = {
   id: number;
+  adult?: boolean;
   name?: string;
   character?: string;
   profile_path?: string | null;
@@ -180,6 +187,7 @@ type TmdbTranslationRaw = {
 };
 
 type TmdbPersonCreditRaw = {
+  adult?: boolean;
   media_type?: string;
   id?: number;
   title?: string;
@@ -200,6 +208,7 @@ type TmdbPersonCreditRaw = {
 
 type TmdbPessoaDetalhesRaw = {
   id?: number;
+  adult?: boolean;
   name?: string;
   gender?: number;
   known_for_department?: string;
@@ -218,6 +227,7 @@ type TmdbPessoaDetalhesRaw = {
 
 type TmdbTituloDetalhesRaw = {
   id?: number;
+  adult?: boolean;
   imdb_id?: string | null;
   title?: string;
   original_title?: string;
@@ -258,6 +268,53 @@ function extrairAno(data?: string): number | null {
   if (!data || data.length < 4) return null;
   const ano = Number.parseInt(data.slice(0, 4), 10);
   return Number.isFinite(ano) ? ano : null;
+}
+
+const PADRAO_CONTEUDO_ADULTO =
+  /\b(porn\w*|xxx|hentai|hardcore|softcore|brazzers|playboy|penthouse|onlyfans|av\s*idol|adult\s*(film|movie|video|actress|actor|star|entertainment)|erotic\w*|erotismo|pornograf\w*|19금|18금)\b|에로|야동|성인영화|성인물|성인\s*배우|アダルト|AV女優|エロ|無修正/i;
+
+function textoIndicaConteudoAdulto(...textos: Array<string | null | undefined>): boolean {
+  return textos.some((t) => typeof t === 'string' && PADRAO_CONTEUDO_ADULTO.test(t));
+}
+
+/** Identifica se um título (filme/série) deve ser bloqueado por conteúdo adulto/pornográfico. */
+export function ehConteudoAdultoTitulo(item: {
+  adult?: boolean;
+  title?: string | null;
+  original_title?: string | null;
+  name?: string | null;
+  original_name?: string | null;
+  overview?: string | null;
+}): boolean {
+  if (item.adult === true) {
+    return true;
+  }
+  return textoIndicaConteudoAdulto(
+    item.title,
+    item.original_title,
+    item.name,
+    item.original_name,
+    item.overview,
+  );
+}
+
+/** Identifica se uma pessoa deve ser bloqueada por atuação/conteúdo pornográfico adulto. */
+export function ehPessoaAdulta(item: {
+  adult?: boolean;
+  name?: string | null;
+  biography?: string | null;
+  known_for?: TmdbKnownForRaw[];
+}): boolean {
+  if (item.adult === true) {
+    return true;
+  }
+  if (textoIndicaConteudoAdulto(item.name, item.biography)) {
+    return true;
+  }
+  if (Array.isArray(item.known_for) && item.known_for.some((obra) => ehConteudoAdultoTitulo(obra))) {
+    return true;
+  }
+  return false;
 }
 
 function mapearGeneros(ids?: number[]): string[] {
@@ -342,6 +399,10 @@ function mapearItemTmdb(raw: TmdbSearchRawItem, filter: SearchFilter): SearchIte
   }
 
   if (kind === 'person') {
+    if (ehPessoaAdulta(raw)) {
+      return null;
+    }
+
     const knownFor = Array.isArray(raw.known_for)
       ? raw.known_for
           .map((obra) => obra.title ?? obra.name ?? '')
@@ -358,6 +419,10 @@ function mapearItemTmdb(raw: TmdbSearchRawItem, filter: SearchFilter): SearchIte
       knownForDepartment: mapearDepartamento(raw.known_for_department),
       genresOrKnownFor: knownFor,
     };
+  }
+
+  if (ehConteudoAdultoTitulo(raw)) {
+    return null;
   }
 
   if (kind === 'movie') {
@@ -630,12 +695,15 @@ function mapearDetalhesTituloTmdb(
   }
 
   const cast: ElencoItem[] = Array.isArray(raw.credits?.cast)
-    ? raw.credits.cast.slice(0, MAX_ELENCO).map((pessoa) => ({
-        id: pessoa.id,
-        name: pessoa.name ?? '',
-        character: pessoa.character ?? '',
-        profilePath: pessoa.profile_path ?? null,
-      }))
+    ? raw.credits.cast
+        .filter((pessoa) => pessoa.adult !== true && !textoIndicaConteudoAdulto(pessoa.name))
+        .slice(0, MAX_ELENCO)
+        .map((pessoa) => ({
+          id: pessoa.id,
+          name: pessoa.name ?? '',
+          character: pessoa.character ?? '',
+          profilePath: pessoa.profile_path ?? null,
+        }))
     : [];
 
   const seasons: TemporadaResumo[] =
@@ -789,6 +857,9 @@ export async function buscarDetalhesTitulo(
   if (repoCache) {
     const emCache = await lerCacheComSeguranca(repoCache, params.mediaType, params.tmdbId);
     if (emCache) {
+      if (ehConteudoAdultoTitulo(emCache)) {
+        throw new ErroFuncao('title_not_found', 404);
+      }
       return emCache;
     }
   }
@@ -802,6 +873,9 @@ export async function buscarDetalhesTitulo(
     token,
     opcoes?.fetchImpl ?? fetch,
   );
+  if (ehConteudoAdultoTitulo(raw)) {
+    throw new ErroFuncao('title_not_found', 404);
+  }
   const detalhes = mapearDetalhesTituloTmdb(raw, params.mediaType, params.tmdbId);
 
   if (repoCache) {
@@ -845,22 +919,22 @@ export async function buscarLancamentosSemana(opcoes?: {
   const fetchFn = opcoes?.fetchImpl ?? fetch;
   const [rawFilmes, rawSeries, rawTrending, rawPessoas] = await Promise.all([
     buscarJsonTmdb<TmdbSearchRawResponse>(
-      `${TMDB_BASE_URL}/movie/now_playing?language=pt-BR&region=BR&page=1`,
+      `${TMDB_BASE_URL}/movie/now_playing?language=pt-BR&region=BR&page=1&include_adult=false`,
       token,
       fetchFn,
     ),
     buscarJsonTmdb<TmdbSearchRawResponse>(
-      `${TMDB_BASE_URL}/tv/on_the_air?language=pt-BR&page=1`,
+      `${TMDB_BASE_URL}/tv/on_the_air?language=pt-BR&page=1&include_adult=false`,
       token,
       fetchFn,
     ),
     buscarJsonTmdb<TmdbSearchRawResponse>(
-      `${TMDB_BASE_URL}/trending/all/week?language=pt-BR`,
+      `${TMDB_BASE_URL}/trending/all/week?language=pt-BR&include_adult=false`,
       token,
       fetchFn,
     ),
     buscarJsonTmdb<TmdbSearchRawResponse>(
-      `${TMDB_BASE_URL}/trending/person/week?language=pt-BR`,
+      `${TMDB_BASE_URL}/trending/person/week?language=pt-BR&include_adult=false`,
       token,
       fetchFn,
     ),
@@ -948,17 +1022,36 @@ export async function buscarDetalhesPessoa(
     }
   }
 
-  const creditosElenco = Array.isArray(raw.combined_credits?.cast)
-    ? raw.combined_credits.cast
-        .map((c) => mapearCreditoPessoa(c, c.character ?? '', 'cast'))
-        .filter((c): c is CreditoPessoaTmdb => c !== null)
-    : [];
+  if (ehPessoaAdulta(raw)) {
+    throw new ErroFuncao('not_found', 404);
+  }
 
-  const creditosEquipe = Array.isArray(raw.combined_credits?.crew)
-    ? raw.combined_credits.crew
-        .map((c) => mapearCreditoPessoa(c, mapearFuncaoEquipe(c.job), 'crew'))
-        .filter((c): c is CreditoPessoaTmdb => c !== null)
+  const brutosElenco = Array.isArray(raw.combined_credits?.cast)
+    ? raw.combined_credits.cast
     : [];
+  const brutosEquipe = Array.isArray(raw.combined_credits?.crew)
+    ? raw.combined_credits.crew
+    : [];
+  const todosBrutos = [...brutosElenco, ...brutosEquipe];
+  const totalAdultos = todosBrutos.filter((c) => ehConteudoAdultoTitulo(c)).length;
+
+  if (
+    todosBrutos.length > 0 &&
+    (totalAdultos === todosBrutos.length ||
+      (totalAdultos >= 2 && totalAdultos / todosBrutos.length >= 0.5))
+  ) {
+    throw new ErroFuncao('not_found', 404);
+  }
+
+  const creditosElenco = brutosElenco
+    .filter((c) => !ehConteudoAdultoTitulo(c))
+    .map((c) => mapearCreditoPessoa(c, c.character ?? '', 'cast'))
+    .filter((c): c is CreditoPessoaTmdb => c !== null);
+
+  const creditosEquipe = brutosEquipe
+    .filter((c) => !ehConteudoAdultoTitulo(c))
+    .map((c) => mapearCreditoPessoa(c, mapearFuncaoEquipe(c.job), 'crew'))
+    .filter((c): c is CreditoPessoaTmdb => c !== null);
 
   return {
     id: typeof raw.id === 'number' ? raw.id : params.personId,

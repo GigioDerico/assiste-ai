@@ -1,5 +1,13 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 
 import { estiloHoverCardWeb } from '../temas/estiloWeb';
 import { useTema } from '../temas/ThemeProvider';
@@ -61,11 +69,37 @@ export function CardPoster({
 }: CardPosterProps) {
   const { tema } = useTema();
   const [emHover, setEmHover] = useState(false);
+  const [iconeHover, setIconeHover] = useState<'lista' | 'assistido' | 'selo' | null>(null);
   const mostrarStatusRodape = Boolean(statusTexto && !acoesCard);
   const seloDesabilitado = Boolean(
     acoesCard && acoesCard.mediaType === 'movie' && !acoesCard.assistido,
   );
   const queroAssistirDesabilitado = Boolean(acoesCard?.assistido);
+
+  function opacidadeIcone(
+    id: 'lista' | 'assistido' | 'selo',
+    ativo: boolean,
+    desabilitado: boolean,
+    pressionado: boolean,
+  ): number {
+    const aproximado = emHover || iconeHover === id || pressionado;
+    if (desabilitado) {
+      return aproximado ? 0.36 : 0.22;
+    }
+    if (aproximado) {
+      return 0.98;
+    }
+    return ativo ? 0.68 : 0.42;
+  }
+
+  const estiloTransicaoIconeWeb =
+    Platform.OS === 'web'
+      ? ({
+          transitionProperty: 'opacity, transform',
+          transitionDuration: '150ms',
+          transitionTimingFunction: 'ease',
+        } as unknown as ViewStyle)
+      : undefined;
 
   return (
     <Pressable
@@ -111,12 +145,16 @@ export function CardPoster({
                 disabled: Boolean(acoesCard.ocupado || queroAssistirDesabilitado),
               }}
               disabled={Boolean(acoesCard.ocupado || queroAssistirDesabilitado)}
+              hitSlop={8}
+              onHoverIn={() => setIconeHover('lista')}
+              onHoverOut={() => setIconeHover((atual) => (atual === 'lista' ? null : atual))}
               onPress={(evento) => {
                 evento?.stopPropagation?.();
                 void acoesCard.onAlternarQueroAssistir();
               }}
               style={({ pressed }) => [
                 estilos.botaoIconeTopo,
+                estiloTransicaoIconeWeb,
                 {
                   backgroundColor: acoesCard.naLista
                     ? tema.cor.destaque
@@ -125,9 +163,13 @@ export function CardPoster({
                     ? tema.cor.destaque
                     : tema.cor.borda,
                   shadowColor: tema.extras.sombraCor,
-                  opacity: queroAssistirDesabilitado ? 0.42 : 0.94,
+                  opacity: opacidadeIcone(
+                    'lista',
+                    acoesCard.naLista,
+                    queroAssistirDesabilitado,
+                    pressed,
+                  ),
                 },
-                pressed && estilos.pressionado,
               ]}
             >
               <IconeBookmark
@@ -152,12 +194,16 @@ export function CardPoster({
                 disabled: Boolean(acoesCard.ocupado),
               }}
               disabled={Boolean(acoesCard.ocupado)}
+              hitSlop={8}
+              onHoverIn={() => setIconeHover('assistido')}
+              onHoverOut={() => setIconeHover((atual) => (atual === 'assistido' ? null : atual))}
               onPress={(evento) => {
                 evento?.stopPropagation?.();
                 void acoesCard.onAlternarAssistido();
               }}
               style={({ pressed }) => [
                 estilos.botaoIconeTopo,
+                estiloTransicaoIconeWeb,
                 {
                   backgroundColor: acoesCard.assistido
                     ? tema.cor.destaque
@@ -166,8 +212,8 @@ export function CardPoster({
                     ? tema.cor.destaque
                     : tema.cor.borda,
                   shadowColor: tema.extras.sombraCor,
+                  opacity: opacidadeIcone('assistido', acoesCard.assistido, false, pressed),
                 },
-                pressed && estilos.pressionado,
               ]}
             >
               <IconeOlho
@@ -194,12 +240,16 @@ export function CardPoster({
                 disabled: Boolean(acoesCard.ocupado || seloDesabilitado),
               }}
               disabled={Boolean(acoesCard.ocupado || seloDesabilitado)}
+              hitSlop={8}
+              onHoverIn={() => setIconeHover('selo')}
+              onHoverOut={() => setIconeHover((atual) => (atual === 'selo' ? null : atual))}
               onPress={(evento) => {
                 evento?.stopPropagation?.();
                 void acoesCard.onAlternarSelo();
               }}
               style={({ pressed }) => [
                 estilos.botaoIconeTopo,
+                estiloTransicaoIconeWeb,
                 {
                   backgroundColor: acoesCard.seloDado
                     ? tema.cor.destaque
@@ -208,9 +258,13 @@ export function CardPoster({
                     ? tema.cor.destaque
                     : tema.cor.borda,
                   shadowColor: tema.extras.sombraCor,
-                  opacity: seloDesabilitado ? 0.42 : 0.94,
+                  opacity: opacidadeIcone(
+                    'selo',
+                    acoesCard.seloDado,
+                    seloDesabilitado,
+                    pressed,
+                  ),
                 },
-                pressed && estilos.pressionado,
               ]}
             >
               <IconeSelo

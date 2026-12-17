@@ -277,6 +277,9 @@ export type Database = {
           id: string
           media_type: Database["public"]["Enums"]["media_type"]
           score: number | null
+          score_acting: number | null
+          score_audiovisual: number | null
+          score_story: number | null
           season_number: number | null
           tmdb_id: number
           updated_at: string
@@ -290,6 +293,9 @@ export type Database = {
           id?: string
           media_type: Database["public"]["Enums"]["media_type"]
           score?: number | null
+          score_acting?: number | null
+          score_audiovisual?: number | null
+          score_story?: number | null
           season_number?: number | null
           tmdb_id: number
           updated_at?: string
@@ -302,6 +308,9 @@ export type Database = {
           id?: string
           media_type?: Database["public"]["Enums"]["media_type"]
           score?: number | null
+          score_acting?: number | null
+          score_audiovisual?: number | null
+          score_story?: number | null
           season_number?: number | null
           tmdb_id?: number
           updated_at?: string

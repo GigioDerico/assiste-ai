@@ -882,3 +882,91 @@ Deno.test('buscarDetalhesPessoa trata biografia vazia, personId inválido, sem c
   assertEquals(err504.status, 504);
   assertEquals(err504.code, 'tmdb_timeout');
 });
+
+Deno.test('filtra filmes pornográficos e atores adultos na busca, destaques, detalhes do título e página da pessoa', async () => {
+  const fakeFetch: typeof fetch = (input) => {
+    const url =
+      typeof input === 'string'
+        ? input
+        : input instanceof URL
+          ? input.toString()
+          : input.url;
+
+    if (url.includes('/search/multi')) {
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            page: 1,
+            total_pages: 1,
+            results: [
+              { id: 1, media_type: 'movie', title: 'Filme Normal', release_date: '2025-01-01', genre_ids: [18] },
+              { id: 2, media_type: 'movie', adult: true, title: 'Conteúdo Adulto', release_date: '2025-01-01' },
+              { id: 3, media_type: 'person', name: 'Atriz Comum', known_for_department: 'Acting', known_for: [{ title: 'Drama' }] },
+              { id: 4, media_type: 'person', name: 'Ator Adulto', known_for_department: 'Acting', known_for: [{ adult: true, title: 'XXX Movie' }] },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+    }
+
+    if (url.includes('/movie/999')) {
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            id: 999,
+            adult: true,
+            title: 'Filme Adulto',
+            credits: { cast: [] },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+    }
+
+    if (url.includes('/person/888')) {
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            id: 888,
+            adult: false,
+            name: 'Pessoa Adulta',
+            biography: 'Famous pornographic actress and adult film star.',
+            combined_credits: { cast: [], crew: [] },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+    }
+
+    return Promise.resolve(new Response(JSON.stringify({ results: [] }), { status: 200 }));
+  };
+
+  const busca = await buscarNoTmdb(
+    { query: 'filme', filter: 'all' },
+    { token: 'tmdb-secret-token', allowMock: false, fetchImpl: fakeFetch },
+  );
+  assertEquals(busca.results.map((r) => r.id), [1, 3]);
+
+  const errTitulo = await assertRejects(
+    () =>
+      buscarDetalhesTitulo(
+        { mediaType: 'movie', tmdbId: 999 },
+        { token: 'tmdb-secret-token', allowMock: false, fetchImpl: fakeFetch, repoCache: null },
+      ),
+    ErroFuncao,
+  );
+  assertEquals(errTitulo.status, 404);
+  assertEquals(errTitulo.code, 'title_not_found');
+
+  const errPessoa = await assertRejects(
+    () =>
+      buscarDetalhesPessoa(
+        { personId: 888 },
+        { token: 'tmdb-secret-token', allowMock: false, fetchImpl: fakeFetch },
+      ),
+    ErroFuncao,
+  );
+  assertEquals(errPessoa.status, 404);
+  assertEquals(errPessoa.code, 'not_found');
+});
