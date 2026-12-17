@@ -123,7 +123,7 @@ describe('Tela 7 · Ajustes (app/(abas)/ajustes.tsx)', () => {
   test('exibe os 4 temas, créditos TMDB/OMDb, Conta, switch Traduzir e oculta importação CSV (A1-A5)', async () => {
     await renderizarAjustes();
 
-    expect(screen.getByText('Ajustes')).toBeTruthy();
+    expect(screen.getByText('Bastidores')).toBeTruthy();
     expect(screen.getByText('Neutro')).toBeTruthy();
     expect(screen.getByText('Romance')).toBeTruthy();
     expect(screen.getByText('Suspense e terror')).toBeTruthy();

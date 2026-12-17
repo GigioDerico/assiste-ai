@@ -5,7 +5,7 @@ import { useTema } from '../temas/ThemeProvider';
 import { useResponsivo } from '../temas/useResponsivo';
 import { Botao } from './Botao';
 import { Estrelas } from './Estrelas';
-import { IconeBookmark, IconeOlho } from './Icones';
+import { IconeBookmark, IconeOlho, IconeSelo } from './Icones';
 import { PicoteHorizontal, PicoteVertical } from './Picote';
 
 export interface IngressoTituloProps {
@@ -18,11 +18,14 @@ export interface IngressoTituloProps {
   temComentario: boolean;
   ocupado?: boolean;
   salvandoNotaRapida?: boolean;
+  seloDado?: boolean;
+  alternandoSelo?: boolean;
   onMarcarAssistido: () => void | Promise<void>;
   onAlternarQueroAssistir: () => void | Promise<void>;
   onDarNotaRapida: (nota: number) => void | Promise<void>;
   onAbrirNota: () => void;
   onDesmarcarAssistido: () => void | Promise<void>;
+  onAlternarSelo?: () => void | Promise<void>;
 }
 
 /**
@@ -42,11 +45,14 @@ export function IngressoTitulo({
   temComentario,
   ocupado = false,
   salvandoNotaRapida = false,
+  seloDado = false,
+  alternandoSelo = false,
   onMarcarAssistido,
   onAlternarQueroAssistir,
   onDarNotaRapida,
   onAbrirNota,
   onDesmarcarAssistido,
+  onAlternarSelo,
 }: IngressoTituloProps) {
   const { tema } = useTema();
   const { ehDesktop } = useResponsivo();
@@ -396,50 +402,111 @@ export function IngressoTitulo({
     </View>
   );
 
+  const mostrarSeloFilme = mediaType === 'movie';
+
   const canhoto = (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={
-        temNota ? `Sua nota é ${nota} de 10. Toque para editar` : 'Dar sua nota'
-      }
-      disabled={ocupado}
-      onPress={onAbrirNota}
-      style={({ pressed }) => [
+    <View
+      style={[
         ehDesktop ? estilos.canhotoDesktop : estilos.canhotoMobile,
         {
           backgroundColor: canhotoInvertido ? tema.cor.destaque : tema.cor.superficie,
         },
-        pressed && estilos.pressionado,
       ]}
     >
-      <Text
-        style={[
-          ehDesktop ? estilos.valorCanhotoDesktop : estilos.valorCanhotoMobile,
-          {
-            color: canhotoInvertido
-              ? tema.cor.sobreDestaque
-              : assistido
-                ? tema.cor.destaqueTexto
-                : tema.cor.textoSuave,
-            fontFamily: tema.fonte.titulo,
-            fontVariant: ['tabular-nums'],
-          },
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={
+          temNota ? `Sua nota é ${nota} de 10. Toque para editar` : 'Dar sua nota'
+        }
+        disabled={ocupado}
+        onPress={onAbrirNota}
+        style={({ pressed }) => [
+          ehDesktop ? estilos.areaNotaDesktop : estilos.areaNotaMobile,
+          pressed && estilos.pressionado,
         ]}
       >
-        {valorCanhoto}
-      </Text>
-      <Text
-        style={[
-          estilos.legendaCanhoto,
-          {
-            color: canhotoInvertido ? tema.cor.sobreDestaque : tema.cor.textoSuave,
-            fontFamily: tema.fonte.textoNegrito,
-          },
-        ]}
-      >
-        {legendaCanhoto}
-      </Text>
-    </Pressable>
+        <Text
+          style={[
+            ehDesktop ? estilos.valorCanhotoDesktop : estilos.valorCanhotoMobile,
+            {
+              color: canhotoInvertido
+                ? tema.cor.sobreDestaque
+                : assistido
+                  ? tema.cor.destaqueTexto
+                  : tema.cor.textoSuave,
+              fontFamily: tema.fonte.titulo,
+              fontVariant: ['tabular-nums'],
+            },
+          ]}
+        >
+          {valorCanhoto}
+        </Text>
+        <Text
+          style={[
+            estilos.legendaCanhoto,
+            {
+              color: canhotoInvertido ? tema.cor.sobreDestaque : tema.cor.textoSuave,
+              fontFamily: tema.fonte.textoNegrito,
+            },
+          ]}
+        >
+          {legendaCanhoto}
+        </Text>
+      </Pressable>
+
+      {mostrarSeloFilme ? (
+        assistido && onAlternarSelo ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              seloDado ? 'Tirar o selo Assiste Aí' : 'Dar o selo Assiste Aí'
+            }
+            accessibilityState={{ selected: seloDado }}
+            aria-pressed={seloDado}
+            disabled={ocupado || alternandoSelo}
+            onPress={() => {
+              void onAlternarSelo();
+            }}
+            style={({ pressed }) => [
+              estilos.botaoSelo,
+              {
+                backgroundColor: tema.cor.cartao,
+                borderColor: tema.cor.destaqueTexto,
+                borderStyle: seloDado ? 'solid' : 'dashed',
+                transform: [{ rotate: seloDado ? '-6deg' : '0deg' }],
+              },
+              pressed && estilos.pressionado,
+            ]}
+          >
+            <IconeSelo cor={tema.cor.destaqueTexto} tamanho={18} />
+            <Text
+              numberOfLines={1}
+              style={[
+                estilos.textoBotaoSelo,
+                {
+                  color: tema.cor.destaqueTexto,
+                  fontFamily: tema.fonte.textoNegrito,
+                },
+              ]}
+            >
+              {seloDado ? 'SELO DADO' : 'DAR SELO'}
+            </Text>
+          </Pressable>
+        ) : (
+          <Text
+            style={[
+              estilos.avisoSeloDepois,
+              {
+                color: canhotoInvertido ? tema.cor.sobreDestaque : tema.cor.textoSuave,
+                fontFamily: tema.fonte.texto,
+              },
+            ]}
+          >
+            Selo Assiste Aí depois de assistir
+          </Text>
+        )
+      ) : null}
+    </View>
   );
 
   return (
@@ -583,20 +650,53 @@ const estilos = StyleSheet.create({
     gap: 10,
   },
   canhotoDesktop: {
-    width: 132,
-    paddingHorizontal: 12,
-    paddingVertical: 18,
+    width: 152,
+    paddingHorizontal: 10,
+    paddingVertical: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    gap: 8,
   },
   canhotoMobile: {
     paddingHorizontal: 16,
     paddingVertical: 14,
     flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'center',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 10,
+  },
+  areaNotaDesktop: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  areaNotaMobile: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 8,
+  },
+  botaoSelo: {
+    minHeight: 44,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    borderWidth: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+  },
+  textoBotaoSelo: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+  },
+  avisoSeloDepois: {
+    fontSize: 11,
+    lineHeight: 14,
+    textAlign: 'center',
+    maxWidth: 126,
   },
   valorCanhotoDesktop: {
     fontSize: 48,

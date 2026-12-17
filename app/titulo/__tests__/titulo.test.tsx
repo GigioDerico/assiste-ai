@@ -11,6 +11,8 @@ import {
   useToggleQueroAssistir,
 } from '../../../src/dados/consultas/avaliacoes';
 import { usePerfil } from '../../../src/dados/consultas/perfil';
+import { useSelosTitulo, useToggleSelo } from '../../../src/dados/consultas/selos';
+import { useSession } from '../../../src/dados/sessao';
 import {
   useNotasExternas,
   useRegistrarVistoPorUltimo,
@@ -76,6 +78,16 @@ jest.mock('../../../src/dados/consultas/perfil', () => ({
   usePerfil: jest.fn(),
 }));
 
+jest.mock('../../../src/dados/consultas/selos', () => ({
+  useSelosTitulo: jest.fn(),
+  useToggleSelo: jest.fn(),
+}));
+
+jest.mock('../../../src/dados/sessao', () => ({
+  useSession: jest.fn(),
+  useSessionOpcional: () => null,
+}));
+
 const mockUseTituloDetalhes = useTituloDetalhes as jest.MockedFunction<typeof useTituloDetalhes>;
 const mockUseNotasExternas = useNotasExternas as jest.MockedFunction<typeof useNotasExternas>;
 const mockUseTraduzirTexto = useTraduzirTexto as jest.MockedFunction<typeof useTraduzirTexto>;
@@ -92,6 +104,9 @@ const mockUseToggleQueroAssistir = useToggleQueroAssistir as jest.MockedFunction
   typeof useToggleQueroAssistir
 >;
 const mockUsePerfil = usePerfil as jest.MockedFunction<typeof usePerfil>;
+const mockUseSelosTitulo = useSelosTitulo as jest.MockedFunction<typeof useSelosTitulo>;
+const mockUseToggleSelo = useToggleSelo as jest.MockedFunction<typeof useToggleSelo>;
+const mockUseSession = useSession as jest.MockedFunction<typeof useSession>;
 
 function criarQueryResultado<T>(sobreposicao: Record<string, unknown> = {}) {
   return {
@@ -236,6 +251,31 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
       isError: false,
       refetch: jest.fn(),
     });
+    mockUseSession.mockReturnValue({
+      sessao: { user: { id: 'u1', email: 'u@exemplo.com' } },
+    } as unknown as ReturnType<typeof useSession>);
+    mockUseSelosTitulo.mockReturnValue({
+      registros: [],
+      paraFilme: () => ({
+        temporada: null,
+        total: 0,
+        meuSelo: false,
+        recomendadores: [],
+      }),
+      paraTemporada: (temporada: number) => ({
+        temporada,
+        total: 0,
+        meuSelo: false,
+        recomendadores: [],
+      }),
+      isLoading: false,
+      isError: false,
+      refetch: jest.fn(),
+    } as unknown as ReturnType<typeof useSelosTitulo>);
+    mockUseToggleSelo.mockReturnValue({
+      mutateAsync: jest.fn().mockResolvedValue(true),
+      isPending: false,
+    } as unknown as ReturnType<typeof useToggleSelo>);
     mockUseMarcarAssistido.mockReturnValue({
       mutateAsync: mockMarcarAssistido,
       isPending: false,
@@ -267,6 +307,31 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
       isError: false,
       refetch: jest.fn(),
     });
+    mockUseSession.mockReturnValue({
+      sessao: { user: { id: 'u1', email: 'u@exemplo.com' } },
+    } as unknown as ReturnType<typeof useSession>);
+    mockUseSelosTitulo.mockReturnValue({
+      registros: [],
+      paraFilme: () => ({
+        temporada: null,
+        total: 0,
+        meuSelo: false,
+        recomendadores: [],
+      }),
+      paraTemporada: (temporada: number) => ({
+        temporada,
+        total: 0,
+        meuSelo: false,
+        recomendadores: [],
+      }),
+      isLoading: false,
+      isError: false,
+      refetch: jest.fn(),
+    } as unknown as ReturnType<typeof useSelosTitulo>);
+    mockUseToggleSelo.mockReturnValue({
+      mutateAsync: jest.fn().mockResolvedValue(true),
+      isPending: false,
+    } as unknown as ReturnType<typeof useToggleSelo>);
   });
 
   afterEach(() => {
@@ -614,5 +679,119 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
 
     expect(screen.getByText(OPPENHEIMER.reviews[0].content)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Traduzir' })).toBeNull();
+  });
+
+  test('exibe faixa de selos no filme assistido e botão de selo por temporada avaliada na série', async () => {
+    const mockToggle = jest.fn().mockResolvedValue(true);
+    mockUseToggleSelo.mockReturnValue({
+      mutateAsync: mockToggle,
+      isPending: false,
+    } as unknown as ReturnType<typeof useToggleSelo>);
+    mockUseSelosTitulo.mockReturnValue({
+      registros: [],
+      paraFilme: () => ({
+        temporada: null,
+        total: 2,
+        meuSelo: true,
+        recomendadores: [
+          { userId: 'u1', displayName: 'Usuário', avatarUrl: null },
+          { userId: 'u2', displayName: 'Ana', avatarUrl: null },
+        ],
+      }),
+      paraTemporada: (temporada: number) =>
+        temporada === 2
+          ? {
+              temporada: 2,
+              total: 3,
+              meuSelo: true,
+              recomendadores: [{ userId: 'u1', displayName: 'Usuário', avatarUrl: null }],
+            }
+          : { temporada, total: 0, meuSelo: false, recomendadores: [] },
+      isLoading: false,
+      isError: false,
+      refetch: jest.fn(),
+    } as unknown as ReturnType<typeof useSelosTitulo>);
+
+    mockUseLocalSearchParams.mockReturnValue({ tipo: 'filme', id: '872585' });
+    mockUseTituloDetalhes.mockReturnValue(
+      criarQueryResultado<DetalhesTitulo>({ data: OPPENHEIMER }) as unknown as ReturnType<
+        typeof useTituloDetalhes
+      >,
+    );
+    mockUseNotasExternas.mockReturnValue(
+      criarQueryResultado<NotasExternas | null>({ data: null }) as unknown as ReturnType<
+        typeof useNotasExternas
+      >,
+    );
+    mockUseEstadoTitulo.mockReturnValue({
+      registros: [
+        {
+          id: 'r1',
+          user_id: 'u1',
+          media_type: 'movie',
+          tmdb_id: 872585,
+          season_number: null,
+          score: 9,
+          comment: null,
+          watched_on: '2026-12-17',
+          created_at: '',
+          updated_at: '',
+        },
+      ],
+      naLista: false,
+      isLoading: false,
+      isError: false,
+      refetch: jest.fn(),
+    });
+
+    await renderizarTela();
+
+    expect(screen.getByText('2 selos Assiste Aí')).toBeTruthy();
+    expect(screen.getByText('Você e Ana recomendaram')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver no Em cartaz' }));
+    expect(mockPush).toHaveBeenCalledWith('/em-cartaz');
+
+    mockUseLocalSearchParams.mockReturnValue({ tipo: 'serie', id: '60574', temporada: '2' });
+    mockUseTituloDetalhes.mockReturnValue(
+      criarQueryResultado<DetalhesTitulo>({ data: PEAKY_BLINDERS }) as unknown as ReturnType<
+        typeof useTituloDetalhes
+      >,
+    );
+    mockUseEstadoTitulo.mockReturnValue({
+      registros: [
+        {
+          id: 'r-t2',
+          user_id: 'u1',
+          media_type: 'tv',
+          tmdb_id: 60574,
+          season_number: 2,
+          score: 8,
+          comment: null,
+          watched_on: '2026-12-17',
+          created_at: '',
+          updated_at: '',
+        },
+      ],
+      naLista: false,
+      isLoading: false,
+      isError: false,
+      refetch: jest.fn(),
+    });
+
+    await renderizarTela();
+
+    expect(screen.getByText(/3 selos, um é seu/)).toBeTruthy();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Tirar o selo Assiste Aí da Temporada 2' }),
+    );
+    expect(mockToggle).toHaveBeenCalledWith({
+      tipo: 'temporada',
+      tmdbId: 60574,
+      temporada: 2,
+      seloAtual: true,
+      displayName: null,
+      avatarUrl: null,
+    });
   });
 });

@@ -142,4 +142,106 @@ describe('IngressoTitulo', () => {
       expect(onDesmarcarAssistido).toHaveBeenCalledTimes(1);
     });
   });
+
+  test('para filme, mostra aviso antes de assistir e alterna Dar selo / Selo dado após assistir', async () => {
+    const onAlternarSelo = jest.fn();
+
+    const { rerender } = await render(
+      <ThemeProvider>
+        <IngressoTitulo
+          mediaType="movie"
+          assistido={false}
+          naLista={false}
+          nota={null}
+          dataTexto={null}
+          temComentario={false}
+          seloDado={false}
+          onMarcarAssistido={jest.fn()}
+          onAlternarQueroAssistir={jest.fn()}
+          onDarNotaRapida={jest.fn()}
+          onAbrirNota={jest.fn()}
+          onDesmarcarAssistido={jest.fn()}
+          onAlternarSelo={onAlternarSelo}
+        />
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByText('Selo Assiste Aí depois de assistir')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Dar o selo Assiste Aí' })).toBeNull();
+
+    await rerender(
+      <ThemeProvider>
+        <IngressoTitulo
+          mediaType="movie"
+          assistido
+          naLista={false}
+          nota={9}
+          dataTexto="Assistido hoje"
+          temComentario={false}
+          seloDado={false}
+          onMarcarAssistido={jest.fn()}
+          onAlternarQueroAssistir={jest.fn()}
+          onDarNotaRapida={jest.fn()}
+          onAbrirNota={jest.fn()}
+          onDesmarcarAssistido={jest.fn()}
+          onAlternarSelo={onAlternarSelo}
+        />
+      </ThemeProvider>,
+    );
+
+    const botaoDarSelo = screen.getByRole('button', { name: 'Dar o selo Assiste Aí' });
+    expect(botaoDarSelo.props.accessibilityState?.selected).toBe(false);
+    expect(screen.getByText('DAR SELO')).toBeTruthy();
+    await fireEvent.press(botaoDarSelo);
+    expect(onAlternarSelo).toHaveBeenCalledTimes(1);
+
+    await rerender(
+      <ThemeProvider>
+        <IngressoTitulo
+          mediaType="movie"
+          assistido
+          naLista={false}
+          nota={9}
+          dataTexto="Assistido hoje"
+          temComentario={false}
+          seloDado
+          onMarcarAssistido={jest.fn()}
+          onAlternarQueroAssistir={jest.fn()}
+          onDarNotaRapida={jest.fn()}
+          onAbrirNota={jest.fn()}
+          onDesmarcarAssistido={jest.fn()}
+          onAlternarSelo={onAlternarSelo}
+        />
+      </ThemeProvider>,
+    );
+
+    const botaoTirarSelo = screen.getByRole('button', { name: 'Tirar o selo Assiste Aí' });
+    expect(botaoTirarSelo.props.accessibilityState?.selected).toBe(true);
+    expect(screen.getByText('SELO DADO')).toBeTruthy();
+  });
+
+  test('para série inteira, não exibe botão de selo no canhoto', async () => {
+    await render(
+      <ThemeProvider>
+        <IngressoTitulo
+          mediaType="tv"
+          assistido
+          naLista={false}
+          nota={8}
+          dataTexto="Assistido hoje"
+          temComentario={false}
+          seloDado={false}
+          onMarcarAssistido={jest.fn()}
+          onAlternarQueroAssistir={jest.fn()}
+          onDarNotaRapida={jest.fn()}
+          onAbrirNota={jest.fn()}
+          onDesmarcarAssistido={jest.fn()}
+          onAlternarSelo={jest.fn()}
+        />
+      </ThemeProvider>,
+    );
+
+    expect(screen.queryByText('Selo Assiste Aí depois de assistir')).toBeNull();
+    expect(screen.queryByRole('button', { name: /selo Assiste Aí/i })).toBeNull();
+  });
 });

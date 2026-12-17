@@ -16,6 +16,10 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { Botao } from '../../src/componentes/Botao';
 import { CardPoster } from '../../src/componentes/CardPoster';
+import {
+  FaixaEmCartaz,
+  MOSTRAR_FAIXA_EM_CARTAZ,
+} from '../../src/componentes/FaixaEmCartaz';
 import { IconeOlho } from '../../src/componentes/Icones';
 import { PicoteVertical } from '../../src/componentes/Picote';
 import { Poster } from '../../src/componentes/Poster';
@@ -211,7 +215,7 @@ export default function BuscaScreen() {
               estadoTitulos.mapaEstados,
             );
             const statusAssistido = Boolean(
-              estadoUsuario && estadoUsuario !== 'Na lista Quero assistir',
+              estadoUsuario && estadoUsuario !== 'Em Próximas atrações',
             );
 
             return (
@@ -382,7 +386,7 @@ export default function BuscaScreen() {
               estadoTitulos.mapaEstados,
             );
             const statusAssistido = Boolean(
-              estadoUsuario && estadoUsuario !== 'Na lista Quero assistir',
+              estadoUsuario && estadoUsuario !== 'Em Próximas atrações',
             );
 
             return (
@@ -475,6 +479,7 @@ export default function BuscaScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={estilos.listaConteudo}
       >
+        {MOSTRAR_FAIXA_EM_CARTAZ ? <FaixaEmCartaz /> : null}
         {renderizarLancamentosSemana()}
 
         <View style={estilos.blocoSecao}>
@@ -678,21 +683,31 @@ export default function BuscaScreen() {
           },
         ]}
       >
-        <Text
-          style={[
-            estilos.titulo,
-            {
-              fontSize: ehDesktop ? 40 : 30,
-              color: tema.cor.texto,
-              fontFamily: tema.fonte.titulo,
-              fontWeight: tema.fonte.tituloPeso,
-              textTransform: tema.fonte.tituloTransform,
-              letterSpacing: tema.fonte.tituloEspacamento,
-            },
-          ]}
-        >
-          Buscar
-        </Text>
+        <View style={estilos.cabecalhoPagina}>
+          <Text
+            style={[
+              estilos.titulo,
+              {
+                fontSize: ehDesktop ? 40 : 30,
+                color: tema.cor.texto,
+                fontFamily: tema.fonte.titulo,
+                fontWeight: tema.fonte.tituloPeso,
+                textTransform: tema.fonte.tituloTransform,
+                letterSpacing: tema.fonte.tituloEspacamento,
+              },
+            ]}
+          >
+            Bilheteria
+          </Text>
+          <Text
+            style={[
+              estilos.subtituloPagina,
+              { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+            ]}
+          >
+            Busque filmes, séries e pessoas.
+          </Text>
+        </View>
 
         <View
           testID="campo-busca"
@@ -801,6 +816,12 @@ const estilos = StyleSheet.create({
   },
   titulo: {
     fontSize: 30,
+  },
+  cabecalhoPagina: {
+    gap: 4,
+  },
+  subtituloPagina: {
+    fontSize: 15,
   },
   campoBusca: {
     width: '100%',

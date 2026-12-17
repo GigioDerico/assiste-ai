@@ -521,21 +521,31 @@ export default function ListasScreen() {
             },
           ]}
         >
-          <Text
-            style={[
-              estilos.titulo,
-              {
-                fontSize: ehDesktop ? 40 : 30,
-                color: tema.cor.texto,
-                fontFamily: tema.fonte.titulo,
-                fontWeight: tema.fonte.tituloPeso,
-                textTransform: tema.fonte.tituloTransform,
-                letterSpacing: tema.fonte.tituloEspacamento,
-              },
-            ]}
-          >
-            Minhas listas
-          </Text>
+          <View style={estilos.cabecalhoPagina}>
+            <Text
+              style={[
+                estilos.titulo,
+                {
+                  fontSize: ehDesktop ? 40 : 30,
+                  color: tema.cor.texto,
+                  fontFamily: tema.fonte.titulo,
+                  fontWeight: tema.fonte.tituloPeso,
+                  textTransform: tema.fonte.tituloTransform,
+                  letterSpacing: tema.fonte.tituloEspacamento,
+                },
+              ]}
+            >
+              Programação
+            </Text>
+            <Text
+              style={[
+                estilos.subtituloPagina,
+                { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+              ]}
+            >
+              Suas listas: o que você quer ver e o que já viu.
+            </Text>
+          </View>
 
           <View style={estilos.barraControles}>
             <View
@@ -554,11 +564,11 @@ export default function ListasScreen() {
                 [
                   {
                     id: 'assistidos' as const,
-                    rotulo: `Assistidos (${assistidos.total})`,
+                    rotulo: `Sessões vistas (${assistidos.total})`,
                   },
                   {
                     id: 'quero_assistir' as const,
-                    rotulo: `Quero assistir (${queroAssistir.total})`,
+                    rotulo: `Próximas atrações (${queroAssistir.total})`,
                   },
                 ] as const
               ).map((aba) => {
@@ -637,6 +647,12 @@ const estilos = StyleSheet.create({
   },
   titulo: {
     fontSize: 30,
+  },
+  cabecalhoPagina: {
+    gap: 4,
+  },
+  subtituloPagina: {
+    fontSize: 15,
   },
   barraControles: {
     flexDirection: 'row',

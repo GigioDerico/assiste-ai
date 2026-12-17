@@ -232,7 +232,7 @@ export function resolverEstadoTitulo(
   }
 
   if (estado.naLista) {
-    return 'Na lista Quero assistir';
+    return 'Em Próximas atrações';
   }
 
   return null;

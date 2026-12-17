@@ -49,8 +49,8 @@ describe('ShellWeb', () => {
 
     expect(screen.getByText('Conteúdo interno')).toBeTruthy();
     expect(screen.queryByTestId('sidebar-desktop')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Minhas listas' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Ajustes' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Programação' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Bastidores' })).toBeNull();
   });
 
   test('no desktop (> 760px) renderiza sidebar com logo, links >= 44px, aba ativa destacada e navegação', async () => {
@@ -75,16 +75,19 @@ describe('ShellWeb', () => {
       screen.getByLabelText('Logo do Assiste Aí: três pessoas no sofá com pipoca e play'),
     ).toBeTruthy();
 
-    const botaoBuscar = screen.getByRole('button', { name: 'Buscar' });
-    const botaoListas = screen.getByRole('button', { name: 'Minhas listas' });
-    const botaoAjustes = screen.getByRole('button', { name: 'Ajustes' });
+    const botaoBuscar = screen.getByRole('button', { name: 'Bilheteria' });
+    const botaoCartaz = screen.getByRole('button', { name: 'Em cartaz' });
+    const botaoListas = screen.getByRole('button', { name: 'Programação' });
+    const botaoAjustes = screen.getByRole('button', { name: 'Bastidores' });
 
     expect(botaoBuscar.props.accessibilityState?.selected).toBe(true);
+    expect(botaoCartaz.props.accessibilityState?.selected).toBe(false);
     expect(botaoListas.props.accessibilityState?.selected).toBe(false);
     expect(StyleSheet.flatten(botaoBuscar.props.style).backgroundColor).toBe(
       temaNeutro.cor.destaqueSuave,
     );
     expect(StyleSheet.flatten(botaoBuscar.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    expect(StyleSheet.flatten(botaoCartaz.props.style).minHeight).toBeGreaterThanOrEqual(44);
     expect(StyleSheet.flatten(botaoListas.props.style).minHeight).toBeGreaterThanOrEqual(44);
     expect(StyleSheet.flatten(botaoAjustes.props.style).minHeight).toBeGreaterThanOrEqual(44);
 
@@ -97,13 +100,16 @@ describe('ShellWeb', () => {
       screen.getByRole('button', { name: 'Alternar para tema Dica Streaming' }),
     ).toBeTruthy();
 
+    await fireEvent.press(botaoCartaz);
+    expect(mockPush).toHaveBeenCalledWith('/em-cartaz');
+
     await fireEvent.press(botaoListas);
     expect(mockPush).toHaveBeenCalledWith('/listas');
 
     await fireEvent.press(botaoAjustes);
     expect(mockPush).toHaveBeenCalledWith('/ajustes');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Ir para Buscar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Ir para Bilheteria' }));
     expect(mockPush).toHaveBeenCalledWith('/');
   });
 

@@ -177,6 +177,34 @@ export type Database = {
           },
         ]
       }
+      selos: {
+        Row: {
+          criado_em: string
+          id: number
+          temporada: number | null
+          tipo: string
+          tmdb_id: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          id?: never
+          temporada?: number | null
+          tipo: string
+          tmdb_id: number
+          user_id?: string
+        }
+        Update: {
+          criado_em?: string
+          id?: never
+          temporada?: number | null
+          tipo?: string
+          tmdb_id?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       titles: {
         Row: {
           details: NonNullable<Json>
@@ -309,7 +337,36 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      ranking_selos: {
+        Args: {
+          limite?: number
+          periodo?: string
+        }
+        Returns: {
+          poster_path: string | null
+          quem: Json
+          temporada: number | null
+          tipo: string
+          title: string | null
+          tmdb_id: number
+          total: number
+          ultimo_selo: string
+          year: number | null
+        }[]
+      }
+      selos_do_titulo: {
+        Args: {
+          p_tipo: string
+          p_tmdb_id: number
+        }
+        Returns: {
+          avatar_url: string | null
+          criado_em: string
+          display_name: string
+          temporada: number | null
+          user_id: string
+        }[]
+      }
     }
     Enums: {
       media_type: "movie" | "tv"

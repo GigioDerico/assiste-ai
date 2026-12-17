@@ -13,12 +13,18 @@ import { LISTA_TEMAS } from '../temas/indice';
 import { useTema } from '../temas/ThemeProvider';
 import { useResponsivo } from '../temas/useResponsivo';
 import { AvatarUsuario } from './AvatarUsuario';
-import { IconeProjetor, IconeSair, IconeTema } from './Icones';
+import { IconeProjetor, IconeSair, IconeSelo, IconeTema } from './Icones';
 import { Logo } from './Logo';
 import { PicoteVertical } from './Picote';
 
 /** Identificadores das abas principais exibidas na navegação. */
-export type AbaPrincipal = 'buscar' | 'listas' | 'ajustes' | 'perfil' | 'cabine';
+export type AbaPrincipal =
+  | 'buscar'
+  | 'em-cartaz'
+  | 'listas'
+  | 'ajustes'
+  | 'perfil'
+  | 'cabine';
 
 /** Propriedades aceitas pelo contêiner responsivo `ShellWeb`. */
 export interface ShellWebProps {
@@ -27,9 +33,10 @@ export interface ShellWebProps {
 }
 
 interface ItemNavegacao {
-  id: 'buscar' | 'listas' | 'ajustes';
+  id: 'buscar' | 'em-cartaz' | 'listas' | 'ajustes';
   rotulo: string;
-  rota: '/' | '/listas' | '/ajustes';
+  subtitulo: string;
+  rota: '/' | '/em-cartaz' | '/listas' | '/ajustes';
   renderizarIcone: (cor: ColorValue) => React.ReactNode;
 }
 
@@ -68,19 +75,29 @@ function IconeAjustes({ cor }: { cor: ColorValue }) {
 const ITENS_NAVEGACAO: ReadonlyArray<ItemNavegacao> = [
   {
     id: 'buscar',
-    rotulo: 'Buscar',
+    rotulo: 'Bilheteria',
+    subtitulo: 'buscar',
     rota: '/',
     renderizarIcone: (cor) => <IconeBuscar cor={cor} />,
   },
   {
+    id: 'em-cartaz',
+    rotulo: 'Em cartaz',
+    subtitulo: 'ranking',
+    rota: '/em-cartaz',
+    renderizarIcone: (cor) => <IconeSelo cor={cor} tamanho={22} />,
+  },
+  {
     id: 'listas',
-    rotulo: 'Minhas listas',
+    rotulo: 'Programação',
+    subtitulo: 'listas',
     rota: '/listas',
     renderizarIcone: (cor) => <IconeListas cor={cor} />,
   },
   {
     id: 'ajustes',
-    rotulo: 'Ajustes',
+    rotulo: 'Bastidores',
+    subtitulo: 'ajustes',
     rota: '/ajustes',
     renderizarIcone: (cor) => <IconeAjustes cor={cor} />,
   },
@@ -310,7 +327,7 @@ export function ShellWeb({ children, abaAtiva = null }: ShellWebProps) {
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Cabine"
+        accessibilityLabel="Cabine de Projeção"
         accessibilityState={{ selected: ativo }}
         onPress={onPress}
         style={({ pressed }) => [
@@ -323,37 +340,31 @@ export function ShellWeb({ children, abaAtiva = null }: ShellWebProps) {
         ]}
       >
         <IconeProjetor cor={corItem} tamanho={22} />
-        <Text
-          style={[
-            estilos.itemNavTexto,
-            {
-              color: corItem,
-              fontFamily: ativo ? tema.fonte.textoNegrito : tema.fonte.textoSemi,
-              fontWeight: ativo ? '700' : '600',
-            },
-          ]}
-        >
-          Cabine
-        </Text>
-        <View
-          style={[
-            estilos.badgeAdmin,
-            {
-              backgroundColor: tema.cor.destaque,
-              borderRadius: tema.raio.pequeno,
-            },
-          ]}
-        >
+        <View style={estilos.itemNavTextos}>
           <Text
+            numberOfLines={1}
             style={[
-              estilos.badgeAdminTexto,
+              estilos.itemNavTexto,
               {
-                color: tema.cor.sobreDestaque,
-                fontFamily: tema.fonte.textoNegrito,
+                color: corItem,
+                fontFamily: ativo ? tema.fonte.textoNegrito : tema.fonte.textoSemi,
+                fontWeight: ativo ? '700' : '600',
               },
             ]}
           >
-            ADMIN
+            Cabine de Projeção
+          </Text>
+          <Text
+            numberOfLines={1}
+            style={[
+              estilos.itemNavSubtitulo,
+              {
+                color: corItem,
+                fontFamily: tema.fonte.texto,
+              },
+            ]}
+          >
+            só Diretor
           </Text>
         </View>
       </Pressable>
@@ -387,7 +398,7 @@ export function ShellWeb({ children, abaAtiva = null }: ShellWebProps) {
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Ir para Buscar"
+          accessibilityLabel="Ir para Bilheteria"
           onPress={() => router.push('/')}
           style={({ pressed }) => [estilos.marcaBotao, pressed && estilos.pressionado]}
         >
@@ -430,18 +441,31 @@ export function ShellWeb({ children, abaAtiva = null }: ShellWebProps) {
                 ]}
               >
                 {item.renderizarIcone(corItem)}
-                <Text
-                  style={[
-                    estilos.itemNavTexto,
-                    {
-                      color: corItem,
-                      fontFamily: ativo ? tema.fonte.textoNegrito : tema.fonte.textoSemi,
-                      fontWeight: ativo ? '700' : '600',
-                    },
-                  ]}
-                >
-                  {item.rotulo}
-                </Text>
+                <View style={estilos.itemNavTextos}>
+                  <Text
+                    style={[
+                      estilos.itemNavTexto,
+                      {
+                        color: corItem,
+                        fontFamily: ativo ? tema.fonte.textoNegrito : tema.fonte.textoSemi,
+                        fontWeight: ativo ? '700' : '600',
+                      },
+                    ]}
+                  >
+                    {item.rotulo}
+                  </Text>
+                  <Text
+                    style={[
+                      estilos.itemNavSubtitulo,
+                      {
+                        color: corItem,
+                        fontFamily: tema.fonte.texto,
+                      },
+                    ]}
+                  >
+                    {item.subtitulo}
+                  </Text>
+                </View>
               </Pressable>
             );
           })}
@@ -556,14 +580,27 @@ const estilos = StyleSheet.create({
     gap: 6,
   },
   itemNav: {
-    minHeight: 48,
+    minHeight: 52,
     paddingHorizontal: 14,
+    paddingVertical: 8,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
+  itemNavTextos: {
+    flex: 1,
+    minWidth: 0,
+    gap: 1,
+  },
   itemNavTexto: {
     fontSize: 15,
+    lineHeight: 19,
+  },
+  itemNavSubtitulo: {
+    fontSize: 12,
+    fontWeight: '500',
+    opacity: 0.72,
+    lineHeight: 15,
   },
   rodapeSidebar: {
     marginTop: 'auto',

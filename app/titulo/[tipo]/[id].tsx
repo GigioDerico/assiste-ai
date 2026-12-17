@@ -11,11 +11,12 @@ import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AvatarUsuario } from '../../../src/componentes/AvatarUsuario';
 import { BlocoTraduzivel } from '../../../src/componentes/BlocoTraduzivel';
 import { Botao } from '../../../src/componentes/Botao';
 import { Cartao } from '../../../src/componentes/Cartao';
 import { FaixaDeNotas } from '../../../src/componentes/FaixaDeNotas';
-import { IconeVoltar } from '../../../src/componentes/Icones';
+import { IconeSelo, IconeVoltar } from '../../../src/componentes/Icones';
 import { IngressoTitulo } from '../../../src/componentes/IngressoTitulo';
 import { PicoteVertical } from '../../../src/componentes/Picote';
 import { Poster } from '../../../src/componentes/Poster';
@@ -28,6 +29,8 @@ import {
   useToggleQueroAssistir,
 } from '../../../src/dados/consultas/avaliacoes';
 import { usePerfil } from '../../../src/dados/consultas/perfil';
+import { useSelosTitulo, useToggleSelo } from '../../../src/dados/consultas/selos';
+import { useSession } from '../../../src/dados/sessao';
 import {
   converterTipoRotaParaMedia,
   useNotasExternas,
@@ -42,6 +45,11 @@ import {
   formatarDuracao,
   formatarInteiroNota,
 } from '../../../src/dominio/notas';
+import {
+  formatarContagemSelosTemporada,
+  formatarNomesRecomendadores,
+  formatarTotalSelosTitulo,
+} from '../../../src/dominio/selos';
 import { useTema } from '../../../src/temas/ThemeProvider';
 import { useResponsivo } from '../../../src/temas/useResponsivo';
 
@@ -177,10 +185,11 @@ export default function TituloScreen() {
   const { tema } = useTema();
   const { ehDesktop, ehTelaLarga } = useResponsivo();
   const router = useRouter();
-  const params = useLocalSearchParams<{ tipo?: string; id?: string }>();
+  const params = useLocalSearchParams<{ tipo?: string; id?: string; temporada?: string }>();
 
   const tipoParam = normalizarParametro(params.tipo);
   const idParam = normalizarParametro(params.id);
+  const temporadaParam = parseTmdbId(normalizarParametro(params.temporada));
   const mediaType = converterTipoRotaParaMedia(tipoParam);
   const tmdbId = parseTmdbId(idParam);
   const parametrosValidos = Boolean(mediaType && tmdbId);
@@ -190,8 +199,11 @@ export default function TituloScreen() {
   const notasQuery = useNotasExternas(titulo?.imdbId);
   const traduzir = useTraduzirTexto();
   const perfil = usePerfil();
+  const { sessao } = useSession();
 
   const estadoTitulo = useEstadoTitulo(mediaType, tmdbId);
+  const selosTitulo = useSelosTitulo(mediaType, tmdbId);
+  const toggleSelo = useToggleSelo();
   const marcarAssistido = useMarcarAssistido();
   const salvarNota = useSalvarNota();
   const desmarcarAssistido = useDesmarcarAssistido();
@@ -372,6 +384,192 @@ export default function TituloScreen() {
     }
   }
 
+  async function aoAlternarSelo(temporada: number | null, seloAtual: boolean) {
+    if (!titulo) {
+      return;
+    }
+    setErroAcao(null);
+    try {
+      await toggleSelo.mutateAsync({
+        tipo: titulo.mediaType === 'movie' ? 'filme' : 'temporada',
+        tmdbId: titulo.tmdbId,
+        temporada,
+        seloAtual,
+        displayName: perfil.displayName,
+        avatarUrl: perfil.avatarUrl,
+      });
+    } catch {
+      setErroAcao('Não foi possível atualizar o selo agora.');
+    }
+  }
+
+  const resumoSelosFilme =
+    titulo.mediaType === 'movie' ? selosTitulo.paraFilme() : null;
+  const meuUserId = sessao?.user?.id ?? null;
+
+  function renderizarCartaoTemporada(temporada: DetalhesTitulo['seasons'][number]) {
+    const subtituloBase = formatarSubtituloTemporada(
+      temporada.year,
+      temporada.episodeCount,
+    );
+    const resumoSelosTemp = selosTitulo.paraTemporada(temporada.seasonNumber);
+    const textoSelosTemp = formatarContagemSelosTemporada(
+      resumoSelosTemp.total,
+      resumoSelosTemp.meuSelo,
+    );
+    const subtituloTemporada = [subtituloBase, textoSelosTemp]
+      .filter(Boolean)
+      .join(' · ');
+
+    const temporadaAssistida = notasPorTemporada.has(temporada.seasonNumber);
+    const notaTemporada = notasPorTemporada.get(temporada.seasonNumber) ?? null;
+    const destacada = temporadaParam === temporada.seasonNumber;
+
+    return (
+      <View
+        key={temporada.seasonNumber}
+        style={[
+          ehDesktop ? estilos.temporadaItemDesktop : null,
+          estilos.temporadaLinhaComSelo,
+        ]}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Dar nota para Temporada ${temporada.seasonNumber}`}
+          onPress={() =>
+            router.push(
+              `/nota/serie/${titulo!.tmdbId}?temporada=${temporada.seasonNumber}`,
+            )
+          }
+          style={({ pressed }) => [
+            estilos.temporadaIngressoFlex,
+            estilos.temporadaIngresso,
+            {
+              backgroundColor: tema.cor.cartao,
+              borderColor: destacada ? tema.cor.destaqueTexto : tema.cor.borda,
+              borderWidth: destacada ? 2 : 1,
+              borderRadius: tema.raio.pequeno,
+            },
+            pressed && estilos.pressionado,
+          ]}
+        >
+          <View style={estilos.temporadaNumeroColuna}>
+            <Text
+              style={[
+                estilos.temporadaNumeroTexto,
+                {
+                  color: tema.cor.textoSuave,
+                  fontFamily: tema.fonte.titulo,
+                  fontVariant: ['tabular-nums'],
+                },
+              ]}
+            >
+              {`T${temporada.seasonNumber}`}
+            </Text>
+          </View>
+          <PicoteVertical tamanhoCorte={14} />
+          <View style={estilos.temporadaCorpoIngresso}>
+            <View style={estilos.temporadaTexto}>
+              <Text
+                style={[
+                  estilos.temporadaTitulo,
+                  { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
+                ]}
+              >
+                {`Temporada ${temporada.seasonNumber}`}
+              </Text>
+              {subtituloTemporada ? (
+                <Text
+                  style={[
+                    estilos.temporadaSubtitulo,
+                    {
+                      color: tema.cor.textoSuave,
+                      fontFamily: tema.fonte.texto,
+                      fontVariant: ['tabular-nums'],
+                    },
+                  ]}
+                >
+                  {subtituloTemporada}
+                </Text>
+              ) : null}
+            </View>
+            {notaTemporada !== null ? (
+              <View
+                style={[
+                  estilos.temporadaNotaPilula,
+                  { backgroundColor: tema.cor.destaque },
+                ]}
+              >
+                <Text
+                  style={[
+                    estilos.temporadaNotaPilulaTexto,
+                    {
+                      color: tema.cor.sobreDestaque,
+                      fontFamily: tema.fonte.titulo,
+                      fontVariant: ['tabular-nums'],
+                    },
+                  ]}
+                >
+                  {String(notaTemporada)}
+                </Text>
+              </View>
+            ) : (
+              <Text
+                style={[
+                  estilos.temporadaAcao,
+                  {
+                    color: tema.cor.destaqueTexto,
+                    fontFamily: tema.fonte.textoSemi,
+                  },
+                ]}
+              >
+                Dar nota
+              </Text>
+            )}
+          </View>
+        </Pressable>
+
+        {temporadaAssistida ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              resumoSelosTemp.meuSelo
+                ? `Tirar o selo Assiste Aí da Temporada ${temporada.seasonNumber}`
+                : `Dar o selo Assiste Aí na Temporada ${temporada.seasonNumber}`
+            }
+            accessibilityState={{ selected: resumoSelosTemp.meuSelo }}
+            aria-pressed={resumoSelosTemp.meuSelo}
+            disabled={toggleSelo.isPending}
+            onPress={() => {
+              void aoAlternarSelo(temporada.seasonNumber, resumoSelosTemp.meuSelo);
+            }}
+            style={({ pressed }) => [
+              estilos.botaoSeloTemporada,
+              {
+                backgroundColor: resumoSelosTemp.meuSelo
+                  ? tema.cor.destaque
+                  : tema.cor.cartao,
+                borderColor: tema.cor.destaqueTexto,
+                borderStyle: resumoSelosTemp.meuSelo ? 'solid' : 'dashed',
+                transform: [{ rotate: resumoSelosTemp.meuSelo ? '-6deg' : '0deg' }],
+              },
+              pressed && estilos.pressionado,
+            ]}
+          >
+            <IconeSelo
+              cor={
+                resumoSelosTemp.meuSelo
+                  ? tema.cor.sobreDestaque
+                  : tema.cor.destaqueTexto
+              }
+              tamanho={22}
+            />
+          </Pressable>
+        ) : null}
+      </View>
+    );
+  }
+
   const metadados = formatarMetadadosTitulo(titulo);
   const notasExternas = notasQuery.data ?? null;
   const resenhas = titulo.reviews.slice(0, MAX_RESENHAS_EXIBIDAS);
@@ -445,221 +643,14 @@ export default function TituloScreen() {
           <View style={estilos.listaVertical}>
             {paresTemporadas.map((par, indicePar) => (
               <View key={`par-${indicePar}`} style={estilos.temporadasLinhaDesktop}>
-                {par.map((temporada) => {
-                  const subtituloTemporada = formatarSubtituloTemporada(
-                    temporada.year,
-                    temporada.episodeCount,
-                  );
-                  const notaTemporada = notasPorTemporada.get(temporada.seasonNumber) ?? null;
-
-                  return (
-                    <Pressable
-                      key={temporada.seasonNumber}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Dar nota para Temporada ${temporada.seasonNumber}`}
-                      onPress={() =>
-                        router.push(
-                          `/nota/serie/${titulo.tmdbId}?temporada=${temporada.seasonNumber}`,
-                        )
-                      }
-                      style={({ pressed }) => [
-                        estilos.temporadaItemDesktop,
-                        estilos.temporadaIngresso,
-                        {
-                          backgroundColor: tema.cor.cartao,
-                          borderColor: tema.cor.borda,
-                          borderRadius: tema.raio.pequeno,
-                        },
-                        pressed && estilos.pressionado,
-                      ]}
-                    >
-                      <View style={estilos.temporadaNumeroColuna}>
-                        <Text
-                          style={[
-                            estilos.temporadaNumeroTexto,
-                            {
-                              color: tema.cor.textoSuave,
-                              fontFamily: tema.fonte.titulo,
-                              fontVariant: ['tabular-nums'],
-                            },
-                          ]}
-                        >
-                          {`T${temporada.seasonNumber}`}
-                        </Text>
-                      </View>
-                      <PicoteVertical tamanhoCorte={14} />
-                      <View style={estilos.temporadaCorpoIngresso}>
-                        <View style={estilos.temporadaTexto}>
-                          <Text
-                            style={[
-                              estilos.temporadaTitulo,
-                              { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
-                            ]}
-                          >
-                            {`Temporada ${temporada.seasonNumber}`}
-                          </Text>
-                          {subtituloTemporada ? (
-                            <Text
-                              style={[
-                                estilos.temporadaSubtitulo,
-                                {
-                                  color: tema.cor.textoSuave,
-                                  fontFamily: tema.fonte.texto,
-                                  fontVariant: ['tabular-nums'],
-                                },
-                              ]}
-                            >
-                              {subtituloTemporada}
-                            </Text>
-                          ) : null}
-                        </View>
-                        {notaTemporada !== null ? (
-                          <View
-                            style={[
-                              estilos.temporadaNotaPilula,
-                              { backgroundColor: tema.cor.destaque },
-                            ]}
-                          >
-                            <Text
-                              style={[
-                                estilos.temporadaNotaPilulaTexto,
-                                {
-                                  color: tema.cor.sobreDestaque,
-                                  fontFamily: tema.fonte.titulo,
-                                  fontVariant: ['tabular-nums'],
-                                },
-                              ]}
-                            >
-                              {String(notaTemporada)}
-                            </Text>
-                          </View>
-                        ) : (
-                          <Text
-                            style={[
-                              estilos.temporadaAcao,
-                              {
-                                color: tema.cor.destaqueTexto,
-                                fontFamily: tema.fonte.textoSemi,
-                              },
-                            ]}
-                          >
-                            Dar nota
-                          </Text>
-                        )}
-                      </View>
-                    </Pressable>
-                  );
-                })}
+                {par.map((temporada) => renderizarCartaoTemporada(temporada))}
                 {par.length === 1 ? <View style={estilos.temporadaItemDesktop} /> : null}
               </View>
             ))}
           </View>
         ) : (
           <View style={estilos.listaVertical}>
-            {titulo.seasons.map((temporada) => {
-              const subtituloTemporada = formatarSubtituloTemporada(
-                temporada.year,
-                temporada.episodeCount,
-              );
-              const notaTemporada = notasPorTemporada.get(temporada.seasonNumber) ?? null;
-
-              return (
-                <Pressable
-                  key={temporada.seasonNumber}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Dar nota para Temporada ${temporada.seasonNumber}`}
-                  onPress={() =>
-                    router.push(
-                      `/nota/serie/${titulo.tmdbId}?temporada=${temporada.seasonNumber}`,
-                    )
-                  }
-                  style={({ pressed }) => [
-                    estilos.temporadaIngresso,
-                    {
-                      backgroundColor: tema.cor.cartao,
-                      borderColor: tema.cor.borda,
-                      borderRadius: tema.raio.pequeno,
-                    },
-                    pressed && estilos.pressionado,
-                  ]}
-                >
-                  <View style={estilos.temporadaNumeroColuna}>
-                    <Text
-                      style={[
-                        estilos.temporadaNumeroTexto,
-                        {
-                          color: tema.cor.textoSuave,
-                          fontFamily: tema.fonte.titulo,
-                          fontVariant: ['tabular-nums'],
-                        },
-                      ]}
-                    >
-                      {`T${temporada.seasonNumber}`}
-                    </Text>
-                  </View>
-                  <PicoteVertical tamanhoCorte={14} />
-                  <View style={estilos.temporadaCorpoIngresso}>
-                    <View style={estilos.temporadaTexto}>
-                      <Text
-                        style={[
-                          estilos.temporadaTitulo,
-                          { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
-                        ]}
-                      >
-                        {`Temporada ${temporada.seasonNumber}`}
-                      </Text>
-                      {subtituloTemporada ? (
-                        <Text
-                          style={[
-                            estilos.temporadaSubtitulo,
-                            {
-                              color: tema.cor.textoSuave,
-                              fontFamily: tema.fonte.texto,
-                              fontVariant: ['tabular-nums'],
-                            },
-                          ]}
-                        >
-                          {subtituloTemporada}
-                        </Text>
-                      ) : null}
-                    </View>
-                    {notaTemporada !== null ? (
-                      <View
-                        style={[
-                          estilos.temporadaNotaPilula,
-                          { backgroundColor: tema.cor.destaque },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            estilos.temporadaNotaPilulaTexto,
-                            {
-                              color: tema.cor.sobreDestaque,
-                              fontFamily: tema.fonte.titulo,
-                              fontVariant: ['tabular-nums'],
-                            },
-                          ]}
-                        >
-                          {String(notaTemporada)}
-                        </Text>
-                      </View>
-                    ) : (
-                      <Text
-                        style={[
-                          estilos.temporadaAcao,
-                          {
-                            color: tema.cor.destaqueTexto,
-                            fontFamily: tema.fonte.textoSemi,
-                          },
-                        ]}
-                      >
-                        Dar nota
-                      </Text>
-                    )}
-                  </View>
-                </Pressable>
-              );
-            })}
+            {titulo.seasons.map((temporada) => renderizarCartaoTemporada(temporada))}
           </View>
         )}
       </View>
@@ -1033,12 +1024,103 @@ export default function TituloScreen() {
                   toggleQueroAssistir.isPending
                 }
                 salvandoNotaRapida={salvarNota.isPending}
+                seloDado={resumoSelosFilme?.meuSelo ?? false}
+                alternandoSelo={toggleSelo.isPending}
                 onMarcarAssistido={aoTocarAssistido}
                 onAlternarQueroAssistir={aoTocarQueroAssistir}
                 onDarNotaRapida={aoDarNotaRapida}
                 onAbrirNota={() => router.push(`/nota/${tipoRota}/${titulo.tmdbId}`)}
                 onDesmarcarAssistido={confirmarRemocaoAssistido}
+                onAlternarSelo={
+                  titulo.mediaType === 'movie'
+                    ? () => aoAlternarSelo(null, resumoSelosFilme?.meuSelo ?? false)
+                    : undefined
+                }
               />
+
+              {resumoSelosFilme && (resumoSelosFilme.total > 0 || Boolean(registroPrincipal)) ? (
+                <View
+                  testID="faixa-selos-filme"
+                  style={[
+                    estilos.faixaSelosFilme,
+                    {
+                      backgroundColor: tema.cor.cartao,
+                      borderColor: tema.cor.borda,
+                      borderRadius: tema.raio.pequeno,
+                    },
+                  ]}
+                >
+                  <View style={estilos.faixaSelosEsquerda}>
+                    <IconeSelo cor={tema.cor.destaqueTexto} tamanho={22} />
+                    {resumoSelosFilme.recomendadores.length > 0 ? (
+                      <View style={estilos.avataresSobrepostos}>
+                        {resumoSelosFilme.recomendadores.slice(0, 5).map((rec, idx) => {
+                          const ehProprio = Boolean(meuUserId && rec.userId === meuUserId);
+                          return (
+                            <View
+                              key={rec.userId}
+                              style={[
+                                estilos.avatarSobrepostoItem,
+                                idx > 0 && estilos.avatarSobrepostoDeslocado,
+                                {
+                                  borderColor: ehProprio
+                                    ? tema.cor.destaque
+                                    : tema.cor.fundo,
+                                },
+                              ]}
+                            >
+                              <AvatarUsuario
+                                nome={rec.displayName}
+                                avatarUrl={rec.avatarUrl}
+                                tamanho={34}
+                              />
+                            </View>
+                          );
+                        })}
+                      </View>
+                    ) : null}
+                    <View style={estilos.faixaSelosTextos}>
+                      <Text
+                        style={[
+                          estilos.faixaSelosContagem,
+                          { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+                        ]}
+                      >
+                        {formatarTotalSelosTitulo(resumoSelosFilme.total)}
+                      </Text>
+                      {resumoSelosFilme.recomendadores.length > 0 ? (
+                        <Text
+                          style={[
+                            estilos.faixaSelosNomes,
+                            { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                          ]}
+                        >
+                          {`${formatarNomesRecomendadores(resumoSelosFilme.recomendadores, meuUserId)} ${resumoSelosFilme.recomendadores.length === 1 ? 'recomendou' : 'recomendaram'}`}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </View>
+
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Ver no Em cartaz"
+                    onPress={() => router.push('/em-cartaz')}
+                    style={({ pressed }) => [
+                      estilos.linkEmCartaz,
+                      pressed && estilos.pressionado,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        estilos.textoLinkEmCartaz,
+                        { color: tema.cor.destaqueTexto, fontFamily: tema.fonte.textoSemi },
+                      ]}
+                    >
+                      Ver no Em cartaz
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : null}
 
               {erroAcao ? (
                 <Text
@@ -1174,7 +1256,58 @@ const estilos = StyleSheet.create({
     fontWeight: '600',
   },
   blocoAcoes: {
+    gap: 12,
+  },
+  faixaSelosFilme: {
+    maxWidth: 760,
+    width: '100%',
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  faixaSelosEsquerda: {
+    flex: 1,
+    minWidth: 220,
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 10,
+  },
+  avataresSobrepostos: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  avatarSobrepostoItem: {
+    borderWidth: 2,
+    borderRadius: 20,
+  },
+  avatarSobrepostoDeslocado: {
+    marginLeft: -8,
+  },
+  faixaSelosTextos: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  faixaSelosContagem: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  faixaSelosNomes: {
+    fontSize: 13,
+  },
+  linkEmCartaz: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 6,
+  },
+  textoLinkEmCartaz: {
+    fontSize: 14,
+    fontWeight: '600',
   },
   linhaBotoes: {
     flexDirection: 'row',
@@ -1301,6 +1434,23 @@ const estilos = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     minHeight: 44,
+  },
+  temporadaLinhaComSelo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  temporadaIngressoFlex: {
+    flex: 1,
+    minWidth: 0,
+  },
+  botaoSeloTemporada: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   temporadaIngresso: {
     minHeight: 68,

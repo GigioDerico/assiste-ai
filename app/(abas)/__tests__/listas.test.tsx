@@ -131,9 +131,9 @@ describe('Tela 6 · Minhas listas (app/(abas)/listas.tsx)', () => {
   test('renderiza Assistidos com resumo, média, badges de nota (incluindo temporada) e navega ao título (L1, L2, L4)', async () => {
     await renderizarListas();
 
-    expect(screen.getByText('Minhas listas')).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'Assistidos (2)' })).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'Quero assistir (1)' })).toBeTruthy();
+    expect(screen.getByText('Programação')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Sessões vistas (2)' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Próximas atrações (1)' })).toBeTruthy();
     expect(
       screen.getByText('2 títulos · média das suas notas 8,5 · mais recentes primeiro'),
     ).toBeTruthy();
@@ -150,7 +150,7 @@ describe('Tela 6 · Minhas listas (app/(abas)/listas.tsx)', () => {
   test('alterna para Quero assistir, remove item direto na aba sem abrir título e exibe estado vazio (L1, L3)', async () => {
     await renderizarListas();
 
-    await fireEvent.press(screen.getByRole('tab', { name: 'Quero assistir (1)' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Próximas atrações (1)' }));
 
     expect(screen.getByText('1 título · os incluídos por último primeiro')).toBeTruthy();
     expect(screen.getByText('Ruptura')).toBeTruthy();
@@ -175,7 +175,7 @@ describe('Tela 6 · Minhas listas (app/(abas)/listas.tsx)', () => {
       refetch: jest.fn(),
     });
     await renderizarListas();
-    await fireEvent.press(screen.getByRole('tab', { name: 'Quero assistir (0)' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Próximas atrações (0)' }));
     expect(
       screen.getByText('Sua lista está vazia. Use Quero assistir na página de um título.'),
     ).toBeTruthy();

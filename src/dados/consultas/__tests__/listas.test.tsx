@@ -302,7 +302,7 @@ describe('hooks de listas (useAssistidos, useQueroAssistir, useEstadoTitulosUsua
         'Assistido · sua nota 9',
       );
       expect(screen.getByTestId('estado-rup').props.children).toBe(
-        'Na lista Quero assistir',
+        'Em Próximas atrações',
       );
     });
   });

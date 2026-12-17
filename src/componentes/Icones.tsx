@@ -281,3 +281,26 @@ export function IconeLixeira({ cor, tamanho = 18 }: IconeProps) {
     </Svg>
   );
 }
+
+/** Ícone de medalha com estrela e fita do Selo Assiste Aí e da tela Em cartaz. */
+export function IconeSelo({ cor, tamanho = 22 }: IconeProps) {
+  return (
+    <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
+      <Circle cx={12} cy={9} r={6.5} stroke={cor} strokeWidth={2} strokeLinejoin="round" />
+      <Path
+        d="M12 5.6l1.05 2.1 2.3.33-1.67 1.62.4 2.3L12 10.86l-2.08 1.09.4-2.3-1.67-1.62 2.3-.33z"
+        stroke={cor}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M8.4 14.3L7 21l5-2.6 5 2.6-1.4-6.7"
+        stroke={cor}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}

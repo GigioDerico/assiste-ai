@@ -3,7 +3,7 @@ import type { ColorValue } from 'react-native';
 import { Tabs, usePathname } from 'expo-router';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { IconeUsuario } from '../../src/componentes/Icones';
+import { IconeSelo } from '../../src/componentes/Icones';
 import { ShellWeb, type AbaPrincipal } from '../../src/componentes/ShellWeb';
 import { useTema } from '../../src/temas/ThemeProvider';
 import { useResponsivo } from '../../src/temas/useResponsivo';
@@ -41,6 +41,9 @@ function IconeAjustes({ cor }: { cor: ColorValue }) {
 }
 
 function resolverAbaAtiva(pathname: string): AbaPrincipal {
+  if (pathname.startsWith('/em-cartaz')) {
+    return 'em-cartaz';
+  }
   if (pathname.startsWith('/listas')) {
     return 'listas';
   }
@@ -87,29 +90,36 @@ export default function AbasLayout() {
         <Tabs.Screen
           name="index"
           options={{
-            title: 'Buscar',
+            title: 'Bilheteria',
             tabBarIcon: ({ color }) => <IconeBuscar cor={color} />,
+          }}
+        />
+        <Tabs.Screen
+          name="em-cartaz"
+          options={{
+            title: 'Em cartaz',
+            tabBarIcon: ({ color }) => <IconeSelo cor={color} tamanho={24} />,
           }}
         />
         <Tabs.Screen
           name="listas"
           options={{
-            title: 'Minhas listas',
+            title: 'Programação',
             tabBarIcon: ({ color }) => <IconeListas cor={color} />,
           }}
         />
         <Tabs.Screen
           name="ajustes"
           options={{
-            title: 'Ajustes',
+            title: 'Bastidores',
             tabBarIcon: ({ color }) => <IconeAjustes cor={color} />,
           }}
         />
         <Tabs.Screen
           name="perfil"
           options={{
-            title: 'Perfil',
-            tabBarIcon: ({ color }) => <IconeUsuario cor={color} tamanho={24} />,
+            title: 'Carteirinha',
+            href: null,
           }}
         />
       </Tabs>

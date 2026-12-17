@@ -151,15 +151,25 @@ export default function PerfilScreen() {
             },
           ]}
         >
-          <Text
-            style={[
-              estilos.titulo,
-              { fontSize: ehDesktop ? 40 : 30 },
-              estiloTituloSecao,
-            ]}
-          >
-            Perfil
-          </Text>
+          <View style={estilos.cabecalhoPagina}>
+            <Text
+              style={[
+                estilos.titulo,
+                { fontSize: ehDesktop ? 40 : 30 },
+                estiloTituloSecao,
+              ]}
+            >
+              Carteirinha
+            </Text>
+            <Text
+              style={[
+                estilos.subtituloPagina,
+                { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+              ]}
+            >
+              Seu perfil de sócio do Assiste Aí.
+            </Text>
+          </View>
 
           <View style={estilos.colunaConteudo}>
             <View
@@ -417,6 +427,12 @@ const estilos = StyleSheet.create({
   },
   titulo: {
     fontSize: 30,
+  },
+  cabecalhoPagina: {
+    gap: 4,
+  },
+  subtituloPagina: {
+    fontSize: 15,
   },
   colunaConteudo: {
     maxWidth: 680,

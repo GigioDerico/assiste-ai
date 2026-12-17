@@ -158,7 +158,7 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
 
     await renderizarBusca();
 
-    expect(screen.getByText('Buscar')).toBeTruthy();
+    expect(screen.getByText('Bilheteria')).toBeTruthy();
 
     const input = screen.getByLabelText('Buscar filmes, séries e pessoas');
     expect(input.props.placeholder).toBe('Filme, série ou pessoa');
@@ -452,6 +452,6 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
     );
 
     expect(screen.getByText('Assistido · sua nota 9')).toBeTruthy();
-    expect(screen.getByText('Na lista Quero assistir')).toBeTruthy();
+    expect(screen.getByText('Em Próximas atrações')).toBeTruthy();
   });
 });

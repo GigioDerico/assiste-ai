@@ -149,15 +149,25 @@ export default function AjustesScreen() {
             },
           ]}
         >
-          <Text
-            style={[
-              estilos.titulo,
-              { fontSize: ehDesktop ? 40 : 30 },
-              estiloTituloSecao,
-            ]}
-          >
-            Ajustes
-          </Text>
+          <View style={estilos.cabecalhoSecao}>
+            <Text
+              style={[
+                estilos.titulo,
+                { fontSize: ehDesktop ? 40 : 30 },
+                estiloTituloSecao,
+              ]}
+            >
+              Bastidores
+            </Text>
+            <Text
+              style={[
+                estilos.descricaoSecao,
+                { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+              ]}
+            >
+              Ajustes do app: tema, tradução e conta.
+            </Text>
+          </View>
 
           <View style={estilos.colunaSecoes}>
             {!ehDesktop ? (

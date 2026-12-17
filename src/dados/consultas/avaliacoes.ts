@@ -29,11 +29,14 @@ function invalidarConsultasTitulo(
   mediaType: 'movie' | 'tv',
   tmdbId: number,
 ) {
+  const tipoSelo = mediaType === 'movie' ? 'filme' : 'temporada';
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: ['estado-titulo', mediaType, tmdbId] }),
     queryClient.invalidateQueries({ queryKey: ['watch_entries'] }),
     queryClient.invalidateQueries({ queryKey: ['watchlist'] }),
     queryClient.invalidateQueries({ queryKey: ['estado-titulos-usuario'] }),
+    queryClient.invalidateQueries({ queryKey: ['selos-titulo', tipoSelo, tmdbId] }),
+    queryClient.invalidateQueries({ queryKey: ['ranking-selos'] }),
   ]);
 }
 

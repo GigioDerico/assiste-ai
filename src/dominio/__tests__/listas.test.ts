@@ -162,7 +162,7 @@ describe('domínio/listas', () => {
     expect(resolverEstadoTitulo('movie', 872585, mapa)).toBe('Assistido · sua nota 9');
     expect(resolverEstadoTitulo('tv', 136315, mapa)).toBe('Assistido · T2 nota 8');
     expect(resolverEstadoTitulo('movie', 27205, mapa)).toBe('Assistido');
-    expect(resolverEstadoTitulo('movie', 1219685, mapa)).toBe('Na lista Quero assistir');
+    expect(resolverEstadoTitulo('movie', 1219685, mapa)).toBe('Em Próximas atrações');
     expect(resolverEstadoTitulo('movie', 999, mapa)).toBeNull();
 
     expect(resolverEstadoFilmografia('movie', 872585, mapa)).toBe('Sua nota 9');
