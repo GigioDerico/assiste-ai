@@ -9,7 +9,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { formatarInteiroNota, formatarNotaDecimal } from '../dominio/notas';
+import { formatarNotaDecimal } from '../dominio/notas';
 import { estiloHoverCardWeb } from '../temas/estiloWeb';
 import { useTema } from '../temas/ThemeProvider';
 import { IconeBookmark, IconeOlho, IconeSelo } from './Icones';
@@ -46,8 +46,8 @@ export interface CardPosterProps {
   notaTmdb?: number | null;
   /** Nota do IMDb em cache (ex.: `8.3`) exibida em pílula no rodapé do card. */
   notaImdb?: number | null;
-  /** Nota dada pelo usuário (1 a 10) exibida em destaque no rodapé do card. */
-  notaUsuario?: number | null;
+  /** Nota média da comunidade Assiste Aí (ex.: `8.5`) exibida em pílula no rodapé do card. */
+  notaAssisteAi?: number | null;
   /** Exibe ícone de olho antes de `statusTexto` quando o título já foi assistido. */
   statusAssistido?: boolean;
   /** Destaca `statusTexto` com a cor de destaque textual do tema. */
@@ -71,7 +71,7 @@ export function CardPoster({
   statusTexto = null,
   notaTmdb = null,
   notaImdb = null,
-  notaUsuario = null,
+  notaAssisteAi = null,
   statusAssistido = false,
   statusDestacado = false,
   corFundoCorte,
@@ -83,9 +83,9 @@ export function CardPoster({
   const mostrarStatusRodape = Boolean(statusTexto && !acoesCard);
   const temNotaTmdb = typeof notaTmdb === 'number' && Number.isFinite(notaTmdb) && notaTmdb > 0;
   const temNotaImdb = typeof notaImdb === 'number' && Number.isFinite(notaImdb) && notaImdb > 0;
-  const temNotaUsuario =
-    typeof notaUsuario === 'number' && Number.isFinite(notaUsuario) && notaUsuario > 0;
-  const mostrarNotasRodape = temNotaTmdb || temNotaImdb || temNotaUsuario;
+  const temNotaAssisteAi =
+    typeof notaAssisteAi === 'number' && Number.isFinite(notaAssisteAi) && notaAssisteAi > 0;
+  const mostrarNotasRodape = temNotaTmdb || temNotaImdb || temNotaAssisteAi;
   const seloDesabilitado = Boolean(
     acoesCard && acoesCard.mediaType === 'movie' && !acoesCard.assistido,
   );
@@ -117,13 +117,8 @@ export function CardPoster({
       : undefined;
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      onPress={onPress}
-      onHoverIn={() => setEmHover(true)}
-      onHoverOut={() => setEmHover(false)}
-      style={({ pressed }) => [
+    <View
+      style={[
         estilos.cartao,
         {
           backgroundColor: tema.cor.cartao,
@@ -133,198 +128,58 @@ export function CardPoster({
         },
         estiloHoverCardWeb(tema, emHover, -4),
         style,
-        pressed && estilos.pressionado,
       ]}
     >
-      <View style={estilos.caixaPoster}>
-        <Poster
-          caminho={posterPath}
-          largura={160}
-          altura={240}
-          preencher
-          raio={0}
-          textoAlternativo={`Pôster de ${titulo}`}
-        />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        onPress={onPress}
+        onHoverIn={() => setEmHover(true)}
+        onHoverOut={() => setEmHover(false)}
+        style={({ pressed }) => [
+          estilos.areaClicavelCard,
+          pressed && estilos.pressionado,
+        ]}
+      >
+        <View style={estilos.caixaPoster}>
+          <Poster
+            caminho={posterPath}
+            largura={160}
+            altura={240}
+            preencher
+            raio={0}
+            textoAlternativo={`Pôster de ${titulo}`}
+          />
 
-        {acoesCard ? (
-          <View style={estilos.barraAcoesTopo}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                acoesCard.naLista
-                  ? `Tirar ${titulo} de Próximas atrações`
-                  : `Adicionar ${titulo} em Próximas atrações`
-              }
-              accessibilityState={{
-                selected: acoesCard.naLista,
-                disabled: Boolean(acoesCard.ocupado || queroAssistirDesabilitado),
-              }}
-              disabled={Boolean(acoesCard.ocupado || queroAssistirDesabilitado)}
-              hitSlop={8}
-              onHoverIn={() => setIconeHover('lista')}
-              onHoverOut={() => setIconeHover((atual) => (atual === 'lista' ? null : atual))}
-              onPress={(evento) => {
-                evento?.stopPropagation?.();
-                void acoesCard.onAlternarQueroAssistir();
-              }}
-              style={({ pressed }) => [
-                estilos.botaoIconeTopo,
-                estiloTransicaoIconeWeb,
-                {
-                  backgroundColor: acoesCard.naLista
-                    ? tema.cor.destaque
-                    : tema.cor.superficie,
-                  borderColor: acoesCard.naLista
-                    ? tema.cor.destaque
-                    : tema.cor.borda,
-                  shadowColor: tema.extras.sombraCor,
-                  opacity: opacidadeIcone(
-                    'lista',
-                    acoesCard.naLista,
-                    queroAssistirDesabilitado,
-                    pressed,
-                  ),
-                },
-              ]}
-            >
-              <IconeBookmark
-                cor={
-                  acoesCard.naLista
-                    ? tema.cor.sobreDestaque
-                    : tema.cor.texto
-                }
-                tamanho={16}
-              />
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                acoesCard.assistido
-                  ? `Desmarcar ${titulo} como assistido`
-                  : `Marcar ${titulo} como assistido e classificar`
-              }
-              accessibilityState={{
-                selected: acoesCard.assistido,
-                disabled: Boolean(acoesCard.ocupado),
-              }}
-              disabled={Boolean(acoesCard.ocupado)}
-              hitSlop={8}
-              onHoverIn={() => setIconeHover('assistido')}
-              onHoverOut={() => setIconeHover((atual) => (atual === 'assistido' ? null : atual))}
-              onPress={(evento) => {
-                evento?.stopPropagation?.();
-                void acoesCard.onAlternarAssistido();
-              }}
-              style={({ pressed }) => [
-                estilos.botaoIconeTopo,
-                estiloTransicaoIconeWeb,
-                {
-                  backgroundColor: acoesCard.assistido
-                    ? tema.cor.destaque
-                    : tema.cor.superficie,
-                  borderColor: acoesCard.assistido
-                    ? tema.cor.destaque
-                    : tema.cor.borda,
-                  shadowColor: tema.extras.sombraCor,
-                  opacity: opacidadeIcone('assistido', acoesCard.assistido, false, pressed),
-                },
-              ]}
-            >
-              <IconeOlho
-                cor={
-                  acoesCard.assistido
-                    ? tema.cor.sobreDestaque
-                    : tema.cor.texto
-                }
-                tamanho={16}
-              />
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                acoesCard.mediaType === 'tv'
-                  ? `Escolher temporada de ${titulo} para o selo Assiste Aí`
-                  : acoesCard.seloDado
-                    ? `Tirar o selo Assiste Aí de ${titulo}`
-                    : `Dar o selo Assiste Aí para ${titulo}`
-              }
-              accessibilityState={{
-                selected: acoesCard.seloDado,
-                disabled: Boolean(acoesCard.ocupado || seloDesabilitado),
-              }}
-              disabled={Boolean(acoesCard.ocupado || seloDesabilitado)}
-              hitSlop={8}
-              onHoverIn={() => setIconeHover('selo')}
-              onHoverOut={() => setIconeHover((atual) => (atual === 'selo' ? null : atual))}
-              onPress={(evento) => {
-                evento?.stopPropagation?.();
-                void acoesCard.onAlternarSelo();
-              }}
-              style={({ pressed }) => [
-                estilos.botaoIconeTopo,
-                estiloTransicaoIconeWeb,
-                {
-                  backgroundColor: acoesCard.seloDado
-                    ? tema.cor.destaque
-                    : tema.cor.superficie,
-                  borderColor: acoesCard.seloDado
-                    ? tema.cor.destaque
-                    : tema.cor.borda,
-                  shadowColor: tema.extras.sombraCor,
-                  opacity: opacidadeIcone(
-                    'selo',
-                    acoesCard.seloDado,
-                    seloDesabilitado,
-                    pressed,
-                  ),
-                },
-              ]}
-            >
-              <IconeSelo
-                cor={
-                  acoesCard.seloDado
-                    ? tema.cor.sobreDestaque
-                    : tema.cor.texto
-                }
-                tamanho={16}
-              />
-            </Pressable>
-          </View>
-        ) : acaoTopoDireito ? (
-          <View style={estilos.acaoTopoDireito}>{acaoTopoDireito}</View>
-        ) : null}
-
-        {badgeNota !== null && badgeNota !== undefined ? (
-          <View
-            style={[
-              estilos.badgeNota,
-              acoesCard ? estilos.badgeNotaInferior : estilos.badgeNotaSuperior,
-              {
-                backgroundColor: tema.cor.destaque,
-                shadowColor: tema.extras.sombraCor,
-              },
-            ]}
-          >
-            <Text
-              numberOfLines={1}
+          {badgeNota !== null && badgeNota !== undefined ? (
+            <View
               style={[
-                estilos.badgeNotaTexto,
+                estilos.badgeNota,
+                acoesCard ? estilos.badgeNotaInferior : estilos.badgeNotaSuperior,
                 {
-                  color: tema.cor.sobreDestaque,
-                  fontFamily: tema.fonte.titulo,
-                  fontVariant: ['tabular-nums'],
+                  backgroundColor: tema.cor.destaque,
+                  shadowColor: tema.extras.sombraCor,
                 },
               ]}
             >
-              {String(badgeNota)}
-            </Text>
-          </View>
-        ) : null}
-      </View>
+              <Text
+                numberOfLines={1}
+                style={[
+                  estilos.badgeNotaTexto,
+                  {
+                    color: tema.cor.sobreDestaque,
+                    fontFamily: tema.fonte.titulo,
+                    fontVariant: ['tabular-nums'],
+                  },
+                ]}
+              >
+                {String(badgeNota)}
+              </Text>
+            </View>
+          ) : null}
+        </View>
 
-      <PicoteHorizontal corFundoCorte={corFundoCorte} tamanhoCorte={18} />
+        <PicoteHorizontal corFundoCorte={corFundoCorte} tamanhoCorte={18} />
 
       <View style={estilos.corpo}>
         <View style={estilos.blocoTopo}>
@@ -425,12 +280,12 @@ export function CardPoster({
                 </View>
               ) : null}
 
-              {temNotaUsuario ? (
+              {temNotaAssisteAi ? (
                 <View
                   style={[
                     estilos.pilulaNota,
                     {
-                      backgroundColor: tema.cor.destaque,
+                      backgroundColor: tema.cor.destaqueSuave,
                       borderColor: tema.cor.destaque,
                     },
                   ]}
@@ -438,24 +293,23 @@ export function CardPoster({
                   <Text
                     style={[
                       estilos.pilulaNotaRotulo,
-                      { color: tema.cor.sobreDestaque, fontFamily: tema.fonte.textoSemi },
+                      { color: tema.cor.sobreDestaqueSuave, fontFamily: tema.fonte.textoSemi },
                     ]}
                   >
-                    Sua
+                    Assiste Aí
                   </Text>
                   <Text
                     style={[
                       estilos.pilulaNotaValor,
                       {
-                        color: tema.cor.sobreDestaque,
+                        color: tema.cor.sobreDestaqueSuave,
                         fontFamily: tema.fonte.textoNegrito,
                         fontVariant: ['tabular-nums'],
                       },
                     ]}
                   >
-                    {formatarInteiroNota(notaUsuario)}
+                    {formatarNotaDecimal(notaAssisteAi)}
                   </Text>
-                  <IconeOlho cor={tema.cor.sobreDestaque} tamanho={11} />
                 </View>
               ) : null}
             </View>
@@ -489,7 +343,176 @@ export function CardPoster({
           </View>
         ) : null}
       </View>
-    </Pressable>
+      </Pressable>
+
+      {acoesCard ? (
+        <View style={estilos.barraAcoesTopo}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              acoesCard.naLista
+                ? `Tirar ${titulo} de Próximas atrações`
+                : `Adicionar ${titulo} em Próximas atrações`
+            }
+            accessibilityState={{
+              selected: acoesCard.naLista,
+              disabled: Boolean(acoesCard.ocupado || queroAssistirDesabilitado),
+            }}
+            disabled={Boolean(acoesCard.ocupado || queroAssistirDesabilitado)}
+            hitSlop={8}
+            onHoverIn={() => {
+              setEmHover(true);
+              setIconeHover('lista');
+            }}
+            onHoverOut={() => {
+              setEmHover(false);
+              setIconeHover((atual) => (atual === 'lista' ? null : atual));
+            }}
+            onPress={(evento) => {
+              evento?.stopPropagation?.();
+              void acoesCard.onAlternarQueroAssistir();
+            }}
+            style={({ pressed }) => [
+              estilos.botaoIconeTopo,
+              estiloTransicaoIconeWeb,
+              {
+                backgroundColor: acoesCard.naLista
+                  ? tema.cor.destaque
+                  : tema.cor.superficie,
+                borderColor: acoesCard.naLista
+                  ? tema.cor.destaque
+                  : tema.cor.borda,
+                shadowColor: tema.extras.sombraCor,
+                opacity: opacidadeIcone(
+                  'lista',
+                  acoesCard.naLista,
+                  queroAssistirDesabilitado,
+                  pressed,
+                ),
+              },
+            ]}
+          >
+            <IconeBookmark
+              cor={
+                acoesCard.naLista
+                  ? tema.cor.sobreDestaque
+                  : tema.cor.texto
+              }
+              tamanho={16}
+            />
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              acoesCard.assistido
+                ? `Desmarcar ${titulo} como assistido`
+                : `Marcar ${titulo} como assistido e classificar`
+            }
+            accessibilityState={{
+              selected: acoesCard.assistido,
+              disabled: Boolean(acoesCard.ocupado),
+            }}
+            disabled={Boolean(acoesCard.ocupado)}
+            hitSlop={8}
+            onHoverIn={() => {
+              setEmHover(true);
+              setIconeHover('assistido');
+            }}
+            onHoverOut={() => {
+              setEmHover(false);
+              setIconeHover((atual) => (atual === 'assistido' ? null : atual));
+            }}
+            onPress={(evento) => {
+              evento?.stopPropagation?.();
+              void acoesCard.onAlternarAssistido();
+            }}
+            style={({ pressed }) => [
+              estilos.botaoIconeTopo,
+              estiloTransicaoIconeWeb,
+              {
+                backgroundColor: acoesCard.assistido
+                  ? tema.cor.destaque
+                  : tema.cor.superficie,
+                borderColor: acoesCard.assistido
+                  ? tema.cor.destaque
+                  : tema.cor.borda,
+                shadowColor: tema.extras.sombraCor,
+                opacity: opacidadeIcone('assistido', acoesCard.assistido, false, pressed),
+              },
+            ]}
+          >
+            <IconeOlho
+              cor={
+                acoesCard.assistido
+                  ? tema.cor.sobreDestaque
+                  : tema.cor.texto
+              }
+              tamanho={16}
+            />
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              acoesCard.mediaType === 'tv'
+                ? `Escolher temporada de ${titulo} para o selo Assiste Aí`
+                : acoesCard.seloDado
+                  ? `Tirar o selo Assiste Aí de ${titulo}`
+                  : `Dar o selo Assiste Aí para ${titulo}`
+            }
+            accessibilityState={{
+              selected: acoesCard.seloDado,
+              disabled: Boolean(acoesCard.ocupado || seloDesabilitado),
+            }}
+            disabled={Boolean(acoesCard.ocupado || seloDesabilitado)}
+            hitSlop={8}
+            onHoverIn={() => {
+              setEmHover(true);
+              setIconeHover('selo');
+            }}
+            onHoverOut={() => {
+              setEmHover(false);
+              setIconeHover((atual) => (atual === 'selo' ? null : atual));
+            }}
+            onPress={(evento) => {
+              evento?.stopPropagation?.();
+              void acoesCard.onAlternarSelo();
+            }}
+            style={({ pressed }) => [
+              estilos.botaoIconeTopo,
+              estiloTransicaoIconeWeb,
+              {
+                backgroundColor: acoesCard.seloDado
+                  ? tema.cor.destaque
+                  : tema.cor.superficie,
+                borderColor: acoesCard.seloDado
+                  ? tema.cor.destaque
+                  : tema.cor.borda,
+                shadowColor: tema.extras.sombraCor,
+                opacity: opacidadeIcone(
+                  'selo',
+                  acoesCard.seloDado,
+                  seloDesabilitado,
+                  pressed,
+                ),
+              },
+            ]}
+          >
+            <IconeSelo
+              cor={
+                acoesCard.seloDado
+                  ? tema.cor.sobreDestaque
+                  : tema.cor.texto
+              }
+              tamanho={16}
+            />
+          </Pressable>
+        </View>
+      ) : acaoTopoDireito ? (
+        <View style={estilos.acaoTopoDireito}>{acaoTopoDireito}</View>
+      ) : null}
+    </View>
   );
 }
 
@@ -497,12 +520,17 @@ const estilos = StyleSheet.create({
   cartao: {
     flex: 1,
     width: '100%',
+    position: 'relative',
     borderWidth: 1,
     overflow: 'hidden',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.14,
     shadowRadius: 14,
     elevation: 2,
+  },
+  areaClicavelCard: {
+    flex: 1,
+    width: '100%',
   },
   caixaPoster: {
     position: 'relative',

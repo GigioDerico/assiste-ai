@@ -55,8 +55,8 @@ import {
   type PeriodoLancamentoId,
   resolverIntervaloPeriodo,
 } from '../../src/dominio/generos';
-import { chaveTitulo, resolverEstadoTitulo } from '../../src/dominio/listas';
-import { formatarInteiroNota, formatarNotaDecimal } from '../../src/dominio/notas';
+import { resolverEstadoTitulo } from '../../src/dominio/listas';
+import { formatarNotaDecimal } from '../../src/dominio/notas';
 import { estiloHoverCardWeb, estiloSombraWeb } from '../../src/temas/estiloWeb';
 import { useTema } from '../../src/temas/ThemeProvider';
 import { useResponsivo } from '../../src/temas/useResponsivo';
@@ -386,12 +386,6 @@ export default function BuscaScreen() {
     [ehDesktop, tema],
   );
 
-  function obterNotaUsuario(item: ItemBusca): number | null {
-    if (item.kind !== 'movie' && item.kind !== 'tv') return null;
-    const estado = estadoTitulos.mapaEstados.get(chaveTitulo(item.kind, item.id));
-    return estado?.score ?? null;
-  }
-
   function submeterBuscaPorNome() {
     if (!podeBuscarNome) return;
     ultimaChaveAcumuladaRef.current = null;
@@ -571,7 +565,6 @@ export default function BuscaScreen() {
               item.id,
               estadoTitulos.mapaEstados,
             );
-            const notaUsuario = obterNotaUsuario(item);
             const statusAssistido = Boolean(
               estadoUsuario && estadoUsuario !== 'Em Próximas atrações',
             );
@@ -579,6 +572,8 @@ export default function BuscaScreen() {
               typeof item.tmdbVoteAverage === 'number' && item.tmdbVoteAverage > 0;
             const temNotaImdb =
               typeof item.imdbRating === 'number' && item.imdbRating > 0;
+            const temNotaAssisteAi =
+              typeof item.assisteAiRating === 'number' && item.assisteAiRating > 0;
 
             return (
               <Pressable
@@ -640,7 +635,7 @@ export default function BuscaScreen() {
                     </Text>
                   ) : null}
 
-                  {temNotaTmdb || temNotaImdb || notaUsuario ? (
+                  {temNotaTmdb || temNotaImdb || temNotaAssisteAi ? (
                     <View style={estilos.notasMobileLinha}>
                       {temNotaTmdb ? (
                         <Text
@@ -674,20 +669,20 @@ export default function BuscaScreen() {
                           {`IMDb ${formatarNotaDecimal(item.imdbRating ?? null)}`}
                         </Text>
                       ) : null}
-                      {notaUsuario ? (
+                      {temNotaAssisteAi ? (
                         <Text
                           style={[
                             estilos.notaCompactaMobile,
                             {
-                              color: tema.cor.sobreDestaque,
-                              backgroundColor: tema.cor.destaque,
+                              color: tema.cor.sobreDestaqueSuave,
+                              backgroundColor: tema.cor.destaqueSuave,
                               borderColor: tema.cor.destaque,
-                              fontFamily: tema.fonte.textoNegrito,
+                              fontFamily: tema.fonte.textoSemi,
                               fontVariant: ['tabular-nums'],
                             },
                           ]}
                         >
-                          {`Sua ${formatarInteiroNota(notaUsuario)}`}
+                          {`Assiste Aí ${formatarNotaDecimal(item.assisteAiRating ?? null)}`}
                         </Text>
                       ) : null}
                     </View>
@@ -756,7 +751,7 @@ export default function BuscaScreen() {
                       acoesCard={acoesItem}
                       notaTmdb={item.tmdbVoteAverage}
                       notaImdb={item.imdbRating}
-                      notaUsuario={obterNotaUsuario(item)}
+                      notaAssisteAi={item.assisteAiRating}
                       accessibilityLabel={
                         subtitulo ? `${item.title}. ${subtitulo}. Abrir página` : item.title
                       }
@@ -852,7 +847,7 @@ export default function BuscaScreen() {
                 acoesCard={acoesItem}
                 notaTmdb={item.tmdbVoteAverage}
                 notaImdb={item.imdbRating}
-                notaUsuario={obterNotaUsuario(item)}
+                notaAssisteAi={item.assisteAiRating}
                 accessibilityLabel={`${item.title}. ${subtituloCurto}. Abrir página`}
                 onPress={() => router.push(rotaParaItem(item))}
               />
@@ -940,25 +935,49 @@ export default function BuscaScreen() {
         {MOSTRAR_FAIXA_EM_CARTAZ ? <FaixaEmCartaz /> : null}
         {renderizarLancamentosSemana()}
 
-        <View style={estilos.blocoSecao}>
-          <View style={estilos.cabecalhoVistos}>
-            <Text style={estiloTituloSecao}>Vistos por último</Text>
-            {itensVistos.length > 0 ? (
-              <Text
-                style={[
-                  estilos.subtituloSecao,
-                  { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
-                ]}
-              >
-                Os títulos que você abriu, do mais recente para o mais antigo. Guarda até
-                20.
-              </Text>
-            ) : null}
-          </View>
+        {vistosQuery.isLoading || vistosQuery.isError || itensVistos.length === 0 ? (
+          <View style={estilos.blocoSecao}>
+            <View style={estilos.cabecalhoVistos}>
+              <Text style={estiloTituloSecao}>Vistos por último</Text>
+            </View>
 
-          {vistosQuery.isLoading ? (
-            <View style={estilos.estadoCentral}>
-              <ActivityIndicator size="small" color={tema.cor.destaque} />
+            {vistosQuery.isLoading ? (
+              <View style={estilos.estadoCentral}>
+                <ActivityIndicator size="small" color={tema.cor.destaque} />
+                <Text
+                  style={[
+                    estilos.mensagemSuave,
+                    {
+                      color: tema.cor.textoSuave,
+                      fontFamily: tema.fonte.texto,
+                    },
+                  ]}
+                >
+                  Carregando histórico...
+                </Text>
+              </View>
+            ) : vistosQuery.isError ? (
+              <View style={estilos.estadoCentral}>
+                <Text
+                  style={[
+                    estilos.mensagemSuave,
+                    {
+                      color: tema.cor.textoSuave,
+                      fontFamily: tema.fonte.texto,
+                    },
+                  ]}
+                >
+                  Não foi possível carregar os vistos por último.
+                </Text>
+                <Botao
+                  titulo="Tentar novamente"
+                  variante="secundario"
+                  onPress={() => {
+                    void vistosQuery.refetch();
+                  }}
+                />
+              </View>
+            ) : (
               <Text
                 style={[
                   estilos.mensagemSuave,
@@ -968,46 +987,52 @@ export default function BuscaScreen() {
                   },
                 ]}
               >
-                Carregando histórico...
+                Os títulos que você abrir aparecerão aqui.
               </Text>
-            </View>
-          ) : vistosQuery.isError ? (
-            <View style={estilos.estadoCentral}>
-              <Text
-                style={[
-                  estilos.mensagemSuave,
-                  {
-                    color: tema.cor.textoSuave,
-                    fontFamily: tema.fonte.texto,
-                  },
-                ]}
-              >
-                Não foi possível carregar os vistos por último.
-              </Text>
-              <Botao
-                titulo="Tentar novamente"
-                variante="secundario"
-                onPress={() => {
-                  void vistosQuery.refetch();
-                }}
-              />
-            </View>
-          ) : itensVistos.length === 0 ? (
-            <Text
-              style={[
-                estilos.mensagemSuave,
-                {
-                  color: tema.cor.textoSuave,
-                  fontFamily: tema.fonte.texto,
-                },
-              ]}
-            >
-              Os títulos que você abrir aparecerão aqui.
-            </Text>
-          ) : (
-            renderizarGradePosteres(itensVistos, 'visto')
-          )}
-        </View>
+            )}
+          </View>
+        ) : (
+          <CarrosselHorizontal
+            titulo="Vistos por último"
+            subtitulo="Os títulos que você abriu, do mais recente para o mais antigo. Guarda até 20."
+            estiloTitulo={estiloTituloSecao}
+            gap={ehDesktop ? 16 : 12}
+          >
+            {itensVistos.map((item) => {
+              const tipoRotulo = item.kind === 'tv' ? 'Série' : 'Filme';
+              const subtituloCurto = item.year ? `${tipoRotulo} · ${item.year}` : tipoRotulo;
+              const acoesItem =
+                item.kind === 'movie' || item.kind === 'tv'
+                  ? acoesCard.construirAcoesCard({
+                      mediaType: item.kind,
+                      tmdbId: item.id,
+                      title: item.title,
+                      year: item.year,
+                      posterPath: item.posterOrProfilePath,
+                    })
+                  : null;
+
+              return (
+                <View
+                  key={`visto-${item.kind}-${item.id}`}
+                  style={{ width: larguraCarrossel, alignSelf: 'stretch' }}
+                >
+                  <CardPoster
+                    titulo={item.title}
+                    subtitulo={subtituloCurto}
+                    posterPath={item.posterOrProfilePath}
+                    acoesCard={acoesItem}
+                    notaTmdb={item.tmdbVoteAverage}
+                    notaImdb={item.imdbRating}
+                    notaAssisteAi={item.assisteAiRating}
+                    accessibilityLabel={`${item.title}. ${subtituloCurto}. Abrir página`}
+                    onPress={() => router.push(rotaParaItem(item))}
+                  />
+                </View>
+              );
+            })}
+          </CarrosselHorizontal>
+        )}
 
         {itensProximasAtracoes.length > 0 ? (
           <View style={estilos.blocoSecao}>

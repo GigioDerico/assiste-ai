@@ -377,7 +377,7 @@ describe('Tela 2 · Bilheteria e Buscar (app/(abas)/index.tsx)', () => {
     });
   });
 
-  test('exibe nota do usuário no rodapé do card e 3 ícones de ação rápida no topo', async () => {
+  test('não exibe nota pessoal no rodapé do card e mantém 3 ícones de ação rápida no topo', async () => {
     const mapa = criarMapaEstadosUsuario(
       [
         {
@@ -407,8 +407,8 @@ describe('Tela 2 · Bilheteria e Buscar (app/(abas)/index.tsx)', () => {
 
     await renderizarBusca();
 
-    expect(screen.getByText('Sua')).toBeTruthy();
-    expect(screen.getByText('9')).toBeTruthy();
+    expect(screen.queryByText('Sua')).toBeNull();
+    expect(screen.queryByText('9')).toBeNull();
     expect(
       screen.getByRole('button', { name: 'Desmarcar Oppenheimer como assistido' })
         .props.accessibilityState?.selected,
@@ -658,5 +658,36 @@ describe('Tela 2 · Bilheteria e Buscar (app/(abas)/index.tsx)', () => {
 
     await fireEvent.press(screen.getByText('Peaky Blinders · Temporada 1'));
     expect(mockPush).toHaveBeenCalledWith('/titulo/serie/60574?temporada=1');
+  });
+
+  test('exibe a pílula com a média do Assiste Aí no card quando o título tem avaliações', async () => {
+    mockUseLancamentosSemana.mockReturnValue(
+      criarResultadoQuery<DestaquesSemana>({
+        data: {
+          filmes: [
+            {
+              kind: 'movie',
+              id: 872585,
+              title: 'Oppenheimer',
+              year: 2023,
+              posterOrProfilePath: '/oppenheimer.jpg',
+              genresOrKnownFor: ['Drama'],
+              tmdbVoteAverage: 8.1,
+              imdbRating: 8.3,
+              assisteAiRating: 8.5,
+              assisteAiVotes: 2,
+            },
+          ],
+          series: [],
+          maisBemAvaliados: [],
+          pessoas: [],
+        },
+      }) as unknown as ReturnType<typeof useLancamentosSemana>,
+    );
+
+    await renderizarBusca();
+
+    expect(screen.getByText('Assiste Aí')).toBeTruthy();
+    expect(screen.getByText('8,5')).toBeTruthy();
   });
 });

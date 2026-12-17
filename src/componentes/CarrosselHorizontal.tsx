@@ -19,6 +19,7 @@ import { useResponsivo } from '../temas/useResponsivo';
 
 export interface CarrosselHorizontalProps {
   titulo: string;
+  subtitulo?: string;
   estiloTitulo: StyleProp<TextStyle>;
   gap?: number;
   onCarregarMais?: () => void;
@@ -45,6 +46,7 @@ function IconeSeta({ direcao, cor }: { direcao: 'esq' | 'dir'; cor: string }) {
 /** Carrossel horizontal com rolagem e botões laterais `<` e `>` no web/desktop. */
 export function CarrosselHorizontal({
   titulo,
+  subtitulo,
   estiloTitulo,
   gap = 16,
   onCarregarMais,
@@ -83,7 +85,19 @@ export function CarrosselHorizontal({
   return (
     <View style={estilos.bloco}>
       <View style={estilos.cabecalho}>
-        <Text style={[estiloTitulo, estilos.tituloFlex]}>{titulo}</Text>
+        <View style={estilos.tituloFlex}>
+          <Text style={estiloTitulo}>{titulo}</Text>
+          {subtitulo ? (
+            <Text
+              style={[
+                estilos.subtitulo,
+                { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+              ]}
+            >
+              {subtitulo}
+            </Text>
+          ) : null}
+        </View>
 
         {mostrarControles ? (
           <View style={estilos.controles}>
@@ -210,6 +224,11 @@ const estilos = StyleSheet.create({
   tituloFlex: {
     flex: 1,
     minWidth: 0,
+    gap: 2,
+  },
+  subtitulo: {
+    fontSize: 13,
+    lineHeight: 18,
   },
   controles: {
     flexDirection: 'row',

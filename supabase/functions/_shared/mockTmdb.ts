@@ -10,6 +10,8 @@ export type SearchItem = {
   knownForDepartment?: string;
   tmdbVoteAverage?: number | null;
   imdbRating?: number | null;
+  assisteAiRating?: number | null;
+  assisteAiVotes?: number | null;
 };
 
 export type SearchResponse = {
@@ -81,6 +83,7 @@ export type OndeAssistirBrasil = {
   flatrate: ProvedorStreaming[];
   rent: ProvedorStreaming[];
   buy: ProvedorStreaming[];
+  inTheaters?: boolean;
 };
 
 export type DetalhesTituloTmdb = {

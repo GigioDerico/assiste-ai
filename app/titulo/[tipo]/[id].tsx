@@ -580,6 +580,18 @@ export default function TituloScreen() {
   const metadados = formatarMetadadosTitulo(titulo);
   const notasExternas = notasQuery.data ?? null;
   const avaliacoesApp = avaliacoesComunidade.data ?? [];
+  const notasValidasComunidade = avaliacoesApp.filter(
+    (item) => typeof item.score === 'number' && Number.isFinite(item.score) && item.score > 0,
+  );
+  const totalAvaliacoesAssisteAi = notasValidasComunidade.length;
+  const mediaAssisteAi =
+    totalAvaliacoesAssisteAi > 0
+      ? Math.round(
+          (notasValidasComunidade.reduce((acc, item) => acc + (item.score ?? 0), 0) /
+            totalAvaliacoesAssisteAi) *
+            10,
+        ) / 10
+      : null;
   const resenhas = titulo.reviews.slice(0, MAX_RESENHAS_EXIBIDAS);
   const linhasDetalhes = montarLinhasDetalhes(titulo);
   const paresTemporadas = agruparEmPares(titulo.seasons);
@@ -1212,6 +1224,8 @@ export default function TituloScreen() {
               rottenTomatoes={notasExternas?.rottenTomatoes ?? null}
               metacritic={notasExternas?.metacritic ?? null}
               tmdbVoteAverage={titulo.tmdbVoteAverage}
+              assisteAiRating={mediaAssisteAi}
+              assisteAiVotes={totalAvaliacoesAssisteAi}
               minhaNota={registroPrincipal?.score ?? null}
               mediaType={titulo.mediaType}
             />

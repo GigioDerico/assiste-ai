@@ -14,10 +14,12 @@ import { usePerfil } from '../../../src/dados/consultas/perfil';
 import { useSelosTitulo, useToggleSelo } from '../../../src/dados/consultas/selos';
 import { useSession } from '../../../src/dados/sessao';
 import {
+  useAvaliacoesComunidadeTitulo,
   useNotasExternas,
   useRegistrarVistoPorUltimo,
   useTituloDetalhes,
   useTraduzirTexto,
+  type AvaliacaoComunidadeTitulo,
   type DetalhesTitulo,
   type NotasExternas,
 } from '../../../src/dados/consultas/titulo';
@@ -89,6 +91,8 @@ jest.mock('../../../src/dados/sessao', () => ({
   useSessionOpcional: () => null,
 }));
 
+const mockUseAvaliacoesComunidadeTitulo =
+  useAvaliacoesComunidadeTitulo as jest.MockedFunction<typeof useAvaliacoesComunidadeTitulo>;
 const mockUseTituloDetalhes = useTituloDetalhes as jest.MockedFunction<typeof useTituloDetalhes>;
 const mockUseNotasExternas = useNotasExternas as jest.MockedFunction<typeof useNotasExternas>;
 const mockUseTraduzirTexto = useTraduzirTexto as jest.MockedFunction<typeof useTraduzirTexto>;
@@ -247,6 +251,11 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
     mockDesmarcarAssistido = jest.fn().mockResolvedValue(undefined);
     mockToggleQueroAssistir = jest.fn().mockResolvedValue(true);
 
+    mockUseAvaliacoesComunidadeTitulo.mockReturnValue(
+      criarQueryResultado<AvaliacaoComunidadeTitulo[]>({ data: [] }) as unknown as ReturnType<
+        typeof useAvaliacoesComunidadeTitulo
+      >,
+    );
     mockUseTraduzirTexto.mockReturnValue({
       mutateAsync: mockMutateAsync,
     } as unknown as ReturnType<typeof useTraduzirTexto>);
@@ -416,12 +425,13 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
     expect(screen.getByText('Drama')).toBeTruthy();
     expect(screen.getByText('História')).toBeTruthy();
 
-    expect(screen.getAllByTestId('cartao-nota')).toHaveLength(5);
+    expect(screen.getAllByTestId('cartao-nota')).toHaveLength(6);
     expect(screen.getByText('8,3')).toBeTruthy();
     expect(screen.getByText('IMDb · 954 mil votos')).toBeTruthy();
     expect(screen.getByText('93%')).toBeTruthy();
     expect(screen.getByText('90')).toBeTruthy();
     expect(screen.getByText('8,1')).toBeTruthy();
+    expect(screen.getByText('Assiste Aí · sem avaliações')).toBeTruthy();
     expect(screen.getByText('Sua nota')).toBeTruthy();
 
     expect(screen.getByRole('button', { name: 'Já assisti' })).toBeTruthy();
@@ -524,9 +534,10 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
     await renderizarTela();
 
     expect(screen.getByText('Oppenheimer')).toBeTruthy();
-    expect(screen.getAllByTestId('cartao-nota')).toHaveLength(5);
-    expect(screen.getAllByText('–')).toHaveLength(5);
+    expect(screen.getAllByTestId('cartao-nota')).toHaveLength(6);
+    expect(screen.getAllByText('–')).toHaveLength(6);
     expect(screen.getByText('IMDb · sem votos')).toBeTruthy();
+    expect(screen.getByText('Assiste Aí · sem avaliações')).toBeTruthy();
     expect(screen.getByText('8,1')).toBeTruthy();
   });
 
@@ -831,5 +842,88 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
       displayName: null,
       avatarUrl: null,
     });
+  });
+
+  test('exibe destaque NOS CINEMAS no bloco Onde assistir quando filme sem streaming está em cartaz', async () => {
+    mockUseTituloDetalhes.mockReturnValue(
+      criarQueryResultado<DetalhesTitulo>({
+        data: {
+          ...OPPENHEIMER,
+          watchProviders: {
+            link: null,
+            flatrate: [],
+            rent: [],
+            buy: [],
+            inTheaters: true,
+          },
+        },
+      }) as unknown as ReturnType<typeof useTituloDetalhes>,
+    );
+    mockUseNotasExternas.mockReturnValue(
+      criarQueryResultado<NotasExternas | null>({ data: null }) as unknown as ReturnType<
+        typeof useNotasExternas
+      >,
+    );
+
+    await renderizarTela();
+
+    expect(screen.getByText('Onde assistir')).toBeTruthy();
+    expect(screen.getByText('NOS CINEMAS')).toBeTruthy();
+    expect(screen.getByText('em cartaz no Brasil')).toBeTruthy();
+    expect(screen.getByLabelText('Logo Cinemas')).toBeTruthy();
+    expect(screen.getByText('Cinemas')).toBeTruthy();
+    expect(screen.queryByText('Não está em streaming no Brasil agora.')).toBeNull();
+  });
+
+  test('exibe média e contagem do Assiste Aí na faixa de notas a partir das avaliações dos usuários', async () => {
+    mockUseTituloDetalhes.mockReturnValue(
+      criarQueryResultado<DetalhesTitulo>({ data: OPPENHEIMER }) as unknown as ReturnType<
+        typeof useTituloDetalhes
+      >,
+    );
+    mockUseNotasExternas.mockReturnValue(
+      criarQueryResultado<NotasExternas | null>({ data: NOTAS_OPPENHEIMER }) as unknown as ReturnType<
+        typeof useNotasExternas
+      >,
+    );
+    mockUseAvaliacoesComunidadeTitulo.mockReturnValue(
+      criarQueryResultado<AvaliacaoComunidadeTitulo[]>({
+        data: [
+          {
+            id: 'av-1',
+            userId: 'u-1',
+            displayName: 'Ana',
+            avatarUrl: null,
+            seasonNumber: null,
+            score: 8,
+            scoreStory: null,
+            scoreActing: null,
+            scoreAudiovisual: null,
+            comment: 'Muito bom',
+            watchedOn: '2026-12-10',
+            updatedAt: '2026-12-10T12:00:00Z',
+          },
+          {
+            id: 'av-2',
+            userId: 'u-2',
+            displayName: 'Beto',
+            avatarUrl: null,
+            seasonNumber: null,
+            score: 9,
+            scoreStory: null,
+            scoreActing: null,
+            scoreAudiovisual: null,
+            comment: null,
+            watchedOn: '2026-12-11',
+            updatedAt: '2026-12-11T12:00:00Z',
+          },
+        ],
+      }) as unknown as ReturnType<typeof useAvaliacoesComunidadeTitulo>,
+    );
+
+    await renderizarTela();
+
+    expect(screen.getByText('8,5')).toBeTruthy();
+    expect(screen.getByText('Assiste Aí · 2 avaliações')).toBeTruthy();
   });
 });

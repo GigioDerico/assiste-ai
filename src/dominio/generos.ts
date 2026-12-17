@@ -26,8 +26,8 @@ export const GENEROS_UNIFICADOS: readonly GeneroUnificado[] = [
   { id: 'misterio', nome: 'Mistério', movieIds: [9648], tvIds: [9648] },
   { id: 'musica', nome: 'Música', movieIds: [10402], tvIds: [] },
   { id: 'romance', nome: 'Romance', movieIds: [10749], tvIds: [] },
+  { id: 'suspense', nome: 'Suspense', movieIds: [53], tvIds: [9648] },
   { id: 'terror', nome: 'Terror', movieIds: [27], tvIds: [] },
-  { id: 'thriller', nome: 'Thriller', movieIds: [53], tvIds: [] },
   { id: 'faroeste', nome: 'Faroeste', movieIds: [37], tvIds: [37] },
 ];
 

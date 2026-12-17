@@ -10,6 +10,8 @@ export interface ItemBusca {
   knownForDepartment?: string;
   tmdbVoteAverage?: number | null;
   imdbRating?: number | null;
+  assisteAiRating?: number | null;
+  assisteAiVotes?: number | null;
 }
 
 export interface RespostaBuscaTmdb {

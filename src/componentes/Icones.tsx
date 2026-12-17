@@ -348,3 +348,32 @@ export function IconeCalendario({ cor, tamanho = 20 }: IconeProps) {
     </Svg>
   );
 }
+
+/** Ícone de claquete de cinema usado no bloco Onde assistir quando está em cartaz. */
+export function IconeCinema({ cor, tamanho = 26 }: IconeProps) {
+  return (
+    <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
+      <Rect x={3} y={9} width={18} height={12} rx={2.2} stroke={cor} strokeWidth={1.9} />
+      <Path
+        d="M3 9 19.5 4.6l1.1 3.7L4.1 12.7"
+        stroke={cor}
+        strokeWidth={1.9}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M7.8 7.8 9.6 10.6M13.2 6.3l1.8 2.8"
+        stroke={cor}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+      />
+      <Path
+        d="M10.4 13v4.4l4-2.2-4-2.2z"
+        fill={cor}
+        stroke={cor}
+        strokeWidth={1.2}
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}

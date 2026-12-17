@@ -69,7 +69,7 @@ const GENEROS_TMDB_PT_BR: Record<number, string> = {
   10749: 'Romance',
   878: 'Ficção científica',
   10770: 'Cinema TV',
-  53: 'Thriller',
+  53: 'Suspense',
   10752: 'Guerra',
   37: 'Faroeste',
   10759: 'Ação e Aventura',
@@ -228,6 +228,15 @@ type TmdbPessoaDetalhesRaw = {
   translations?: {
     translations?: TmdbTranslationRaw[];
   };
+  release_dates?: {
+    results?: Array<{
+      iso_3166_1?: string;
+      release_dates?: Array<{
+        type?: number;
+        release_date?: string;
+      }>;
+    }>;
+  };
   'watch/providers'?: {
     results?: {
       BR?: {
@@ -291,6 +300,15 @@ type TmdbTituloDetalhesRaw = {
   };
   translations?: {
     translations?: TmdbTranslationRaw[];
+  };
+  release_dates?: {
+    results?: Array<{
+      iso_3166_1?: string;
+      release_dates?: Array<{
+        type?: number;
+        release_date?: string;
+      }>;
+    }>;
   };
   'watch/providers'?: {
     results?: {
@@ -663,6 +681,7 @@ function criarRepoCachePadrao(): RepositorioCacheTitulos | null {
 function ehDetalhesTituloTmdbValido(valor: unknown): valor is DetalhesTituloTmdb {
   if (!valor || typeof valor !== 'object') return false;
   const v = valor as Record<string, unknown>;
+  const wp = v.watchProviders;
   return (
     (v.mediaType === 'movie' || v.mediaType === 'tv') &&
     typeof v.tmdbId === 'number' &&
@@ -674,7 +693,9 @@ function ehDetalhesTituloTmdbValido(valor: unknown): valor is DetalhesTituloTmdb
     Array.isArray(v.cast) &&
     Array.isArray(v.seasons) &&
     Array.isArray(v.reviews) &&
-    'watchProviders' in v
+    wp !== null &&
+    typeof wp === 'object' &&
+    typeof (wp as Record<string, unknown>).inTheaters === 'boolean'
   );
 }
 
@@ -748,23 +769,67 @@ function mapearProvedoresTmdb(
   return resultado;
 }
 
-function mapearOndeAssistirBrasil(raw: TmdbTituloDetalhesRaw): OndeAssistirBrasil | null {
-  const br = raw['watch/providers']?.results?.BR;
-  if (!br) return null;
+const JANELA_CINEMAS_DIAS = 90;
+const ANTECEDENCIA_ESTREIA_DIAS = 2;
+const MS_POR_DIA = 86_400_000;
 
-  const flatrate = mapearProvedoresTmdb(br.flatrate);
-  const rent = mapearProvedoresTmdb(br.rent);
-  const buy = mapearProvedoresTmdb(br.buy);
+function dentroJanelaTeatral(dataTexto: unknown, agoraMs: number): boolean {
+  if (typeof dataTexto !== 'string' || dataTexto.trim().length === 0) {
+    return false;
+  }
+  const timestamp = Date.parse(dataTexto.trim());
+  if (!Number.isFinite(timestamp)) {
+    return false;
+  }
+  const diffDias = (agoraMs - timestamp) / MS_POR_DIA;
+  return diffDias >= -ANTECEDENCIA_ESTREIA_DIAS && diffDias <= JANELA_CINEMAS_DIAS;
+}
 
-  if (flatrate.length === 0 && rent.length === 0 && buy.length === 0) {
-    return null;
+/** Verifica se o filme possui estreia teatral recente (até 90 dias) no Brasil, EUA ou data global. */
+export function filmeEstaEmCartazNosCinemas(
+  raw: TmdbTituloDetalhesRaw,
+  mediaType: 'movie' | 'tv',
+  agoraMs = Date.now(),
+): boolean {
+  if (mediaType !== 'movie') {
+    return false;
   }
 
+  const regioes = Array.isArray(raw.release_dates?.results)
+    ? raw.release_dates.results
+    : [];
+
+  for (const pais of ['BR', 'US']) {
+    const entradaPais = regioes.find((r) => r?.iso_3166_1 === pais);
+    const datasTeatrais = Array.isArray(entradaPais?.release_dates)
+      ? entradaPais.release_dates.filter(
+          (d) => d?.type === 1 || d?.type === 2 || d?.type === 3,
+        )
+      : [];
+    if (datasTeatrais.some((d) => dentroJanelaTeatral(d.release_date, agoraMs))) {
+      return true;
+    }
+  }
+
+  return dentroJanelaTeatral(raw.release_date, agoraMs);
+}
+
+function mapearOndeAssistirBrasil(
+  raw: TmdbTituloDetalhesRaw,
+  mediaType: 'movie' | 'tv',
+): OndeAssistirBrasil {
+  const br = raw['watch/providers']?.results?.BR;
+  const flatrate = mapearProvedoresTmdb(br?.flatrate);
+  const rent = mapearProvedoresTmdb(br?.rent);
+  const buy = mapearProvedoresTmdb(br?.buy);
+  const inTheaters = filmeEstaEmCartazNosCinemas(raw, mediaType);
+
   return {
-    link: typeof br.link === 'string' && br.link.trim() ? br.link.trim() : null,
+    link: typeof br?.link === 'string' && br.link.trim() ? br.link.trim() : null,
     flatrate,
     rent,
     buy,
+    inTheaters,
   };
 }
 
@@ -904,27 +969,18 @@ function mapearDetalhesTituloTmdb(
     cast,
     seasons,
     reviews,
-    watchProviders: mapearOndeAssistirBrasil(raw),
+    watchProviders: mapearOndeAssistirBrasil(raw, mediaType),
   };
 }
 
-async function anexarNotasImdbEmCache(itens: SearchItem[]): Promise<SearchItem[]> {
-  const url = Deno.env.get('SUPABASE_URL')?.trim() ?? '';
-  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')?.trim() ?? '';
-  if (!url || !serviceRoleKey) {
-    return itens;
-  }
-
-  const titulos = itens.filter((item) => item.kind === 'movie' || item.kind === 'tv');
-  if (titulos.length === 0) {
-    return itens;
-  }
-
-  const ids = Array.from(new Set(titulos.map((item) => item.id)));
-  const chavesBuscadas = new Set(titulos.map((item) => `${item.kind}:${item.id}`));
+async function buscarMapaImdbPorChave(
+  adminClient: ReturnType<typeof criarClienteAdmin>,
+  ids: number[],
+  chavesBuscadas: Set<string>,
+): Promise<Map<string, number>> {
+  const resultado = new Map<string, number>();
 
   try {
-    const adminClient = criarClienteAdmin();
     const { data: linhasTitulos, error: erroTitulos } = await adminClient
       .from('titles')
       .select('media_type, tmdb_id, imdb_id')
@@ -932,7 +988,7 @@ async function anexarNotasImdbEmCache(itens: SearchItem[]): Promise<SearchItem[]
       .not('imdb_id', 'is', null);
 
     if (erroTitulos || !linhasTitulos || linhasTitulos.length === 0) {
-      return itens;
+      return resultado;
     }
 
     const mapaImdbPorChave = new Map<string, string>();
@@ -959,7 +1015,7 @@ async function anexarNotasImdbEmCache(itens: SearchItem[]): Promise<SearchItem[]
     }
 
     if (imdbIds.size === 0) {
-      return itens;
+      return resultado;
     }
 
     const { data: linhasRatings, error: erroRatings } = await adminClient
@@ -969,7 +1025,7 @@ async function anexarNotasImdbEmCache(itens: SearchItem[]): Promise<SearchItem[]
       .not('imdb_rating', 'is', null);
 
     if (erroRatings || !linhasRatings || linhasRatings.length === 0) {
-      return itens;
+      return resultado;
     }
 
     const mapaNotaPorImdb = new Map<string, number>();
@@ -977,7 +1033,11 @@ async function anexarNotasImdbEmCache(itens: SearchItem[]): Promise<SearchItem[]
       imdb_id?: unknown;
       imdb_rating?: unknown;
     }>) {
-      if (typeof linha.imdb_id === 'string' && linha.imdb_rating !== null && linha.imdb_rating !== undefined) {
+      if (
+        typeof linha.imdb_id === 'string' &&
+        linha.imdb_rating !== null &&
+        linha.imdb_rating !== undefined
+      ) {
         const valor =
           typeof linha.imdb_rating === 'number'
             ? linha.imdb_rating
@@ -988,7 +1048,101 @@ async function anexarNotasImdbEmCache(itens: SearchItem[]): Promise<SearchItem[]
       }
     }
 
-    if (mapaNotaPorImdb.size === 0) {
+    for (const [chave, imdbId] of mapaImdbPorChave.entries()) {
+      const nota = mapaNotaPorImdb.get(imdbId);
+      if (nota !== undefined) {
+        resultado.set(chave, nota);
+      }
+    }
+  } catch (err) {
+    console.error('Falha ao buscar notas IMDb em cache:', err);
+  }
+
+  return resultado;
+}
+
+async function buscarMapaAssisteAiPorChave(
+  adminClient: ReturnType<typeof criarClienteAdmin>,
+  ids: number[],
+  chavesBuscadas: Set<string>,
+): Promise<Map<string, { rating: number; votes: number }>> {
+  const resultado = new Map<string, { rating: number; votes: number }>();
+
+  try {
+    const { data: linhasNotas, error: erroNotas } = await adminClient
+      .from('watch_entries')
+      .select('media_type, tmdb_id, score')
+      .in('tmdb_id', ids)
+      .not('score', 'is', null);
+
+    if (erroNotas || !linhasNotas || linhasNotas.length === 0) {
+      return resultado;
+    }
+
+    const acumulados = new Map<string, { soma: number; total: number }>();
+
+    for (const linha of linhasNotas as Array<{
+      media_type?: unknown;
+      tmdb_id?: unknown;
+      score?: unknown;
+    }>) {
+      if (
+        (linha.media_type === 'movie' || linha.media_type === 'tv') &&
+        typeof linha.tmdb_id === 'number'
+      ) {
+        const chave = `${linha.media_type}:${linha.tmdb_id}`;
+        if (!chavesBuscadas.has(chave)) {
+          continue;
+        }
+        const score =
+          typeof linha.score === 'number' ? linha.score : Number(linha.score);
+        if (Number.isFinite(score) && score > 0) {
+          const atual = acumulados.get(chave) ?? { soma: 0, total: 0 };
+          atual.soma += score;
+          atual.total += 1;
+          acumulados.set(chave, atual);
+        }
+      }
+    }
+
+    for (const [chave, { soma, total }] of acumulados.entries()) {
+      if (total > 0) {
+        resultado.set(chave, {
+          rating: Math.round((soma / total) * 10) / 10,
+          votes: total,
+        });
+      }
+    }
+  } catch (err) {
+    console.error('Falha ao calcular médias do Assiste Aí:', err);
+  }
+
+  return resultado;
+}
+
+async function anexarNotasImdbEmCache(itens: SearchItem[]): Promise<SearchItem[]> {
+  const url = Deno.env.get('SUPABASE_URL')?.trim() ?? '';
+  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')?.trim() ?? '';
+  if (!url || !serviceRoleKey) {
+    return itens;
+  }
+
+  const titulos = itens.filter((item) => item.kind === 'movie' || item.kind === 'tv');
+  if (titulos.length === 0) {
+    return itens;
+  }
+
+  const ids = Array.from(new Set(titulos.map((item) => item.id)));
+  const chavesBuscadas = new Set(titulos.map((item) => `${item.kind}:${item.id}`));
+
+  try {
+    const adminClient = criarClienteAdmin();
+    const [mapaImdb, mapaAssisteAi] = await Promise.all([
+      buscarMapaImdbPorChave(adminClient, ids, chavesBuscadas),
+      buscarMapaAssisteAiPorChave(adminClient, ids, chavesBuscadas),
+    ]);
+
+    if (mapaImdb.size === 0 && mapaAssisteAi.size === 0) {
       return itens;
     }
 
@@ -996,12 +1150,24 @@ async function anexarNotasImdbEmCache(itens: SearchItem[]): Promise<SearchItem[]
       if (item.kind !== 'movie' && item.kind !== 'tv') {
         return item;
       }
-      const imdbId = mapaImdbPorChave.get(`${item.kind}:${item.id}`);
-      const imdbRating = imdbId ? (mapaNotaPorImdb.get(imdbId) ?? null) : null;
-      return imdbRating !== null ? { ...item, imdbRating } : item;
+      const chave = `${item.kind}:${item.id}`;
+      const imdbRating = mapaImdb.get(chave) ?? null;
+      const assisteAi = mapaAssisteAi.get(chave) ?? null;
+
+      if (imdbRating === null && assisteAi === null) {
+        return item;
+      }
+
+      return {
+        ...item,
+        ...(imdbRating !== null ? { imdbRating } : {}),
+        ...(assisteAi !== null
+          ? { assisteAiRating: assisteAi.rating, assisteAiVotes: assisteAi.votes }
+          : {}),
+      };
     });
   } catch (err) {
-    console.error('Falha ao anexar notas IMDb em cache:', err);
+    console.error('Falha ao anexar notas em cache:', err);
     return itens;
   }
 }
@@ -1108,9 +1274,13 @@ export async function buscarDetalhesTitulo(
     }
   }
 
+  const extras =
+    params.mediaType === 'movie'
+      ? 'credits,external_ids,reviews,translations,watch/providers,release_dates'
+      : 'credits,external_ids,reviews,translations,watch/providers';
   const url =
     `${TMDB_BASE_URL}/${params.mediaType}/${params.tmdbId}` +
-    `?language=pt-BR&append_to_response=credits,external_ids,reviews,translations,watch/providers`;
+    `?language=pt-BR&append_to_response=${extras}`;
 
   const raw = await buscarJsonTmdb<TmdbTituloDetalhesRaw>(
     url,
@@ -1131,6 +1301,50 @@ export async function buscarDetalhesTitulo(
 
 const MAX_LANCAMENTOS_SEMANA = 10;
 
+function formatarDataIsoDeslocada(dias: number, agoraMs = Date.now()): string {
+  return new Date(agoraMs + dias * MS_POR_DIA).toISOString().slice(0, 10);
+}
+
+function construirUrlsLancamentosFilmes(page: number): {
+  urlCinemas: string;
+  urlStreaming: string;
+} {
+  return {
+    urlCinemas: `${TMDB_BASE_URL}/movie/now_playing?language=pt-BR&region=BR&page=${page}&include_adult=false`,
+    urlStreaming:
+      `${TMDB_BASE_URL}/discover/movie?language=pt-BR&watch_region=BR` +
+      `&with_watch_monetization_types=${encodeURIComponent('flatrate|rent|buy|free|ads')}` +
+      `&primary_release_date.gte=${formatarDataIsoDeslocada(-120)}` +
+      `&primary_release_date.lte=${formatarDataIsoDeslocada(30)}` +
+      `&sort_by=popularity.desc&page=${page}&include_adult=false`,
+  };
+}
+
+function construirUrlLancamentosSeries(page: number): string {
+  return (
+    `${TMDB_BASE_URL}/discover/tv?language=pt-BR&watch_region=BR` +
+    `&with_watch_monetization_types=${encodeURIComponent('flatrate|rent|buy|free|ads')}` +
+    `&air_date.gte=${formatarDataIsoDeslocada(-60)}` +
+    `&air_date.lte=${formatarDataIsoDeslocada(30)}` +
+    `&without_genres=${encodeURIComponent('10763,10767')}` +
+    `&sort_by=popularity.desc&page=${page}&include_adult=false`
+  );
+}
+
+function mesclarResultadosSemDuplicatas(
+  primarios: TmdbSearchRawItem[],
+  secundarios: TmdbSearchRawItem[],
+): TmdbSearchRawItem[] {
+  const vistos = new Set<number>();
+  const resultado: TmdbSearchRawItem[] = [];
+  for (const item of [...primarios, ...secundarios]) {
+    if (typeof item.id !== 'number' || vistos.has(item.id)) continue;
+    vistos.add(item.id);
+    resultado.push(item);
+  }
+  return resultado;
+}
+
 export type RespostaLancamentosSemana = {
   filmes: SearchItem[];
   series: SearchItem[];
@@ -1140,7 +1354,8 @@ export type RespostaLancamentosSemana = {
 };
 
 /**
- * Busca 10 lançamentos de filmes, 10 lançamentos de séries e 10 mais bem avaliados
+ * Busca 10 lançamentos de filmes (nos cinemas ou streamings do Brasil),
+ * 10 lançamentos de séries (em streamings do Brasil) e 10 mais bem avaliados
  * da semana no TMDB em paralelo.
  */
 export async function buscarLancamentosSemana(opcoes?: {
@@ -1161,30 +1376,32 @@ export async function buscarLancamentosSemana(opcoes?: {
   }
 
   const fetchFn = opcoes?.fetchImpl ?? fetch;
-  const [rawFilmes, rawSeries, rawTrending, rawPessoas] = await Promise.all([
-    buscarJsonTmdb<TmdbSearchRawResponse>(
-      `${TMDB_BASE_URL}/movie/now_playing?language=pt-BR&region=BR&page=1&include_adult=false`,
-      token,
-      fetchFn,
-    ),
-    buscarJsonTmdb<TmdbSearchRawResponse>(
-      `${TMDB_BASE_URL}/tv/on_the_air?language=pt-BR&page=1&include_adult=false`,
-      token,
-      fetchFn,
-    ),
-    buscarJsonTmdb<TmdbSearchRawResponse>(
-      `${TMDB_BASE_URL}/trending/all/week?language=pt-BR&include_adult=false`,
-      token,
-      fetchFn,
-    ),
-    buscarJsonTmdb<TmdbSearchRawResponse>(
-      `${TMDB_BASE_URL}/trending/person/week?language=pt-BR&include_adult=false`,
-      token,
-      fetchFn,
-    ),
-  ]);
+  const { urlCinemas, urlStreaming } = construirUrlsLancamentosFilmes(1);
+  const urlSeriesBr = construirUrlLancamentosSeries(1);
 
-  const filmesMapeados = (rawFilmes.results ?? [])
+  const [rawFilmesCinemas, rawFilmesStreaming, rawSeries, rawTrending, rawPessoas] =
+    await Promise.all([
+      buscarJsonTmdb<TmdbSearchRawResponse>(urlCinemas, token, fetchFn),
+      buscarJsonTmdb<TmdbSearchRawResponse>(urlStreaming, token, fetchFn),
+      buscarJsonTmdb<TmdbSearchRawResponse>(urlSeriesBr, token, fetchFn),
+      buscarJsonTmdb<TmdbSearchRawResponse>(
+        `${TMDB_BASE_URL}/trending/all/week?language=pt-BR&include_adult=false`,
+        token,
+        fetchFn,
+      ),
+      buscarJsonTmdb<TmdbSearchRawResponse>(
+        `${TMDB_BASE_URL}/trending/person/week?language=pt-BR&include_adult=false`,
+        token,
+        fetchFn,
+      ),
+    ]);
+
+  const filmesMesclados = mesclarResultadosSemDuplicatas(
+    rawFilmesCinemas.results ?? [],
+    rawFilmesStreaming.results ?? [],
+  );
+
+  const filmesMapeados = filmesMesclados
     .map((item) => mapearItemTmdb(item, 'movie'))
     .filter((item): item is SearchItem => item !== null)
     .slice(0, MAX_LANCAMENTOS_SEMANA);
@@ -1273,14 +1490,37 @@ export async function buscarPaginaFeed(
   }
 
   const fetchFn = opcoes?.fetchImpl ?? fetch;
+
+  if (category === 'filmes') {
+    const { urlCinemas, urlStreaming } = construirUrlsLancamentosFilmes(page);
+    const [payloadCinemas, payloadStreaming] = await Promise.all([
+      buscarJsonTmdb<TmdbSearchRawResponse>(urlCinemas, token, fetchFn),
+      buscarJsonTmdb<TmdbSearchRawResponse>(urlStreaming, token, fetchFn),
+    ]);
+    const mesclados = mesclarResultadosSemDuplicatas(
+      payloadCinemas.results ?? [],
+      payloadStreaming.results ?? [],
+    );
+    const mapeados = mesclados
+      .map((item) => mapearItemTmdb(item, 'movie'))
+      .filter((item): item is SearchItem => item !== null);
+    const results = await anexarNotasImdbEmCache(mapeados);
+
+    return {
+      results,
+      page,
+      totalPages: Math.max(
+        typeof payloadCinemas.total_pages === 'number' ? payloadCinemas.total_pages : 1,
+        typeof payloadStreaming.total_pages === 'number' ? payloadStreaming.total_pages : 1,
+      ),
+    };
+  }
+
   let url = '';
   let filtroMapeamento: SearchFilter = 'all';
 
-  if (category === 'filmes') {
-    url = `${TMDB_BASE_URL}/movie/now_playing?language=pt-BR&region=BR&page=${page}&include_adult=false`;
-    filtroMapeamento = 'movie';
-  } else if (category === 'series') {
-    url = `${TMDB_BASE_URL}/tv/on_the_air?language=pt-BR&page=${page}&include_adult=false`;
+  if (category === 'series') {
+    url = construirUrlLancamentosSeries(page);
     filtroMapeamento = 'tv';
   } else if (category === 'maisBemAvaliados') {
     url = `${TMDB_BASE_URL}/trending/all/week?language=pt-BR&page=${page}&include_adult=false`;

@@ -32,6 +32,7 @@ function invalidarConsultasTitulo(
   const tipoSelo = mediaType === 'movie' ? 'filme' : 'temporada';
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: ['estado-titulo', mediaType, tmdbId] }),
+    queryClient.invalidateQueries({ queryKey: ['avaliacoes-comunidade', mediaType, tmdbId] }),
     queryClient.invalidateQueries({ queryKey: ['watch_entries'] }),
     queryClient.invalidateQueries({ queryKey: ['watchlist'] }),
     queryClient.invalidateQueries({ queryKey: ['estado-titulos-usuario'] }),

@@ -17,7 +17,7 @@ describe('FaixaDeNotas', () => {
     await AsyncStorage.clear();
   });
 
-  test('renderiza os 5 cards de avaliação com valores formatados e destaque para Sua nota', async () => {
+  test('renderiza os 6 cards de avaliação com valores formatados e destaque para Sua nota', async () => {
     await render(
       <ThemeProvider>
         <FaixaDeNotas
@@ -26,6 +26,8 @@ describe('FaixaDeNotas', () => {
           rottenTomatoes={93}
           metacritic={90}
           tmdbVoteAverage={8.1}
+          assisteAiRating={8.5}
+          assisteAiVotes={2}
           minhaNota={9}
         />
       </ThemeProvider>,
@@ -43,6 +45,9 @@ describe('FaixaDeNotas', () => {
     expect(screen.getByText('8,1')).toBeTruthy();
     expect(screen.getByText('TMDB')).toBeTruthy();
 
+    expect(screen.getByText('8,5')).toBeTruthy();
+    expect(screen.getByText('Assiste Aí · 2 avaliações')).toBeTruthy();
+
     const minhaNotaValor = screen.getByText('9');
     expect(minhaNotaValor).toBeTruthy();
     expect(screen.getByText('Sua nota')).toBeTruthy();
@@ -56,7 +61,7 @@ describe('FaixaDeNotas', () => {
     );
 
     const cards = screen.getAllByTestId('cartao-nota');
-    expect(cards).toHaveLength(5);
+    expect(cards).toHaveLength(6);
     expect(StyleSheet.flatten(cards[0].props.style)).toEqual(
       expect.objectContaining({
         backgroundColor: temaNeutro.cor.superficie,
@@ -80,11 +85,12 @@ describe('FaixaDeNotas', () => {
       </ThemeProvider>,
     );
 
-    expect(screen.getAllByText('–')).toHaveLength(5);
+    expect(screen.getAllByText('–')).toHaveLength(6);
     expect(screen.getByText('IMDb · sem votos')).toBeTruthy();
     expect(screen.getByText('Rotten Tomatoes · sem nota na fonte')).toBeTruthy();
     expect(screen.getByText('Metacritic · sem nota na fonte')).toBeTruthy();
     expect(screen.getByText('TMDB')).toBeTruthy();
+    expect(screen.getByText('Assiste Aí · sem avaliações')).toBeTruthy();
     expect(screen.getByText('Sua nota')).toBeTruthy();
   });
 });

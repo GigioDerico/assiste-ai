@@ -20,11 +20,15 @@ jest.mock('../../sessao', () => ({
 jest.mock('../../supabase', () => ({
   supabase: {
     from: jest.fn(),
+    functions: {
+      invoke: jest.fn(),
+    },
   },
 }));
 
 const mockUseSession = useSession as jest.MockedFunction<typeof useSession>;
 const mockSupabaseFrom = supabase.from as jest.Mock;
+const mockSupabaseInvoke = supabase.functions.invoke as jest.Mock;
 
 const clientesCriados: QueryClient[] = [];
 
@@ -304,6 +308,64 @@ describe('hooks de listas (useAssistidos, useQueroAssistir, useEstadoTitulosUsua
       expect(screen.getByTestId('estado-rup').props.children).toBe(
         'Em Próximas atrações',
       );
+    });
+  });
+
+  test('useQueroAssistir hidrata via tmdb itens sem metadados na tabela titles', async () => {
+    mockSupabaseFrom.mockImplementation((tabela: string) => {
+      if (tabela === 'watchlist') {
+        return {
+          select: jest.fn().mockReturnThis(),
+          eq: jest.fn().mockReturnThis(),
+          order: jest.fn().mockResolvedValue({
+            data: [
+              {
+                user_id: 'user-123',
+                media_type: 'movie',
+                tmdb_id: 999001,
+                added_at: '2026-12-17T10:00:00.000Z',
+              },
+            ],
+            error: null,
+          }),
+        };
+      }
+
+      return {
+        select: jest.fn().mockReturnThis(),
+        in: jest.fn().mockResolvedValue({
+          data: [],
+          error: null,
+        }),
+      };
+    });
+
+    mockSupabaseInvoke.mockResolvedValue({
+      data: {
+        title: 'Filme Hidratado',
+        year: 2026,
+        posterPath: '/hidratado.jpg',
+        seasonCount: null,
+      },
+      error: null,
+    });
+
+    function TelaTeste() {
+      const { itens } = useQueroAssistir();
+      return <Text testID="titulo-hidratado">{itens[0]?.title ?? 'vazio'}</Text>;
+    }
+
+    await render(
+      <QueryClientProvider client={criarQueryClientTeste()}>
+        <TelaTeste />
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('titulo-hidratado').props.children).toBe('Filme Hidratado');
+    });
+    expect(mockSupabaseInvoke).toHaveBeenCalledWith('tmdb', {
+      body: { action: 'title', mediaType: 'movie', tmdbId: 999001 },
     });
   });
 });

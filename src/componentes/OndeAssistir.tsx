@@ -5,6 +5,7 @@ import { Image } from 'expo-image';
 import type { OndeAssistirBrasil, ProvedorStreaming } from '../dados/consultas/titulo';
 import { estiloSombraWeb } from '../temas/estiloWeb';
 import { useTema } from '../temas/ThemeProvider';
+import { IconeCinema } from './Icones';
 
 const BASE_URL_LOGO_PROVEDOR = 'https://image.tmdb.org/t/p/w92';
 
@@ -56,6 +57,9 @@ export function OndeAssistir({ mediaType, dados }: OndeAssistirProps) {
       ).filter((g) => g.provedores.length > 0)
     : [];
 
+  const emCartazNosCinemas = Boolean(dados?.inTheaters);
+  const temAlgumaOpcao = emCartazNosCinemas || grupos.length > 0;
+
   return (
     <View
       testID="bloco-onde-assistir"
@@ -105,7 +109,7 @@ export function OndeAssistir({ mediaType, dados }: OndeAssistirProps) {
         </View>
       </View>
 
-      {grupos.length === 0 ? (
+      {!temAlgumaOpcao ? (
         <Text
           style={[
             estilos.mensagemSemStreaming,
@@ -116,12 +120,61 @@ export function OndeAssistir({ mediaType, dados }: OndeAssistirProps) {
         </Text>
       ) : (
         <View style={estilos.listaGrupos}>
+          {emCartazNosCinemas ? (
+            <View style={estilos.grupoLinha}>
+              <View style={estilos.grupoRotulos}>
+                <Text
+                  style={[
+                    estilos.grupoTitulo,
+                    { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+                  ]}
+                >
+                  NOS CINEMAS
+                </Text>
+                <Text
+                  style={[
+                    estilos.grupoSubtitulo,
+                    { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                  ]}
+                >
+                  em cartaz no Brasil
+                </Text>
+              </View>
+
+              <View style={estilos.listaProvedores}>
+                <View style={estilos.itemProvedor}>
+                  <View
+                    accessibilityLabel="Logo Cinemas"
+                    style={[
+                      estilos.logoCinema,
+                      {
+                        backgroundColor: tema.cor.destaque,
+                        borderColor: tema.cor.destaque,
+                      },
+                    ]}
+                  >
+                    <IconeCinema cor={tema.cor.sobreDestaque} tamanho={26} />
+                  </View>
+                  <Text
+                    numberOfLines={2}
+                    style={[
+                      estilos.nomeProvedor,
+                      { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
+                    ]}
+                  >
+                    Cinemas
+                  </Text>
+                </View>
+              </View>
+            </View>
+          ) : null}
+
           {grupos.map((grupo, indice) => (
             <View
               key={grupo.chave}
               style={[
                 estilos.grupoLinha,
-                indice > 0 && {
+                (emCartazNosCinemas || indice > 0) && {
                   borderTopWidth: 1,
                   borderStyle: 'dashed',
                   borderTopColor: tema.cor.borda,
@@ -271,6 +324,14 @@ const estilos = StyleSheet.create({
   mensagemSemStreaming: {
     fontSize: 14,
     lineHeight: 20,
+  },
+  logoCinema: {
+    width: 48,
+    height: 48,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   listaGrupos: {
     gap: 14,

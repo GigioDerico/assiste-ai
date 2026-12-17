@@ -363,12 +363,9 @@ export default function ListasScreen() {
             const subtitulo = formatarSubtituloQueroAssistir(item);
 
             return (
-              <Pressable
+              <View
                 key={`${item.mediaType}-${item.tmdbId}`}
-                accessibilityRole="button"
-                accessibilityLabel={`${item.title}. ${subtitulo}. Abrir página`}
-                onPress={() => router.push(rotaTitulo(item.mediaType, item.tmdbId))}
-                style={({ pressed }) => [
+                style={[
                   estilos.ingressoMobile,
                   {
                     backgroundColor: tema.cor.cartao,
@@ -376,45 +373,59 @@ export default function ListasScreen() {
                     borderRadius: tema.raio.cartao,
                     shadowColor: tema.extras.sombraCor,
                   },
-                  pressed && estilos.pressionado,
                 ]}
               >
-                <View style={estilos.ingressoPosterMobile}>
-                  <Poster
-                    caminho={item.posterPath}
-                    largura={44}
-                    altura={66}
-                    raio={8}
-                    textoAlternativo={`Capa de ${item.title}`}
-                  />
-                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${item.title}. ${subtitulo}. Abrir página`}
+                  onPress={() => router.push(rotaTitulo(item.mediaType, item.tmdbId))}
+                  style={({ pressed }) => [
+                    {
+                      flex: 1,
+                      minWidth: 0,
+                      flexDirection: 'row',
+                      alignItems: 'stretch',
+                    },
+                    pressed && estilos.pressionado,
+                  ]}
+                >
+                  <View style={estilos.ingressoPosterMobile}>
+                    <Poster
+                      caminho={item.posterPath}
+                      largura={44}
+                      altura={66}
+                      raio={8}
+                      textoAlternativo={`Capa de ${item.title}`}
+                    />
+                  </View>
 
-                <PicoteVertical tamanhoCorte={14} />
+                  <PicoteVertical tamanhoCorte={14} />
 
-                <View style={estilos.ingressoCorpoMobile}>
-                  <Text
-                    numberOfLines={2}
-                    style={[
-                      estilos.cardTitulo,
-                      { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
-                    ]}
-                  >
-                    {item.title}
-                  </Text>
-                  <Text
-                    numberOfLines={1}
-                    style={[
-                      estilos.cardSubtitulo,
-                      {
-                        color: tema.cor.textoSuave,
-                        fontFamily: tema.fonte.texto,
-                        fontVariant: ['tabular-nums'],
-                      },
-                    ]}
-                  >
-                    {subtitulo}
-                  </Text>
-                </View>
+                  <View style={estilos.ingressoCorpoMobile}>
+                    <Text
+                      numberOfLines={2}
+                      style={[
+                        estilos.cardTitulo,
+                        { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+                      ]}
+                    >
+                      {item.title}
+                    </Text>
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        estilos.cardSubtitulo,
+                        {
+                          color: tema.cor.textoSuave,
+                          fontFamily: tema.fonte.texto,
+                          fontVariant: ['tabular-nums'],
+                        },
+                      ]}
+                    >
+                      {subtitulo}
+                    </Text>
+                  </View>
+                </Pressable>
 
                 <Pressable
                   accessibilityRole="button"
@@ -439,7 +450,7 @@ export default function ListasScreen() {
                 >
                   <IconeLixeira cor={tema.cor.destaqueTexto} tamanho={18} />
                 </Pressable>
-              </Pressable>
+              </View>
             );
           })}
         </View>

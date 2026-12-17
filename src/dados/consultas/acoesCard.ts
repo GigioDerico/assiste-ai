@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 
 import type { AcoesCardPoster } from '../../componentes/CardPoster';
@@ -22,13 +23,15 @@ export interface ItemAcaoCard {
 }
 
 /** Aquece o cache em `public.titles` em segundo plano ao salvar direto de um card da Bilheteria/Pessoa. */
-async function aquecerCacheTitulo(mediaType: 'movie' | 'tv', tmdbId: number) {
+async function aquecerCacheTitulo(mediaType: 'movie' | 'tv', tmdbId: number): Promise<boolean> {
   try {
-    await supabase.functions.invoke('tmdb', {
-      body: { action: 'title', type: mediaType, id: tmdbId },
+    const { error } = await supabase.functions.invoke('tmdb', {
+      body: { action: 'title', mediaType, tmdbId },
     });
+    return !error;
   } catch {
     // Falha silenciosa: não bloqueia o usuário se a edge function estiver indisponível.
+    return false;
   }
 }
 
@@ -38,6 +41,7 @@ async function aquecerCacheTitulo(mediaType: 'movie' | 'tv', tmdbId: number) {
  */
 export function useAcoesCardTitulo() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const estadoTitulos = useEstadoTitulosUsuario();
   const meusSelos = useMeusSelos();
   const marcarAssistido = useMarcarAssistido();
@@ -63,8 +67,9 @@ export function useAcoesCardTitulo() {
     }
 
     const naListaAtual = Boolean(estado?.naLista);
+    let promessaCache: Promise<boolean> | null = null;
     if (!naListaAtual) {
-      void aquecerCacheTitulo(item.mediaType, item.tmdbId);
+      promessaCache = aquecerCacheTitulo(item.mediaType, item.tmdbId);
     }
 
     await toggleQueroAssistir.mutateAsync({
@@ -72,6 +77,13 @@ export function useAcoesCardTitulo() {
       tmdbId: item.tmdbId,
       naListaAtual,
     });
+
+    if (promessaCache) {
+      const aqueceu = await promessaCache;
+      if (aqueceu) {
+        await queryClient.invalidateQueries({ queryKey: ['watchlist'] });
+      }
+    }
   }
 
   async function alternarAssistido(item: ItemAcaoCard) {
@@ -90,12 +102,17 @@ export function useAcoesCardTitulo() {
       return;
     }
 
-    void aquecerCacheTitulo(item.mediaType, item.tmdbId);
+    const promessaCache = aquecerCacheTitulo(item.mediaType, item.tmdbId);
     await marcarAssistido.mutateAsync({
       mediaType: item.mediaType,
       tmdbId: item.tmdbId,
     });
     setItemClassificar(item);
+
+    const aqueceu = await promessaCache;
+    if (aqueceu) {
+      await queryClient.invalidateQueries({ queryKey: ['watch_entries'] });
+    }
   }
 
   async function alternarSelo(item: ItemAcaoCard) {

@@ -264,7 +264,13 @@ function criarDetalhesExemplo(parcial: Partial<DetalhesTituloTmdb> = {}): Detalh
     cast: [],
     seasons: [],
     reviews: [],
-    watchProviders: null,
+    watchProviders: {
+      link: null,
+      flatrate: [],
+      rent: [],
+      buy: [],
+      inTheaters: false,
+    },
     ...parcial,
   };
 }
@@ -404,7 +410,7 @@ Deno.test('buscarDetalhesTitulo rebusca no TMDB quando cache expirado (>= 24h) e
 
   assertEquals(
     requestedUrl,
-    'https://api.themoviedb.org/3/movie/872585?language=pt-BR&append_to_response=credits,external_ids,reviews,translations,watch/providers',
+    'https://api.themoviedb.org/3/movie/872585?language=pt-BR&append_to_response=credits,external_ids,reviews,translations,watch/providers,release_dates',
   );
   assertEquals(res.imdbId, 'tt15398776');
   assertEquals(res.tmdbVoteAverage, 8.1);
@@ -420,6 +426,7 @@ Deno.test('buscarDetalhesTitulo rebusca no TMDB quando cache expirado (>= 24h) e
     flatrate: [{ id: 119, name: 'Prime Video', logoPath: '/prime.jpg' }],
     rent: [{ id: 2, name: 'Apple TV', logoPath: '/apple.jpg' }],
     buy: [{ id: 3, name: 'Google Play Filmes', logoPath: '/gplay.jpg' }],
+    inTheaters: false,
   });
   assertEquals(salvo, res);
 });
@@ -689,9 +696,17 @@ Deno.test('buscarLancamentosSemana busca 10 filmes, 10 séries e 10 mais bem ava
         }),
       );
     }
-    if (url.includes('/tv/on_the_air')) {
+    if (url.includes('/discover/tv')) {
       return Promise.resolve(
         new Response(JSON.stringify({ results: seriesMock }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    }
+    if (url.includes('/discover/movie')) {
+      return Promise.resolve(
+        new Response(JSON.stringify({ results: [] }), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
         }),
@@ -733,7 +748,19 @@ Deno.test('buscarLancamentosSemana busca 10 filmes, 10 séries e 10 mais bem ava
   });
 
   assertEquals(urlsChamadas.some((u) => u.includes('/movie/now_playing?language=pt-BR&region=BR&page=1')), true);
-  assertEquals(urlsChamadas.some((u) => u.includes('/tv/on_the_air?language=pt-BR&page=1')), true);
+  assertEquals(
+    urlsChamadas.some((u) => u.includes('/discover/movie') && u.includes('watch_region=BR')),
+    true,
+  );
+  assertEquals(
+    urlsChamadas.some(
+      (u) =>
+        u.includes('/discover/tv') &&
+        u.includes('watch_region=BR') &&
+        u.includes('with_watch_monetization_types='),
+    ),
+    true,
+  );
   assertEquals(urlsChamadas.some((u) => u.includes('/trending/all/week?language=pt-BR')), true);
   assertEquals(urlsChamadas.some((u) => u.includes('/trending/person/week?language=pt-BR')), true);
 
@@ -1042,6 +1069,37 @@ Deno.test('buscarPaginaFeed carrega paginação das categorias do feed com tmdbV
       );
     }
 
+    if (url.includes('/discover/movie')) {
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            page: 2,
+            total_pages: 5,
+            results: [
+              { id: 101, title: 'Filme Cartaz', release_date: '2026-05-01', genre_ids: [18], vote_average: 7.46 },
+              { id: 103, title: 'Filme Streaming BR', release_date: '2026-04-20', genre_ids: [35], vote_average: 8.0 },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+    }
+
+    if (url.includes('/discover/tv')) {
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            page: 2,
+            total_pages: 4,
+            results: [
+              { id: 301, name: 'Série Streaming BR', first_air_date: '2026-05-10', genre_ids: [18], vote_average: 8.2 },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+    }
+
     if (url.includes('/trending/all/week')) {
       return Promise.resolve(
         new Response(
@@ -1065,12 +1123,25 @@ Deno.test('buscarPaginaFeed carrega paginação das categorias do feed com tmdbV
     { category: 'filmes', page: 2 },
     { token: 'tmdb-secret-token', allowMock: false, fetchImpl: fakeFetch },
   );
-  assertEquals(urlsChamadas[0].includes('/movie/now_playing'), true);
-  assertEquals(urlsChamadas[0].includes('page=2'), true);
+  assertEquals(urlsChamadas.some((u) => u.includes('/movie/now_playing') && u.includes('page=2')), true);
+  assertEquals(
+    urlsChamadas.some((u) => u.includes('/discover/movie') && u.includes('watch_region=BR') && u.includes('page=2')),
+    true,
+  );
   assertEquals(paginaFilmes.page, 2);
   assertEquals(paginaFilmes.totalPages, 5);
-  assertEquals(paginaFilmes.results.length, 1);
+  assertEquals(paginaFilmes.results.map((r) => r.id), [101, 103]);
   assertEquals(paginaFilmes.results[0].tmdbVoteAverage, 7.5);
+
+  const paginaSeries = await buscarPaginaFeed(
+    { category: 'series', page: 2 },
+    { token: 'tmdb-secret-token', allowMock: false, fetchImpl: fakeFetch },
+  );
+  assertEquals(
+    urlsChamadas.some((u) => u.includes('/discover/tv') && u.includes('watch_region=BR') && u.includes('page=2')),
+    true,
+  );
+  assertEquals(paginaSeries.results.map((r) => r.id), [301]);
 
   const paginaTop = await buscarPaginaFeed(
     { category: 'maisBemAvaliados', page: 2 },
@@ -1196,4 +1267,92 @@ Deno.test('descobrirNoTmdb suporta filtros de tipo, gêneros, melhores avaliados
   assertEquals(urlSerieFiltro.includes('without_genres=16'), true);
   assertEquals(urlSerieFiltro.includes('first_air_date.gte=2021-01-01'), true);
   assertEquals(urlSerieFiltro.includes('first_air_date.lte=2026-12-31'), true);
+});
+
+Deno.test('buscarDetalhesTitulo sinaliza inTheaters=true quando filme sem streaming estreou nos cinemas há até 75 dias', async () => {
+  const dezDiasAtras = new Date(Date.now() - 10 * 86_400_000).toISOString();
+  const fakeFetch: typeof fetch = () =>
+    Promise.resolve(
+      new Response(
+        JSON.stringify({
+          id: 555001,
+          title: 'Estreia Nos Cinemas',
+          release_date: dezDiasAtras.slice(0, 10),
+          overview: 'Sinopse do filme em cartaz.',
+          genres: [{ id: 18, name: 'Drama' }],
+          credits: { cast: [], crew: [] },
+          reviews: { results: [] },
+          translations: { translations: [] },
+          'watch/providers': { results: {} },
+          release_dates: {
+            results: [
+              {
+                iso_3166_1: 'BR',
+                release_dates: [{ type: 3, release_date: dezDiasAtras }],
+              },
+            ],
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+  const res = await buscarDetalhesTitulo(
+    { mediaType: 'movie', tmdbId: 555001 },
+    { token: 'tmdb-secret-token', allowMock: false, fetchImpl: fakeFetch, repoCache: null },
+  );
+
+  assertEquals(res.watchProviders, {
+    link: null,
+    flatrate: [],
+    rent: [],
+    buy: [],
+    inTheaters: true,
+  });
+});
+
+Deno.test('buscarDetalhesTitulo rebusca no TMDB quando cache antigo não tem inTheaters em watchProviders', async () => {
+  let fetchChamado = false;
+  const umaHoraAtras = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const cincoDiasAtras = new Date(Date.now() - 5 * 86_400_000).toISOString();
+
+  const repoCache: RepositorioCacheTitulos = {
+    buscarPorChave: () =>
+      Promise.resolve({
+        details: criarDetalhesExemplo({ watchProviders: null }),
+        fetchedAt: umaHoraAtras,
+      }),
+    salvar: () => Promise.resolve(),
+  };
+
+  const fakeFetch: typeof fetch = () => {
+    fetchChamado = true;
+    return Promise.resolve(
+      new Response(
+        JSON.stringify({
+          id: 555002,
+          title: 'Filme Revalidado',
+          release_date: cincoDiasAtras.slice(0, 10),
+          overview: 'Sinopse atualizada.',
+          genres: [{ id: 18, name: 'Drama' }],
+          credits: { cast: [], crew: [] },
+          reviews: { results: [] },
+          translations: { translations: [] },
+          'watch/providers': { results: {} },
+          release_dates: {
+            results: [],
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+  };
+
+  const res = await buscarDetalhesTitulo(
+    { mediaType: 'movie', tmdbId: 555002 },
+    { token: 'tmdb-secret-token', allowMock: false, fetchImpl: fakeFetch, repoCache },
+  );
+
+  assertEquals(fetchChamado, true);
+  assertEquals(res.watchProviders?.inTheaters, true);
 });

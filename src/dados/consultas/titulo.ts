@@ -50,6 +50,7 @@ export interface OndeAssistirBrasil {
   flatrate: ProvedorStreaming[];
   rent: ProvedorStreaming[];
   buy: ProvedorStreaming[];
+  inTheaters?: boolean;
 }
 
 /** Detalhes completos de filme ou série retornados pela Edge Function `tmdb` (`action: 'title'`). */

@@ -17,6 +17,8 @@ export interface FaixaDeNotasProps {
   rottenTomatoes: number | null;
   metacritic: number | null;
   tmdbVoteAverage: number | null;
+  assisteAiRating?: number | null;
+  assisteAiVotes?: number;
   minhaNota: number | null;
   mediaType?: 'movie' | 'tv';
 }
@@ -29,18 +31,29 @@ interface ItemNota {
   destacarValor?: boolean;
 }
 
-/** Grade de 5 cards com notas externas e a nota pessoal do usuário. */
+/** Grade de 6 cards com notas externas, média da comunidade Assiste Aí e nota pessoal. */
 export function FaixaDeNotas({
   imdbRating,
   imdbVotes,
   rottenTomatoes,
   metacritic,
   tmdbVoteAverage,
+  assisteAiRating = null,
+  assisteAiVotes = 0,
   minhaNota,
   mediaType = 'movie',
 }: FaixaDeNotasProps) {
   const { tema } = useTema();
   const { ehDesktop } = useResponsivo();
+
+  const temAssisteAi =
+    typeof assisteAiRating === 'number' && Number.isFinite(assisteAiRating) && assisteAiRating > 0;
+  const rotuloAssisteAi =
+    assisteAiVotes > 0
+      ? assisteAiVotes === 1
+        ? 'Assiste Aí · 1 avaliação'
+        : `Assiste Aí · ${assisteAiVotes} avaliações`
+      : 'Assiste Aí · sem avaliações';
 
   const itens: ItemNota[] = [
     {
@@ -66,6 +79,12 @@ export function FaixaDeNotas({
       chave: 'tmdb',
       valor: formatarNotaDecimal(tmdbVoteAverage),
       rotulo: 'TMDB',
+    },
+    {
+      chave: 'assiste-ai',
+      valor: formatarNotaDecimal(temAssisteAi ? assisteAiRating : null),
+      rotulo: rotuloAssisteAi,
+      destacarValor: temAssisteAi,
     },
     {
       chave: 'minha-nota',

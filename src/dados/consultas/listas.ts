@@ -23,11 +23,19 @@ interface TituloResumoRow {
 
 const MAPA_VAZIO: MapaEstadosUsuario = new Map();
 
+const MAX_HIDRATAR_AUSENTES = 6;
+
 async function buscarMapaTitulos(
-  ids: readonly number[],
+  chaves: ReadonlyArray<{ mediaType: 'movie' | 'tv'; tmdbId: number }>,
 ): Promise<Map<string, TituloResumoRow>> {
   const mapa = new Map<string, TituloResumoRow>();
-  const idsUnicos = Array.from(new Set(ids));
+  const paresUnicos = new Map<string, { mediaType: 'movie' | 'tv'; tmdbId: number }>();
+
+  for (const entrada of chaves) {
+    paresUnicos.set(chaveTitulo(entrada.mediaType, entrada.tmdbId), entrada);
+  }
+
+  const idsUnicos = Array.from(new Set(chaves.map((c) => c.tmdbId)));
   if (idsUnicos.length === 0) {
     return mapa;
   }
@@ -43,6 +51,51 @@ async function buscarMapaTitulos(
 
   for (const row of data ?? []) {
     mapa.set(chaveTitulo(row.media_type, row.tmdb_id), row);
+  }
+
+  const ausentes = Array.from(paresUnicos.entries())
+    .filter(([chave]) => {
+      const linha = mapa.get(chave);
+      return !linha || !linha.title || linha.title.trim().length === 0;
+    })
+    .slice(0, MAX_HIDRATAR_AUSENTES);
+
+  const invocarFn = supabase.functions?.invoke;
+  if (ausentes.length > 0 && typeof invocarFn === 'function') {
+    const resultados = await Promise.allSettled(
+      ausentes.map(async ([, entrada]) => {
+        const { data: detalhes, error: erroFn } = await supabase.functions.invoke<{
+          title?: string;
+          year?: number | null;
+          posterPath?: string | null;
+          seasonCount?: number | null;
+        }>('tmdb', {
+          body: { action: 'title', mediaType: entrada.mediaType, tmdbId: entrada.tmdbId },
+        });
+
+        if (erroFn || !detalhes || !detalhes.title?.trim()) {
+          return null;
+        }
+
+        return {
+          media_type: entrada.mediaType,
+          tmdb_id: entrada.tmdbId,
+          title: detalhes.title.trim(),
+          year: typeof detalhes.year === 'number' ? detalhes.year : null,
+          poster_path: typeof detalhes.posterPath === 'string' ? detalhes.posterPath : null,
+          season_count: typeof detalhes.seasonCount === 'number' ? detalhes.seasonCount : null,
+        } satisfies TituloResumoRow;
+      }),
+    );
+
+    for (const resultado of resultados) {
+      if (resultado.status === 'fulfilled' && resultado.value) {
+        mapa.set(
+          chaveTitulo(resultado.value.media_type, resultado.value.tmdb_id),
+          resultado.value,
+        );
+      }
+    }
   }
 
   return mapa;
@@ -75,7 +128,9 @@ export function useAssistidos() {
       }
 
       const linhas = entradas ?? [];
-      const mapaTitulos = await buscarMapaTitulos(linhas.map((e) => e.tmdb_id));
+      const mapaTitulos = await buscarMapaTitulos(
+        linhas.map((e) => ({ mediaType: e.media_type, tmdbId: e.tmdb_id })),
+      );
 
       const registros: RegistroAssistidoComTitulo[] = linhas.map((e) => {
         const meta = mapaTitulos.get(chaveTitulo(e.media_type, e.tmdb_id));
@@ -132,7 +187,9 @@ export function useQueroAssistir() {
       }
 
       const linhas = entradas ?? [];
-      const mapaTitulos = await buscarMapaTitulos(linhas.map((w) => w.tmdb_id));
+      const mapaTitulos = await buscarMapaTitulos(
+        linhas.map((w) => ({ mediaType: w.media_type, tmdbId: w.tmdb_id })),
+      );
 
       const itens: ItemQueroAssistir[] = linhas.map((w) => {
         const meta = mapaTitulos.get(chaveTitulo(w.media_type, w.tmdb_id));
