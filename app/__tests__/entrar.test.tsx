@@ -1,15 +1,18 @@
 import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StyleSheet } from 'react-native';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
+import { verificarConvitePorEmail } from '../../src/dados/consultas/cabine';
+import { type ResultadoOtp } from '../../src/dominio/autenticacao';
 import { ThemeProvider } from '../../src/temas/ThemeProvider';
 import { temaNeutro } from '../../src/temas/neutro';
 import * as responsivo from '../../src/temas/useResponsivo';
-import { MENSAGEM_LINK_ENVIADO_NEUTRA, type ResultadoOtp } from '../../src/dominio/autenticacao';
 import EntrarScreen from '../entrar';
 
 const mockEnviarLinkAcesso = jest.fn<Promise<ResultadoOtp>, [string]>();
+const mockEntrarComSenha = jest.fn<Promise<ResultadoOtp>, [string, string]>();
+const mockEnviarLinkNovaSenha = jest.fn<Promise<ResultadoOtp>, [string]>();
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -21,8 +24,19 @@ jest.mock('../../src/dados/sessao', () => ({
     carregando: false,
     sair: jest.fn(),
     enviarLinkAcesso: mockEnviarLinkAcesso,
+    entrarComSenha: mockEntrarComSenha,
+    enviarLinkNovaSenha: mockEnviarLinkNovaSenha,
+    atualizarSenha: jest.fn(),
   }),
 }));
+
+jest.mock('../../src/dados/consultas/cabine', () => ({
+  verificarConvitePorEmail: jest.fn(),
+}));
+
+const mockVerificarConvite = verificarConvitePorEmail as jest.MockedFunction<
+  typeof verificarConvitePorEmail
+>;
 
 async function renderizarEntrar() {
   return render(
@@ -42,125 +56,88 @@ describe('Tela 1 · Entrar (app/entrar.tsx)', () => {
       ehDesktop: false,
       ehTelaLarga: false,
     });
+    mockEntrarComSenha.mockResolvedValue({ ok: true, mensagem: '' });
+    mockEnviarLinkAcesso.mockResolvedValue({ ok: true, mensagem: '' });
+    mockEnviarLinkNovaSenha.mockResolvedValue({ ok: true, mensagem: 'Enviado' });
+    mockVerificarConvite.mockResolvedValue({
+      allowed: true,
+      hasAccount: true,
+      hasPendingInvite: false,
+    });
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
   });
 
-  test('renderiza logo, subtítulo, rótulo, campo de e-mail acessível, botão e rodapé fiéis ao protótipo', async () => {
+  test('renderiza entrada por e-mail e senha, Esqueci a senha e Entrar com link por e-mail', async () => {
     await renderizarEntrar();
 
     expect(
       screen.getByLabelText('Logo do Assiste Aí: três pessoas no sofá com pipoca e play'),
     ).toBeTruthy();
-    expect(screen.getByText(/ASSISTE/)).toBeTruthy();
-    expect(screen.getByText('AÍ')).toBeTruthy();
     expect(screen.getByText('Suas notas de filmes e séries, num lugar só.')).toBeTruthy();
 
-    const rotulo = screen.getByText('Seu e-mail');
-    expect(rotulo.props.nativeID).toBe('label-email');
+    const inputEmail = screen.getByLabelText('E-mail');
+    const inputSenha = screen.getByLabelText('Senha');
+    expect(inputEmail.props.placeholder).toBe('voce@email.com');
+    expect(inputSenha.props.secureTextEntry).toBe(true);
 
-    const input = screen.getByLabelText('Seu e-mail');
-    expect(input.props.placeholder).toBe('voce@email.com');
-    expect(input.props.keyboardType).toBe('email-address');
-    expect(input.props.autoCapitalize).toBe('none');
-    expect(input.props.autoComplete).toBe('email');
+    const botaoEntrar = screen.getByRole('button', { name: 'Entrar' });
+    expect(StyleSheet.flatten(botaoEntrar.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    expect(screen.getByRole('button', { name: 'Esqueci a senha' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Entrar com link por e-mail' })).toBeTruthy();
+    expect(
+      screen.getByText(
+        'O Assiste Aí funciona por convite. Recebeu um? Abra o e-mail do convite para criar sua senha.',
+      ),
+    ).toBeTruthy();
 
-    const estiloInput = StyleSheet.flatten(input.props.style);
-    expect(estiloInput.minHeight).toBeGreaterThanOrEqual(44);
-    expect(estiloInput.backgroundColor).toBe(temaNeutro.cor.superficie);
-    expect(estiloInput.color).toBe(temaNeutro.cor.texto);
-    expect(estiloInput.borderRadius).toBe(temaNeutro.raio.pequeno);
+    await fireEvent.changeText(inputEmail, 'Ana@Exemplo.com');
+    await fireEvent.changeText(inputSenha, 'segredo123');
+    await fireEvent.press(botaoEntrar);
 
-    const botao = screen.getByRole('button', { name: 'Receber link de acesso' });
-    expect(botao).toBeTruthy();
-    expect(StyleSheet.flatten(botao.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    await waitFor(() => {
+      expect(mockEntrarComSenha).toHaveBeenCalledWith('ana@exemplo.com', 'segredo123');
+    });
+  });
+
+  test('exibe estado Sem convite quando e-mail não tem convite no link mágico', async () => {
+    mockVerificarConvite.mockResolvedValue({
+      allowed: false,
+      hasAccount: false,
+      hasPendingInvite: false,
+    });
+
+    await renderizarEntrar();
+    await fireEvent.press(screen.getByRole('button', { name: 'Entrar com link por e-mail' }));
+
+    await fireEvent.changeText(screen.getByLabelText('E-mail'), 'estranho@exemplo.com');
+    await fireEvent.press(screen.getByRole('button', { name: 'Receber link de acesso' }));
+
+    expect(await screen.findByText('Este e-mail ainda não tem convite')).toBeTruthy();
+    expect(mockEnviarLinkAcesso).not.toHaveBeenCalled();
+  });
+
+  test('fluxo Esqueci a senha envia link de nova senha e permite voltar', async () => {
+    await renderizarEntrar();
+    await fireEvent.press(screen.getByRole('button', { name: 'Esqueci a senha' }));
 
     expect(
-      screen.getByText('Mandamos um link para o seu e-mail. Não precisa de senha.'),
+      screen.getByText('Digite seu e-mail e mandamos um link para você criar uma senha nova.'),
     ).toBeTruthy();
-  });
 
-  test('exibe erro inline para e-mail inválido ou vazio e não chama enviarLinkAcesso', async () => {
-    await renderizarEntrar();
-
-    const botao = screen.getByRole('button', { name: 'Receber link de acesso' });
-    await fireEvent.press(botao);
-
-    expect(screen.getByText('Digite um e-mail válido.')).toBeTruthy();
-    expect(mockEnviarLinkAcesso).not.toHaveBeenCalled();
-
-    const input = screen.getByLabelText('Seu e-mail');
-    await fireEvent.changeText(input, 'email-invalido');
-    expect(screen.queryByText('Digite um e-mail válido.')).toBeNull();
-
-    await fireEvent.press(botao);
-    expect(screen.getByText('Digite um e-mail válido.')).toBeTruthy();
-    expect(mockEnviarLinkAcesso).not.toHaveBeenCalled();
-  });
-
-  test('normaliza e-mail com espaços e maiúsculas, mostra carregamento e exibe mensagem neutra (E2)', async () => {
-    let resolverOtp!: (valor: ResultadoOtp) => void;
-    mockEnviarLinkAcesso.mockImplementation(
-      () =>
-        new Promise((resolve) => {
-          resolverOtp = resolve;
-        }),
-    );
-
-    await renderizarEntrar();
-
-    const input = screen.getByLabelText('Seu e-mail');
-    await fireEvent.changeText(input, '  Ana@Exemplo.com  ');
-
-    const botao = screen.getByRole('button', { name: 'Receber link de acesso' });
-    await fireEvent.press(botao);
-
-    expect(mockEnviarLinkAcesso).toHaveBeenCalledTimes(1);
-    expect(mockEnviarLinkAcesso).toHaveBeenCalledWith('ana@exemplo.com');
-
-    const botaoCarregando = screen.getByRole('button', { name: 'Receber link de acesso' });
-    expect(botaoCarregando.props.accessibilityState?.busy).toBe(true);
-    expect(botaoCarregando.props.accessibilityState?.disabled).toBe(true);
-
-    await fireEvent.press(botaoCarregando);
-    expect(mockEnviarLinkAcesso).toHaveBeenCalledTimes(1);
-
-    await act(async () => {
-      resolverOtp({
-        ok: true,
-        mensagem: MENSAGEM_LINK_ENVIADO_NEUTRA,
-      });
-    });
+    await fireEvent.changeText(screen.getByLabelText('E-mail'), 'ana@exemplo.com');
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar link para nova senha' }));
 
     await waitFor(() => {
-      expect(screen.getByText(MENSAGEM_LINK_ENVIADO_NEUTRA)).toBeTruthy();
+      expect(mockEnviarLinkNovaSenha).toHaveBeenCalledWith('ana@exemplo.com');
     });
-
-    const botaoAposEnvio = screen.getByRole('button', { name: 'Receber link de acesso' });
-    expect(botaoAposEnvio.props.accessibilityState?.busy).toBe(false);
-    expect(botaoAposEnvio.props.accessibilityState?.disabled).toBe(false);
-  });
-
-  test('exibe mensagem de erro retornada por enviarLinkAcesso sem mascarar falhas reais', async () => {
-    const mensagemErroConexao =
-      'Não foi possível enviar o link agora. Verifique sua conexão e tente novamente.';
-    mockEnviarLinkAcesso.mockResolvedValue({
-      ok: false,
-      mensagem: mensagemErroConexao,
-    });
-
-    await renderizarEntrar();
-
-    const input = screen.getByLabelText('Seu e-mail');
-    await fireEvent.changeText(input, 'ana@exemplo.com');
-    await fireEvent(input, 'submitEditing');
-
-    await waitFor(() => {
-      expect(screen.getByText(mensagemErroConexao)).toBeTruthy();
-    });
-    expect(mockEnviarLinkAcesso).toHaveBeenCalledWith('ana@exemplo.com');
+    expect(
+      screen.getByText(
+        'Link enviado. Abra seu e-mail e clique no link para criar a senha nova. Ele vale por 1 hora.',
+      ),
+    ).toBeTruthy();
   });
 
   test('no desktop (> 760px) exibe layout dividido com "Entrar" e os 3 destaques', async () => {
@@ -174,12 +151,11 @@ describe('Tela 1 · Entrar (app/entrar.tsx)', () => {
     await renderizarEntrar();
 
     expect(screen.getByTestId('painel-apresentacao')).toBeTruthy();
-    expect(screen.getByText('Entrar')).toBeTruthy();
     expect(screen.getByText('Busca única')).toBeTruthy();
     expect(screen.getByText('Todas as notas')).toBeTruthy();
     expect(screen.getByText('Suas listas')).toBeTruthy();
 
-    const input = screen.getByLabelText('Seu e-mail');
+    const input = screen.getByLabelText('E-mail');
     expect(StyleSheet.flatten(input.props.style).backgroundColor).toBe(temaNeutro.cor.fundo);
   });
 });

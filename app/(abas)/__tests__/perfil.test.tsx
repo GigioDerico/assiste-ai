@@ -107,6 +107,9 @@ describe('Tela de Perfil (app/(abas)/perfil.tsx)', () => {
       carregando: false,
       sair: mockSair,
       enviarLinkAcesso: jest.fn(),
+      entrarComSenha: jest.fn(),
+      enviarLinkNovaSenha: jest.fn(),
+      atualizarSenha: jest.fn(),
     });
 
     mockUsePerfil.mockReturnValue({
@@ -114,6 +117,8 @@ describe('Tela de Perfil (app/(abas)/perfil.tsx)', () => {
       showTranslate: true,
       displayName: 'Giorgio',
       avatarUrl: null,
+      role: 'director',
+      ehDiretor: true,
       nomeExibicao: 'Giorgio',
       inicial: 'G',
       email: 'giorgio@exemplo.com',
@@ -168,6 +173,7 @@ describe('Tela de Perfil (app/(abas)/perfil.tsx)', () => {
     );
 
     expect(screen.getByTestId('carteirinha-perfil')).toBeTruthy();
+    expect(screen.getByTestId('selo-diretor')).toBeTruthy();
     expect(screen.getByText('CARTEIRINHA')).toBeTruthy();
     expect(screen.getByText('Giorgio')).toBeTruthy();
     expect(screen.getByText('giorgio@exemplo.com')).toBeTruthy();
@@ -194,6 +200,8 @@ describe('Tela de Perfil (app/(abas)/perfil.tsx)', () => {
       showTranslate: true,
       displayName: 'Giorgio',
       avatarUrl: 'https://exemplo.com/avatar.jpg',
+      role: 'critic',
+      ehDiretor: false,
       nomeExibicao: 'Giorgio',
       inicial: 'G',
       email: 'giorgio@exemplo.com',

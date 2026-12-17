@@ -63,6 +63,9 @@ describe('hooks de listas (useAssistidos, useQueroAssistir, useEstadoTitulosUsua
       carregando: false,
       sair: jest.fn(),
       enviarLinkAcesso: jest.fn(),
+      entrarComSenha: jest.fn(),
+      enviarLinkNovaSenha: jest.fn(),
+      atualizarSenha: jest.fn(),
     });
   });
 

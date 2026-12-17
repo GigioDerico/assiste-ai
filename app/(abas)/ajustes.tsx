@@ -14,9 +14,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AvatarUsuario } from '../../src/componentes/AvatarUsuario';
 import { Botao } from '../../src/componentes/Botao';
 import { Cartao } from '../../src/componentes/Cartao';
-import { IconeSair } from '../../src/componentes/Icones';
+import { IconeProjetor, IconeSair } from '../../src/componentes/Icones';
 import { LogoTmdb } from '../../src/componentes/LogoTmdb';
 import { PicoteVertical } from '../../src/componentes/Picote';
+import { SeloDiretor } from '../../src/componentes/SeloDiretor';
 import { derivarNomeUsuario } from '../../src/dados/avatar';
 import { useAssistidos } from '../../src/dados/consultas/listas';
 import {
@@ -199,6 +200,7 @@ export default function AjustesScreen() {
                     >
                       SÓCIO
                     </Text>
+                    {perfil.ehDiretor ? <SeloDiretor invertido compacto /> : null}
                   </View>
 
                   <PicoteVertical tamanhoCorte={16} />
@@ -456,6 +458,90 @@ export default function AjustesScreen() {
                 </View>
               )}
             </View>
+
+            {perfil.ehDiretor ? (
+              <View style={estilos.secao}>
+                <Text
+                  style={[
+                    estilos.subtituloSecao,
+                    { fontSize: ehDesktop ? 22 : 18 },
+                    estiloTituloSecao,
+                  ]}
+                >
+                  Administração
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Abrir Cabine de Projeção"
+                  onPress={() => router.push('/cabine')}
+                  style={({ pressed }) => [
+                    estilos.cartaoCabine,
+                    {
+                      backgroundColor: tema.cor.cartao,
+                      borderColor: tema.cor.borda,
+                      borderRadius: tema.raio.cartao,
+                      shadowColor: tema.extras.sombraCor,
+                    },
+                    pressed && estilos.pressionado,
+                  ]}
+                >
+                  <View
+                    style={[
+                      estilos.faixaCabine,
+                      {
+                        backgroundColor: tema.cor.destaque,
+                        width: ehDesktop ? 76 : 60,
+                      },
+                    ]}
+                  >
+                    <IconeProjetor cor={tema.cor.sobreDestaque} tamanho={24} />
+                  </View>
+                  <PicoteVertical tamanhoCorte={16} />
+                  <View style={estilos.corpoCabine}>
+                    <Text
+                      style={[
+                        estilos.tituloCabine,
+                        { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+                      ]}
+                    >
+                      Cabine de Projeção
+                    </Text>
+                    <Text
+                      style={[
+                        estilos.descricaoCabine,
+                        { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                      ]}
+                    >
+                      {ehDesktop
+                        ? 'Convites, números do app e uso das APIs. Só aparece para o Diretor, o admin do app.'
+                        : 'Só para o Diretor (admin)'}
+                    </Text>
+                  </View>
+                  <View
+                    style={[
+                      estilos.badgeAdminCard,
+                      {
+                        backgroundColor: tema.cor.destaque,
+                        borderRadius: tema.raio.pequeno,
+                        marginRight: ehDesktop ? 20 : 12,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        estilos.badgeAdminCardTexto,
+                        {
+                          color: tema.cor.sobreDestaque,
+                          fontFamily: tema.fonte.textoNegrito,
+                        },
+                      ]}
+                    >
+                      ADMIN
+                    </Text>
+                  </View>
+                </Pressable>
+              </View>
+            ) : null}
 
             <View style={estilos.secao}>
               <Text
@@ -820,6 +906,46 @@ const estilos = StyleSheet.create({
   textoCredito: {
     fontSize: 14,
     lineHeight: 21,
+  },
+  cartaoCabine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    overflow: 'hidden',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    elevation: 2,
+  },
+  faixaCabine: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+  },
+  corpoCabine: {
+    flex: 1,
+    minWidth: 0,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    gap: 2,
+  },
+  tituloCabine: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  descricaoCabine: {
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  badgeAdminCard: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  badgeAdminCardTexto: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.5,
   },
   pressionado: {
     opacity: 0.85,

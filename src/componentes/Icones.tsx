@@ -178,3 +178,85 @@ export function IconeTema({
       );
   }
 }
+
+/** Ícone da cadeira de diretor usado no selo e seletor do papel Diretor. */
+export function IconeCadeiraDiretor({ cor, tamanho = 16 }: IconeProps) {
+  return (
+    <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
+      <Rect
+        x={6}
+        y={3}
+        width={12}
+        height={5}
+        rx={1}
+        stroke={cor}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M6 3v9M18 3v9M4 12h16M7 12l10 9M17 12L7 21M4 9.5h4M16 9.5h4"
+        stroke={cor}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+/** Ícone de lápis usado para representar o papel Crítico. */
+export function IconeLapis({ cor, tamanho = 20 }: IconeProps) {
+  return (
+    <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M4 20h4L19 9l-4-4L4 16z"
+        stroke={cor}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="m13.5 6.5 4 4"
+        stroke={cor}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+/** Ícone de projetor de cinema usado para a Cabine de Projeção. */
+export function IconeProjetor({ cor, tamanho = 22 }: IconeProps) {
+  return (
+    <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
+      <Circle cx={6.5} cy={6} r={3} stroke={cor} strokeWidth={2} />
+      <Circle cx={13.5} cy={6} r={3} stroke={cor} strokeWidth={2} />
+      <Rect x={2.5} y={10} width={14} height={10} rx={2} stroke={cor} strokeWidth={2} />
+      <Path
+        d="m16.5 13.5 5-3v9l-5-3"
+        stroke={cor}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+/** Ícone de envelope para convites e link por e-mail. */
+export function IconeEnvelope({ cor, tamanho = 18 }: IconeProps) {
+  return (
+    <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
+      <Rect x={3} y={5} width={18} height={14} rx={2} stroke={cor} strokeWidth={2} />
+      <Path
+        d="m4 7 8 6 8-6"
+        stroke={cor}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}

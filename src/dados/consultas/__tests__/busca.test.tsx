@@ -315,6 +315,9 @@ describe('useVistosPorUltimo', () => {
       carregando: false,
       sair: jest.fn(),
       enviarLinkAcesso: jest.fn(),
+      entrarComSenha: jest.fn(),
+      enviarLinkNovaSenha: jest.fn(),
+      atualizarSenha: jest.fn(),
     });
 
     await render(
@@ -333,6 +336,9 @@ describe('useVistosPorUltimo', () => {
       carregando: false,
       sair: jest.fn(),
       enviarLinkAcesso: jest.fn(),
+      entrarComSenha: jest.fn(),
+      enviarLinkNovaSenha: jest.fn(),
+      atualizarSenha: jest.fn(),
     });
 
     const mockLimit = jest.fn().mockResolvedValue({
@@ -417,6 +423,9 @@ describe('useVistosPorUltimo', () => {
       carregando: false,
       sair: jest.fn(),
       enviarLinkAcesso: jest.fn(),
+      entrarComSenha: jest.fn(),
+      enviarLinkNovaSenha: jest.fn(),
+      atualizarSenha: jest.fn(),
     });
 
     const mockLimit = jest.fn().mockResolvedValue({
@@ -466,6 +475,9 @@ describe('useLancamentosSemana', () => {
       carregando: false,
       sair: jest.fn(),
       enviarLinkAcesso: jest.fn(),
+      entrarComSenha: jest.fn(),
+      enviarLinkNovaSenha: jest.fn(),
+      atualizarSenha: jest.fn(),
     });
 
     await render(
@@ -484,6 +496,9 @@ describe('useLancamentosSemana', () => {
       carregando: false,
       sair: jest.fn(),
       enviarLinkAcesso: jest.fn(),
+      entrarComSenha: jest.fn(),
+      enviarLinkNovaSenha: jest.fn(),
+      atualizarSenha: jest.fn(),
     });
 
     mockChamarFuncao.mockResolvedValue({

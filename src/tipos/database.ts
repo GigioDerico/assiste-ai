@@ -76,6 +76,7 @@ export type Database = {
           created_at: string
           display_name: string | null
           id: string
+          role: string
           show_translate: boolean
           theme: string
         }
@@ -85,6 +86,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id: string
+          role?: string
           show_translate?: boolean
           theme?: string
         }
@@ -93,8 +95,55 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id?: string
+          role?: string
           show_translate?: boolean
           theme?: string
+        }
+        Relationships: []
+      }
+      invites: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          invited_by: string | null
+          name: string | null
+          note: string | null
+          revoked_at: string | null
+          role: string
+          status: string
+          token: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          email: string
+          expires_at?: string
+          id?: string
+          invited_by?: string | null
+          name?: string | null
+          note?: string | null
+          revoked_at?: string | null
+          role?: string
+          status?: string
+          token?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          invited_by?: string | null
+          name?: string | null
+          note?: string | null
+          revoked_at?: string | null
+          role?: string
+          status?: string
+          token?: string
         }
         Relationships: []
       }

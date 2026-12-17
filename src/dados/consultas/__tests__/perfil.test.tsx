@@ -69,6 +69,9 @@ describe('hooks de perfil (profiles.theme e profiles.show_translate)', () => {
       carregando: false,
       sair: jest.fn(),
       enviarLinkAcesso: jest.fn(),
+      entrarComSenha: jest.fn(),
+      enviarLinkNovaSenha: jest.fn(),
+      atualizarSenha: jest.fn(),
     });
   });
 

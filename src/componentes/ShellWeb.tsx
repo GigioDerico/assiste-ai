@@ -13,12 +13,12 @@ import { LISTA_TEMAS } from '../temas/indice';
 import { useTema } from '../temas/ThemeProvider';
 import { useResponsivo } from '../temas/useResponsivo';
 import { AvatarUsuario } from './AvatarUsuario';
-import { IconeSair, IconeTema } from './Icones';
+import { IconeProjetor, IconeSair, IconeTema } from './Icones';
 import { Logo } from './Logo';
 import { PicoteVertical } from './Picote';
 
 /** Identificadores das abas principais exibidas na navegação. */
-export type AbaPrincipal = 'buscar' | 'listas' | 'ajustes' | 'perfil';
+export type AbaPrincipal = 'buscar' | 'listas' | 'ajustes' | 'perfil' | 'cabine';
 
 /** Propriedades aceitas pelo contêiner responsivo `ShellWeb`. */
 export interface ShellWebProps {
@@ -27,7 +27,7 @@ export interface ShellWebProps {
 }
 
 interface ItemNavegacao {
-  id: Exclude<AbaPrincipal, 'perfil'>;
+  id: 'buscar' | 'listas' | 'ajustes';
   rotulo: string;
   rota: '/' | '/listas' | '/ajustes';
   renderizarIcone: (cor: ColorValue) => React.ReactNode;
@@ -289,8 +289,76 @@ function BlocoIdentidadeSomenteSessao({
 export function ShellWeb({ children, abaAtiva = null }: ShellWebProps) {
   const { tema, temaId, definirTema } = useTema();
   const { ehDesktop } = useResponsivo();
+  const sessaoCtx = useSessionOpcional();
   const router = useRouter();
   const queryClient = useContext(QueryClientContext);
+
+  function ItemNavCabine({
+    ativo,
+    onPress,
+  }: {
+    ativo: boolean;
+    onPress: () => void;
+  }) {
+    const perfil = usePerfil();
+    if (!perfil.ehDiretor) {
+      return null;
+    }
+
+    const corItem = ativo ? tema.cor.sobreDestaqueSuave : tema.cor.textoSuave;
+
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Cabine"
+        accessibilityState={{ selected: ativo }}
+        onPress={onPress}
+        style={({ pressed }) => [
+          estilos.itemNav,
+          {
+            borderRadius: tema.raio.pequeno,
+            backgroundColor: ativo ? tema.cor.destaqueSuave : 'transparent',
+          },
+          pressed && estilos.pressionado,
+        ]}
+      >
+        <IconeProjetor cor={corItem} tamanho={22} />
+        <Text
+          style={[
+            estilos.itemNavTexto,
+            {
+              color: corItem,
+              fontFamily: ativo ? tema.fonte.textoNegrito : tema.fonte.textoSemi,
+              fontWeight: ativo ? '700' : '600',
+            },
+          ]}
+        >
+          Cabine
+        </Text>
+        <View
+          style={[
+            estilos.badgeAdmin,
+            {
+              backgroundColor: tema.cor.destaque,
+              borderRadius: tema.raio.pequeno,
+            },
+          ]}
+        >
+          <Text
+            style={[
+              estilos.badgeAdminTexto,
+              {
+                color: tema.cor.sobreDestaque,
+                fontFamily: tema.fonte.textoNegrito,
+              },
+            ]}
+          >
+            ADMIN
+          </Text>
+        </View>
+      </Pressable>
+    );
+  }
 
   if (!ehDesktop) {
     return (
@@ -377,6 +445,13 @@ export function ShellWeb({ children, abaAtiva = null }: ShellWebProps) {
               </Pressable>
             );
           })}
+
+          {queryClient && sessaoCtx?.sessao ? (
+            <ItemNavCabine
+              ativo={abaAtiva === 'cabine'}
+              onPress={() => router.push('/cabine')}
+            />
+          ) : null}
         </View>
 
         <View style={estilos.rodapeSidebar}>
@@ -558,6 +633,16 @@ const estilos = StyleSheet.create({
   textoSairSidebar: {
     fontSize: 15,
     fontWeight: '600',
+  },
+  badgeAdmin: {
+    marginLeft: 'auto',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  badgeAdminTexto: {
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.5,
   },
   areaPrincipal: {
     flex: 1,

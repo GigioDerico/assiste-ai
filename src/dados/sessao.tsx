@@ -21,6 +21,7 @@ import {
   limparParametrosUrlLogin,
   obterUrlAtualCallback,
   obterUrlRetornoLogin,
+  obterUrlRetornoSenha,
 } from './urlRetorno';
 
 const MENSAGEM_EMAIL_INVALIDO = 'Digite um e-mail válido.';
@@ -31,6 +32,9 @@ export interface ContextoSessao {
   carregando: boolean;
   sair: () => Promise<void>;
   enviarLinkAcesso: (email: string) => Promise<ResultadoOtp>;
+  entrarComSenha: (email: string, senha: string) => Promise<ResultadoOtp>;
+  enviarLinkNovaSenha: (email: string) => Promise<ResultadoOtp>;
+  atualizarSenha: (novaSenha: string) => Promise<ResultadoOtp>;
 }
 
 interface ParametrosCallback {
@@ -185,14 +189,102 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const entrarComSenha = useCallback(
+    async (email: string, senha: string): Promise<ResultadoOtp> => {
+      const emailNormalizado = normalizarEmail(email);
+      if (!validarEmail(emailNormalizado)) {
+        return { ok: false, mensagem: MENSAGEM_EMAIL_INVALIDO };
+      }
+      if (!senha) {
+        return { ok: false, mensagem: 'Digite sua senha.' };
+      }
+
+      try {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: emailNormalizado,
+          password: senha,
+        });
+        if (!error) {
+          return { ok: true, mensagem: '' };
+        }
+        return {
+          ok: false,
+          mensagem: 'E-mail ou senha incorretos.',
+        };
+      } catch {
+        return {
+          ok: false,
+          mensagem: 'Não foi possível entrar agora. Verifique sua conexão.',
+        };
+      }
+    },
+    [],
+  );
+
+  const enviarLinkNovaSenha = useCallback(async (email: string): Promise<ResultadoOtp> => {
+    const emailNormalizado = normalizarEmail(email);
+    if (!validarEmail(emailNormalizado)) {
+      return { ok: false, mensagem: MENSAGEM_EMAIL_INVALIDO };
+    }
+
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(emailNormalizado, {
+        redirectTo: obterUrlRetornoSenha(),
+      });
+      if (!error) {
+        return {
+          ok: true,
+          mensagem:
+            'Link enviado. Abra seu e-mail e clique no link para criar a senha nova. Ele vale por 1 hora.',
+        };
+      }
+      return interpretarResultadoOtp(error);
+    } catch {
+      return interpretarResultadoOtp({ message: 'network error' });
+    }
+  }, []);
+
+  const atualizarSenha = useCallback(async (novaSenha: string): Promise<ResultadoOtp> => {
+    if (novaSenha.length < 8) {
+      return { ok: false, mensagem: 'Use pelo menos 8 caracteres na senha.' };
+    }
+
+    try {
+      const { error } = await supabase.auth.updateUser({ password: novaSenha });
+      if (!error) {
+        return { ok: true, mensagem: 'Senha salva.' };
+      }
+      return {
+        ok: false,
+        mensagem: 'Não foi possível salvar a nova senha. Peça outro link se este venceu.',
+      };
+    } catch {
+      return {
+        ok: false,
+        mensagem: 'Não foi possível salvar a nova senha agora.',
+      };
+    }
+  }, []);
+
   const valor = useMemo<ContextoSessao>(
     () => ({
       sessao,
       carregando,
       sair,
       enviarLinkAcesso,
+      entrarComSenha,
+      enviarLinkNovaSenha,
+      atualizarSenha,
     }),
-    [sessao, carregando, sair, enviarLinkAcesso],
+    [
+      sessao,
+      carregando,
+      sair,
+      enviarLinkAcesso,
+      entrarComSenha,
+      enviarLinkNovaSenha,
+      atualizarSenha,
+    ],
   );
 
   return <SessaoContexto.Provider value={valor}>{children}</SessaoContexto.Provider>;

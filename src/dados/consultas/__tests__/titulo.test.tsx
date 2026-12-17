@@ -381,6 +381,9 @@ describe('registrarVistoPorUltimo e useRegistrarVistoPorUltimo', () => {
       carregando: false,
       sair: jest.fn(),
       enviarLinkAcesso: jest.fn(),
+      entrarComSenha: jest.fn(),
+      enviarLinkNovaSenha: jest.fn(),
+      atualizarSenha: jest.fn(),
     });
     const mockUpsert = jest.fn().mockResolvedValue({ error: null });
     mockSupabaseFrom.mockReturnValue({ upsert: mockUpsert });

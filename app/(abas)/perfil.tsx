@@ -14,6 +14,7 @@ import { Botao } from '../../src/componentes/Botao';
 import { Cartao } from '../../src/componentes/Cartao';
 import { IconeCamera, IconeSair } from '../../src/componentes/Icones';
 import { PicoteVertical } from '../../src/componentes/Picote';
+import { SeloDiretor } from '../../src/componentes/SeloDiretor';
 import {
   useAssistidos,
   useQueroAssistir,
@@ -199,6 +200,9 @@ export default function PerfilScreen() {
                 >
                   SÓCIO
                 </Text>
+                {perfil.ehDiretor ? (
+                  <SeloDiretor invertido compacto={!ehDesktop} />
+                ) : null}
               </View>
 
               <PicoteVertical tamanhoCorte={16} />

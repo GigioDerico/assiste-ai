@@ -1,4 +1,5 @@
 const URL_RETORNO_FALLBACK = 'assisteai://entrar';
+const URL_SENHA_FALLBACK = 'assisteai://senha?modo=nova';
 const REGEX_HASH_AUTENTICACAO =
   /(?:^#|&)(?:access_token|refresh_token|expires_in|token_type|type|error|error_code|error_description)=/;
 
@@ -12,6 +13,18 @@ export function obterUrlRetornoLogin(): string {
     return `${window.location.origin}/entrar`;
   }
   return URL_RETORNO_FALLBACK;
+}
+
+/** Retorna a URL de criação de nova senha na web (fallback seguro em SSR). */
+export function obterUrlRetornoSenha(): string {
+  if (
+    typeof window !== 'undefined' &&
+    window.location?.origin &&
+    window.location.origin !== 'null'
+  ) {
+    return `${window.location.origin}/senha?modo=nova`;
+  }
+  return URL_SENHA_FALLBACK;
 }
 
 /** Retorna a URL atual do navegador para processar callbacks de magic link, ou null em SSR. */

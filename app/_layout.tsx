@@ -45,18 +45,19 @@ export function GuardaAutenticacao({ children }: { children: React.ReactNode }) 
 
   const primeiroSegmento = segmentos[0] as string | undefined;
   const naTelaEntrar = primeiroSegmento === 'entrar';
+  const naTelaSenha = primeiroSegmento === 'senha';
 
   useEffect(() => {
     if (carregando) {
       return;
     }
 
-    if (!sessao && !naTelaEntrar) {
+    if (!sessao && !naTelaEntrar && !naTelaSenha) {
       routerRef.current.replace('/entrar');
     } else if (sessao && naTelaEntrar) {
       routerRef.current.replace('/');
     }
-  }, [carregando, naTelaEntrar, sessao]);
+  }, [carregando, naTelaEntrar, naTelaSenha, sessao]);
 
   return <>{children}</>;
 }
@@ -94,6 +95,8 @@ export default function RootLayout() {
               <Stack screenOptions={{ headerShown: false }}>
                 <Stack.Screen name="(abas)" />
                 <Stack.Screen name="entrar" />
+                <Stack.Screen name="senha" />
+                <Stack.Screen name="cabine" />
                 <Stack.Screen name="titulo/[tipo]/[id]" />
                 <Stack.Screen name="pessoa/[id]" />
                 <Stack.Screen

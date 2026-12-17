@@ -82,6 +82,7 @@ const mockLimparParametrosUrlLogin = jest.fn();
 
 jest.mock('../urlRetorno', () => ({
   obterUrlRetornoLogin: () => mockObterUrlRetornoLogin(),
+  obterUrlRetornoSenha: () => 'assisteai://senha?modo=nova',
   obterUrlAtualCallback: () => mockObterUrlAtualCallback(),
   limparParametrosUrlLogin: () => mockLimparParametrosUrlLogin(),
 }));

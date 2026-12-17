@@ -89,6 +89,9 @@ describe('Tela 7 · Ajustes (app/(abas)/ajustes.tsx)', () => {
       carregando: false,
       sair: mockSair,
       enviarLinkAcesso: jest.fn(),
+      entrarComSenha: jest.fn(),
+      enviarLinkNovaSenha: jest.fn(),
+      atualizarSenha: jest.fn(),
     });
 
     mockUsePerfil.mockReturnValue({
@@ -96,6 +99,8 @@ describe('Tela 7 · Ajustes (app/(abas)/ajustes.tsx)', () => {
       showTranslate: true,
       displayName: null,
       avatarUrl: null,
+      role: 'director',
+      ehDiretor: true,
       nomeExibicao: 'Giorgio',
       inicial: 'G',
       email: 'giorgio@exemplo.com',
@@ -141,6 +146,8 @@ describe('Tela 7 · Ajustes (app/(abas)/ajustes.tsx)', () => {
     await fireEvent.press(botaoSair);
     expect(mockSair).toHaveBeenCalledTimes(1);
 
+    expect(screen.getByText('Administração')).toBeTruthy();
+    expect(screen.getByText('Cabine de Projeção')).toBeTruthy();
     expect(screen.getByLabelText('Logo TMDB')).toBeTruthy();
     expect(
       screen.getByText(

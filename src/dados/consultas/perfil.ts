@@ -12,12 +12,16 @@ import {
 import { useSession } from '../sessao';
 import { supabase } from '../supabase';
 
+/** Papel do usuário no Assiste Aí. */
+export type PapelUsuario = 'director' | 'critic';
+
 /** Preferências e identidade persistidas na tabela `profiles`. */
 export interface PreferenciasPerfil {
   theme: TemaId;
   showTranslate: boolean;
   displayName: string | null;
   avatarUrl: string | null;
+  role: PapelUsuario;
 }
 
 const PERFIL_PADRAO: PreferenciasPerfil = {
@@ -25,7 +29,12 @@ const PERFIL_PADRAO: PreferenciasPerfil = {
   showTranslate: true,
   displayName: null,
   avatarUrl: null,
+  role: 'critic',
 };
+
+function normalizarPapel(valor: string | null | undefined): PapelUsuario {
+  return valor === 'director' ? 'director' : 'critic';
+}
 
 function normalizarTemaId(valor: string | null | undefined): TemaId {
   switch (valor) {
@@ -39,7 +48,7 @@ function normalizarTemaId(valor: string | null | undefined): TemaId {
   }
 }
 
-/** Lê `theme`, `show_translate`, `display_name` e `avatar_url` de `profiles`. */
+/** Lê `theme`, `show_translate`, `display_name`, `avatar_url` e `role` de `profiles`. */
 export function usePerfil() {
   const { sessao } = useSession();
   const userId = sessao?.user?.id ?? null;
@@ -54,7 +63,7 @@ export function usePerfil() {
 
       const { data, error } = await supabase
         .from('profiles')
-        .select('theme, show_translate, display_name, avatar_url')
+        .select('theme, show_translate, display_name, avatar_url, role')
         .eq('id', userId)
         .maybeSingle();
 
@@ -78,6 +87,7 @@ export function usePerfil() {
           typeof data.avatar_url === 'string' && data.avatar_url.trim()
             ? data.avatar_url.trim()
             : null,
+        role: normalizarPapel(data.role),
       };
     },
     enabled: Boolean(userId),
@@ -91,6 +101,8 @@ export function usePerfil() {
     showTranslate: dados.showTranslate,
     displayName: dados.displayName,
     avatarUrl: dados.avatarUrl,
+    role: dados.role,
+    ehDiretor: dados.role === 'director',
     nomeExibicao,
     inicial: obterInicialUsuario(nomeExibicao),
     email,
@@ -196,6 +208,7 @@ export function useAtualizarPerfil() {
             params.avatarUrl !== undefined
               ? params.avatarUrl
               : atual?.avatarUrl ?? null,
+          role: atual?.role ?? 'critic',
         }),
       );
       await queryClient.invalidateQueries({ queryKey: ['perfil', userId] });
@@ -243,6 +256,7 @@ export function useAtualizarAvatar() {
           showTranslate: atual?.showTranslate ?? true,
           displayName: atual?.displayName ?? null,
           avatarUrl: urlPublica,
+          role: atual?.role ?? 'critic',
         }),
       );
       await queryClient.invalidateQueries({ queryKey: ['perfil', userId] });
@@ -285,6 +299,7 @@ export function useRemoverAvatar() {
           showTranslate: atual?.showTranslate ?? true,
           displayName: atual?.displayName ?? null,
           avatarUrl: null,
+          role: atual?.role ?? 'critic',
         }),
       );
       await queryClient.invalidateQueries({ queryKey: ['perfil', userId] });

@@ -1,0 +1,1291 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  type TextStyle,
+  View,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { AvatarUsuario } from '../src/componentes/AvatarUsuario';
+import { Botao } from '../src/componentes/Botao';
+import { Cartao } from '../src/componentes/Cartao';
+import {
+  IconeCadeiraDiretor,
+  IconeEnvelope,
+  IconeLapis,
+  IconeVoltar,
+} from '../src/componentes/Icones';
+import { PicoteHorizontal, PicoteVertical } from '../src/componentes/Picote';
+import { SeloDiretor } from '../src/componentes/SeloDiretor';
+import { ShellWeb } from '../src/componentes/ShellWeb';
+import { derivarNomeUsuario } from '../src/dados/avatar';
+import {
+  useCabineOverview,
+  useCancelarConvite,
+  useCriarConvite,
+  useLimparCacheTraducoes,
+  useMudarTipoUsuario,
+  useReenviarConvite,
+  useTirarAcessoUsuario,
+  type PapelUsuario,
+  type ResultadoCriarConvite,
+} from '../src/dados/consultas/cabine';
+import { usePerfil } from '../src/dados/consultas/perfil';
+import { formatarDataCurtaPtBr } from '../src/dominio/avaliacoes';
+import { normalizarEmail, validarEmail } from '../src/dominio/autenticacao';
+import { useTema } from '../src/temas/ThemeProvider';
+import { useResponsivo } from '../src/temas/useResponsivo';
+
+/** Tela 8 / Web-Cabine: painel administrativo exclusivo do Diretor (pessoas, convites, APIs e cache). */
+export default function CabineScreen() {
+  const { tema } = useTema();
+  const { ehDesktop } = useResponsivo();
+  const router = useRouter();
+  const perfil = usePerfil();
+
+  const overview = useCabineOverview(perfil.ehDiretor);
+  const criarConvite = useCriarConvite();
+  const reenviarConvite = useReenviarConvite();
+  const cancelarConvite = useCancelarConvite();
+  const mudarTipo = useMudarTipoUsuario();
+  const tirarAcesso = useTirarAcessoUsuario();
+  const limparCache = useLimparCacheTraducoes();
+
+  const [modalAberto, setModalAberto] = useState(false);
+  const [emailConvite, setEmailConvite] = useState('');
+  const [nomeConvite, setNomeConvite] = useState('');
+  const [papelConvite, setPapelConvite] = useState<PapelUsuario>('critic');
+  const [recadoConvite, setRecadoConvite] = useState('');
+  const [erroModal, setErroModal] = useState<string | null>(null);
+  const [conviteEnviado, setConviteEnviado] = useState<ResultadoCriarConvite | null>(null);
+
+  const [confirmandoRemoverId, setConfirmandoRemoverId] = useState<string | null>(null);
+  const [erroAcao, setErroAcao] = useState<string | null>(null);
+  const [feedbackAcao, setFeedbackAcao] = useState<string | null>(null);
+  const [cacheLimpo, setCacheLimpo] = useState(false);
+
+  const estiloTituloSecao = useMemo(
+    () => ({
+      color: tema.cor.texto,
+      fontFamily: tema.fonte.titulo,
+      fontWeight: tema.fonte.tituloPeso,
+      textTransform: tema.fonte.tituloTransform,
+      letterSpacing: tema.fonte.tituloEspacamento,
+    }),
+    [tema],
+  );
+
+  const estiloSemOutlineWeb =
+    Platform.OS === 'web'
+      ? ({ outlineWidth: 0, outlineStyle: 'none' } as unknown as TextStyle)
+      : undefined;
+
+  function voltar() {
+    if (typeof router.canGoBack === 'function' && router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace('/ajustes');
+  }
+
+  function abrirModalConvite() {
+    setEmailConvite('');
+    setNomeConvite('');
+    setPapelConvite('critic');
+    setRecadoConvite('');
+    setErroModal(null);
+    setConviteEnviado(null);
+    setModalAberto(true);
+  }
+
+  async function aoEnviarConvite() {
+    setErroModal(null);
+    const emailLimpo = normalizarEmail(emailConvite);
+    if (!validarEmail(emailLimpo)) {
+      setErroModal('Digite um e-mail válido.');
+      return;
+    }
+
+    try {
+      const criado = await criarConvite.mutateAsync({
+        email: emailLimpo,
+        name: nomeConvite.trim() || undefined,
+        role: papelConvite,
+        note: recadoConvite.trim() || undefined,
+      });
+      setConviteEnviado(criado);
+      setFeedbackAcao(
+        `Convite criado para ${criado.email} como ${criado.role === 'director' ? 'Diretor' : 'Crítico'}.`,
+      );
+    } catch {
+      setErroModal('Não foi possível criar o convite agora (verifique se o e-mail já não está cadastrado).');
+    }
+  }
+
+  async function aoLimparCache() {
+    setErroAcao(null);
+    try {
+      await limparCache.mutateAsync();
+      setCacheLimpo(true);
+    } catch {
+      setErroAcao('Não foi possível limpar o cache de traduções agora.');
+    }
+  }
+
+  if (!perfil.carregado) {
+    return (
+      <ShellWeb abaAtiva="cabine">
+        <SafeAreaView edges={['top']} style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}>
+          <View style={estilos.estadoCentro}>
+            <ActivityIndicator size="large" color={tema.cor.destaque} />
+          </View>
+        </SafeAreaView>
+      </ShellWeb>
+    );
+  }
+
+  if (!perfil.ehDiretor) {
+    return (
+      <ShellWeb abaAtiva="cabine">
+        <SafeAreaView edges={['top']} style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}>
+          <View style={estilos.estadoCentro}>
+            <Text
+              style={[
+                estilos.subtituloSecao,
+                { fontSize: 22 },
+                estiloTituloSecao,
+              ]}
+            >
+              Área restrita ao Diretor
+            </Text>
+            <Text
+              style={[
+                estilos.textoSuave,
+                { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto, textAlign: 'center' },
+              ]}
+            >
+              A Cabine de Projeção só fica disponível para usuários do tipo Diretor.
+            </Text>
+            <Botao titulo="Voltar" variante="secundario" onPress={voltar} />
+          </View>
+        </SafeAreaView>
+      </ShellWeb>
+    );
+  }
+
+  const dados = overview.data;
+  const metricas = dados?.metricas ?? {
+    pessoas: 0,
+    convitesPendentes: 0,
+    titulosComNota: 0,
+    notasDadas: 0,
+    comentarios: 0,
+    itensListas: 0,
+    traducoesEmCache: 0,
+  };
+
+  const cardsNumeros = ehDesktop
+    ? [
+        { valor: metricas.pessoas, rotulo: 'Pessoas no app' },
+        { valor: metricas.convitesPendentes, rotulo: 'Convites esperando' },
+        { valor: metricas.titulosComNota, rotulo: 'Títulos com nota' },
+        { valor: metricas.notasDadas, rotulo: 'Notas dadas' },
+        { valor: metricas.comentarios, rotulo: 'Comentários' },
+        { valor: metricas.itensListas, rotulo: 'Itens nas listas' },
+      ]
+    : [
+        { valor: metricas.pessoas, rotulo: 'Pessoas' },
+        { valor: metricas.convitesPendentes, rotulo: 'Convites esperando' },
+        { valor: metricas.titulosComNota, rotulo: 'Títulos com nota' },
+        { valor: metricas.notasDadas, rotulo: 'Notas dadas' },
+      ];
+
+  return (
+    <ShellWeb abaAtiva="cabine">
+      <SafeAreaView
+        edges={['top']}
+        style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}
+      >
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={estilos.conteudoScroll}
+        >
+          <View
+            style={[
+              estilos.container,
+              {
+                paddingHorizontal: ehDesktop ? 48 : 20,
+                paddingTop: ehDesktop ? 36 : 20,
+                gap: ehDesktop ? 28 : 20,
+              },
+            ]}
+          >
+            {!ehDesktop ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Voltar para Ajustes"
+                onPress={voltar}
+                style={({ pressed }) => [estilos.voltarMobile, pressed && estilos.pressionado]}
+              >
+                <IconeVoltar cor={tema.cor.texto} tamanho={18} />
+                <Text
+                  style={[
+                    estilos.voltarMobileTexto,
+                    { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
+                  ]}
+                >
+                  Ajustes
+                </Text>
+              </Pressable>
+            ) : null}
+
+            <View style={estilos.cabecalho}>
+              <View style={estilos.tituloLinha}>
+                <Text
+                  style={[
+                    estilos.titulo,
+                    { fontSize: ehDesktop ? 40 : 30 },
+                    estiloTituloSecao,
+                  ]}
+                >
+                  Cabine de Projeção
+                </Text>
+                {ehDesktop ? (
+                  <View
+                    style={[
+                      estilos.tagCabecalho,
+                      {
+                        backgroundColor: tema.cor.destaque,
+                        borderRadius: tema.raio.pequeno,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        estilos.tagCabecalhoTexto,
+                        { color: tema.cor.sobreDestaque, fontFamily: tema.fonte.textoNegrito },
+                      ]}
+                    >
+                      SÓ ADMIN
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+              <Text
+                style={[
+                  estilos.subtituloPagina,
+                  { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                ]}
+              >
+                Quem pode entrar, os números do Assiste Aí e o uso das APIs. Esta área só
+                aparece para o Diretor, o tipo de usuário que administra o app.
+              </Text>
+            </View>
+
+            <View style={estilos.secao}>
+              <Text
+                style={[
+                  estilos.subtituloSecao,
+                  { fontSize: ehDesktop ? 22 : 18 },
+                  estiloTituloSecao,
+                ]}
+              >
+                Números do app
+              </Text>
+
+              {overview.isLoading ? (
+                <ActivityIndicator size="small" color={tema.cor.destaque} />
+              ) : (
+                <View style={estilos.gradeNumeros}>
+                  {cardsNumeros.map((item) => (
+                    <View
+                      key={item.rotulo}
+                      style={[
+                        estilos.cardNumero,
+                        {
+                          width: ehDesktop ? '31.5%' : '47.5%',
+                          backgroundColor: tema.cor.cartao,
+                          borderColor: tema.cor.borda,
+                          borderRadius: tema.raio.pequeno,
+                        },
+                      ]}
+                    >
+                      <View style={estilos.cardNumeroTopo}>
+                        <Text
+                          style={[
+                            estilos.valorNumero,
+                            {
+                              color: tema.cor.texto,
+                              fontFamily: tema.fonte.titulo,
+                              fontVariant: ['tabular-nums'],
+                            },
+                          ]}
+                        >
+                          {String(item.valor)}
+                        </Text>
+                      </View>
+                      <PicoteHorizontal tamanhoCorte={12} />
+                      <View style={estilos.cardNumeroBase}>
+                        <Text
+                          style={[
+                            estilos.rotuloNumero,
+                            { color: tema.cor.textoSuave, fontFamily: tema.fonte.textoSemi },
+                          ]}
+                        >
+                          {item.rotulo}
+                        </Text>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
+
+            <View style={estilos.secao}>
+              <View style={estilos.cabecalhoPessoas}>
+                <View style={estilos.cabecalhoPessoasTexto}>
+                  <Text
+                    style={[
+                      estilos.subtituloSecao,
+                      { fontSize: ehDesktop ? 22 : 18 },
+                      estiloTituloSecao,
+                    ]}
+                  >
+                    Pessoas e convites
+                  </Text>
+                  <Text
+                    style={[
+                      estilos.textoSuave,
+                      { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                    ]}
+                  >
+                    Só entra quem foi convidado. O convite vale por 7 dias.
+                  </Text>
+                </View>
+
+                <Botao
+                  titulo="+ Convidar pessoa"
+                  variante="primario"
+                  onPress={abrirModalConvite}
+                />
+              </View>
+
+              {feedbackAcao ? (
+                <Text
+                  style={[
+                    estilos.feedbackSucesso,
+                    { color: tema.cor.destaqueTexto, fontFamily: tema.fonte.textoSemi },
+                  ]}
+                >
+                  {feedbackAcao}
+                </Text>
+              ) : null}
+
+              {erroAcao ? (
+                <Text
+                  accessibilityRole="alert"
+                  style={[
+                    estilos.feedbackErro,
+                    { color: tema.cor.destaqueTexto, fontFamily: tema.fonte.textoSemi },
+                  ]}
+                >
+                  {erroAcao}
+                </Text>
+              ) : null}
+
+              <View style={estilos.listaPessoas}>
+                {(dados?.pessoas ?? []).map((pessoa) => {
+                  const nome = derivarNomeUsuario(pessoa.displayName, pessoa.email);
+                  const confirmando = confirmandoRemoverId === pessoa.id;
+
+                  return (
+                    <View
+                      key={pessoa.id}
+                      style={[
+                        estilos.cardPessoa,
+                        {
+                          backgroundColor: tema.cor.cartao,
+                          borderColor: tema.cor.borda,
+                          borderRadius: tema.raio.cartao,
+                        },
+                      ]}
+                    >
+                      <View style={estilos.pessoaLinhaPrincipal}>
+                        <View style={estilos.pessoaAvatarCol}>
+                          <AvatarUsuario
+                            nome={nome}
+                            avatarUrl={pessoa.avatarUrl}
+                            tamanho={42}
+                          />
+                        </View>
+                        <PicoteVertical tamanhoCorte={14} />
+                        <View style={estilos.pessoaDados}>
+                          <View style={estilos.pessoaNomeLinha}>
+                            <Text
+                              style={[
+                                estilos.pessoaNome,
+                                { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+                              ]}
+                            >
+                              {nome}
+                            </Text>
+                            {pessoa.role === 'director' ? (
+                              <SeloDiretor compacto={!ehDesktop} />
+                            ) : (
+                              <Text
+                                style={[
+                                  estilos.papelCritico,
+                                  {
+                                    color: tema.cor.destaqueTexto,
+                                    fontFamily: tema.fonte.textoSemi,
+                                  },
+                                ]}
+                              >
+                                Crítico
+                              </Text>
+                            )}
+                          </View>
+                          <Text
+                            style={[
+                              estilos.pessoaMeta,
+                              { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                            ]}
+                          >
+                            {`${pessoa.email} · entrou em ${formatarDataCurtaPtBr(pessoa.createdAt.slice(0, 10))}`}
+                          </Text>
+                        </View>
+
+                        {!pessoa.isSelf && ehDesktop ? (
+                          <View style={estilos.pessoaAcoes}>
+                            <Botao
+                              titulo="Mudar tipo"
+                              variante="secundario"
+                              onPress={() => {
+                                setErroAcao(null);
+                                void mudarTipo.mutateAsync({
+                                  userId: pessoa.id,
+                                  role: pessoa.role === 'director' ? 'critic' : 'director',
+                                });
+                              }}
+                            />
+                            <Botao
+                              titulo="Tirar acesso"
+                              variante="fantasma"
+                              onPress={() => setConfirmandoRemoverId(pessoa.id)}
+                            />
+                          </View>
+                        ) : null}
+                      </View>
+
+                      {confirmando ? (
+                        <View
+                          style={[
+                            estilos.confirmacaoLinha,
+                            { borderTopColor: tema.cor.borda },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              estilos.textoSuave,
+                              { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
+                            ]}
+                          >
+                            {`Tirar acesso de ${nome}?`}
+                          </Text>
+                          <View style={estilos.confirmacaoBotoes}>
+                            <Botao
+                              titulo="Cancelar"
+                              variante="fantasma"
+                              onPress={() => setConfirmandoRemoverId(null)}
+                            />
+                            <Botao
+                              titulo="Confirmar"
+                              variante="primario"
+                              onPress={async () => {
+                                await tirarAcesso.mutateAsync(pessoa.id);
+                                setConfirmandoRemoverId(null);
+                              }}
+                            />
+                          </View>
+                        </View>
+                      ) : null}
+                    </View>
+                  );
+                })}
+
+                {(dados?.convites ?? []).map((convite) => {
+                  const rotuloPapel = convite.role === 'director' ? 'Diretor' : 'Crítico';
+                  const tituloConvite = convite.name?.trim()
+                    ? `Convite esperando · ${convite.name}`
+                    : 'Convite esperando';
+
+                  return (
+                    <View
+                      key={convite.id}
+                      style={[
+                        estilos.cardPessoa,
+                        {
+                          backgroundColor: tema.cor.cartao,
+                          borderColor: tema.cor.borda,
+                          borderRadius: tema.raio.cartao,
+                        },
+                      ]}
+                    >
+                      <View style={estilos.pessoaLinhaPrincipal}>
+                        <View style={estilos.pessoaAvatarCol}>
+                          <View
+                            style={[
+                              estilos.avatarConvite,
+                              {
+                                backgroundColor: tema.cor.rebaixada,
+                                borderColor: tema.cor.borda,
+                              },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                estilos.avatarConviteTexto,
+                                { color: tema.cor.textoSuave, fontFamily: tema.fonte.titulo },
+                              ]}
+                            >
+                              {convite.name?.trim()?.charAt(0).toUpperCase() || '?'}
+                            </Text>
+                          </View>
+                        </View>
+                        <PicoteVertical tamanhoCorte={14} />
+                        <View style={estilos.pessoaDados}>
+                          <View style={estilos.pessoaNomeLinha}>
+                            <Text
+                              style={[
+                                estilos.pessoaNome,
+                                { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+                              ]}
+                            >
+                              {tituloConvite}
+                            </Text>
+                            {convite.role === 'director' ? (
+                              <SeloDiretor compacto={!ehDesktop} />
+                            ) : (
+                              <Text
+                                style={[
+                                  estilos.papelCritico,
+                                  {
+                                    color: tema.cor.destaqueTexto,
+                                    fontFamily: tema.fonte.textoSemi,
+                                  },
+                                ]}
+                              >
+                                {rotuloPapel}
+                              </Text>
+                            )}
+                          </View>
+                          <Text
+                            style={[
+                              estilos.pessoaMeta,
+                              { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                            ]}
+                          >
+                            {`${convite.email} · enviado em ${formatarDataCurtaPtBr(convite.createdAt.slice(0, 10))}`}
+                          </Text>
+                        </View>
+
+                        {ehDesktop ? (
+                          <View style={estilos.pessoaAcoes}>
+                            <Botao
+                              titulo="Reenviar"
+                              variante="secundario"
+                              onPress={async () => {
+                                const res = await reenviarConvite.mutateAsync(convite.id);
+                                setFeedbackAcao(`Convite renovado. Link: ${res.inviteUrl}`);
+                              }}
+                            />
+                            <Botao
+                              titulo="Cancelar"
+                              variante="fantasma"
+                              onPress={() => {
+                                void cancelarConvite.mutateAsync(convite.id);
+                              }}
+                            />
+                          </View>
+                        ) : null}
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+
+            {ehDesktop ? (
+              <View style={estilos.secao}>
+                <Text style={[estilos.subtituloSecao, { fontSize: 22 }, estiloTituloSecao]}>
+                  Tipos de usuário
+                </Text>
+                <View style={estilos.gradeTipos}>
+                  <View
+                    style={[
+                      estilos.cardTipo,
+                      {
+                        backgroundColor: tema.cor.cartao,
+                        borderColor: tema.cor.borda,
+                        borderRadius: tema.raio.cartao,
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[estilos.faixaTipo, { backgroundColor: tema.cor.destaque }]}
+                    >
+                      <IconeCadeiraDiretor cor={tema.cor.sobreDestaque} tamanho={22} />
+                    </View>
+                    <PicoteVertical tamanhoCorte={14} />
+                    <View style={estilos.corpoTipo}>
+                      <Text
+                        style={[
+                          estilos.rotuloTipoEye,
+                          { color: tema.cor.textoSuave, fontFamily: tema.fonte.textoNegrito },
+                        ]}
+                      >
+                        QUEM CUIDA DO APP
+                      </Text>
+                      <Text
+                        style={[
+                          estilos.tituloTipo,
+                          { color: tema.cor.texto, fontFamily: tema.fonte.titulo },
+                        ]}
+                      >
+                        Diretor
+                      </Text>
+                      <Text
+                        style={[
+                          estilos.itemTipo,
+                          { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                        ]}
+                      >
+                        • Tudo o que o Crítico faz
+                      </Text>
+                      <Text
+                        style={[
+                          estilos.itemTipo,
+                          { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                        ]}
+                      >
+                        • Abre a Cabine de Projeção
+                      </Text>
+                      <Text
+                        style={[
+                          estilos.itemTipo,
+                          { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                        ]}
+                      >
+                        • Convida pessoas e escolhe o tipo de cada uma
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View
+                    style={[
+                      estilos.cardTipo,
+                      {
+                        backgroundColor: tema.cor.cartao,
+                        borderColor: tema.cor.borda,
+                        borderRadius: tema.raio.cartao,
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[estilos.faixaTipo, { backgroundColor: tema.cor.destaque }]}
+                    >
+                      <IconeLapis cor={tema.cor.sobreDestaque} tamanho={22} />
+                    </View>
+                    <PicoteVertical tamanhoCorte={14} />
+                    <View style={estilos.corpoTipo}>
+                      <Text
+                        style={[
+                          estilos.rotuloTipoEye,
+                          { color: tema.cor.textoSuave, fontFamily: tema.fonte.textoNegrito },
+                        ]}
+                      >
+                        QUEM USA O APP
+                      </Text>
+                      <Text
+                        style={[
+                          estilos.tituloTipo,
+                          { color: tema.cor.texto, fontFamily: tema.fonte.titulo },
+                        ]}
+                      >
+                        Crítico
+                      </Text>
+                      <Text
+                        style={[
+                          estilos.itemTipo,
+                          { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                        ]}
+                      >
+                        • Busca, dá notas e comenta
+                      </Text>
+                      <Text
+                        style={[
+                          estilos.itemTipo,
+                          { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                        ]}
+                      >
+                        • Monta as listas Assistidos e Quero assistir
+                      </Text>
+                      <Text
+                        style={[
+                          estilos.itemTipo,
+                          { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                        ]}
+                      >
+                        • Não vê a Cabine de Projeção
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+              </View>
+            ) : null}
+
+            <View style={estilos.secao}>
+              <Text
+                style={[
+                  estilos.subtituloSecao,
+                  { fontSize: ehDesktop ? 22 : 18 },
+                  estiloTituloSecao,
+                ]}
+              >
+                Cache de traduções
+              </Text>
+              <Cartao style={estilos.cardCache}>
+                <View style={estilos.cacheNumeroBloco}>
+                  <Text
+                    style={[
+                      estilos.cacheValor,
+                      {
+                        color: tema.cor.texto,
+                        fontFamily: tema.fonte.titulo,
+                        fontVariant: ['tabular-nums'],
+                      },
+                    ]}
+                  >
+                    {String(metricas.traducoesEmCache)}
+                  </Text>
+                  <Text
+                    style={[
+                      estilos.textoSuave,
+                      { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                    ]}
+                  >
+                    resenhas e sinopses guardadas
+                  </Text>
+                </View>
+
+                <Botao
+                  titulo={cacheLimpo ? 'Cache limpo' : 'Limpar cache'}
+                  variante="secundario"
+                  carregando={limparCache.isPending}
+                  onPress={() => {
+                    void aoLimparCache();
+                  }}
+                />
+              </Cartao>
+            </View>
+
+            <View style={estilos.secao}>
+              <Text
+                style={[
+                  estilos.subtituloSecao,
+                  { fontSize: ehDesktop ? 22 : 18 },
+                  estiloTituloSecao,
+                ]}
+              >
+                {ehDesktop ? 'Próximas seções' : 'Em breve'}
+              </Text>
+              <View
+                style={[
+                  estilos.caixaEmBreve,
+                  { borderColor: tema.cor.borda, borderRadius: tema.raio.pequeno },
+                ]}
+              >
+                <Text
+                  style={[
+                    estilos.textoSuave,
+                    { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                  ]}
+                >
+                  Erros recentes, importações do IMDb e cópia dos dados.
+                </Text>
+              </View>
+            </View>
+          </View>
+        </ScrollView>
+
+        <Modal
+          visible={modalAberto}
+          transparent
+          animationType={ehDesktop ? 'fade' : 'slide'}
+          onRequestClose={() => setModalAberto(false)}
+        >
+          <View
+            style={[
+              estilos.modalFundo,
+              ehDesktop ? estilos.modalFundoDesktop : estilos.modalFundoMobile,
+            ]}
+          >
+            <View
+              style={[
+                estilos.modalCard,
+                ehDesktop ? estilos.modalCardDesktop : estilos.modalCardMobile,
+                {
+                  backgroundColor: tema.cor.superficie,
+                  borderColor: tema.cor.borda,
+                  borderRadius: ehDesktop ? tema.raio.cartao : 24,
+                },
+              ]}
+            >
+              <View style={[estilos.modalFaixa, { backgroundColor: tema.cor.destaque }]}>
+                <View style={estilos.modalFaixaEsquerda}>
+                  <IconeEnvelope cor={tema.cor.sobreDestaque} tamanho={18} />
+                  <Text
+                    style={[
+                      estilos.modalFaixaTitulo,
+                      { color: tema.cor.sobreDestaque, fontFamily: tema.fonte.textoNegrito },
+                    ]}
+                  >
+                    Convidar pessoa
+                  </Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Fechar"
+                  onPress={() => setModalAberto(false)}
+                  style={estilos.modalBotaoFechar}
+                >
+                  <Text style={{ color: tema.cor.sobreDestaque, fontSize: 20 }}>×</Text>
+                </Pressable>
+              </View>
+
+              <PicoteHorizontal corFundoCorte={tema.cor.superficie} tamanhoCorte={14} />
+
+              <ScrollView style={estilos.modalCorpoScroll} contentContainerStyle={estilos.modalCorpo}>
+                {conviteEnviado ? (
+                  <View style={estilos.blocoModal}>
+                    <Text
+                      style={[
+                        estilos.subtituloSecao,
+                        { fontSize: 22 },
+                        estiloTituloSecao,
+                      ]}
+                    >
+                      Convite enviado
+                    </Text>
+                    <Text
+                      style={[
+                        estilos.textoSuave,
+                        { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                      ]}
+                    >
+                      {`Mandamos o convite para ${conviteEnviado.email} como ${conviteEnviado.role === 'director' ? 'Diretor' : 'Crítico'}. Ele vale por 7 dias e aparece na lista como convite esperando.`}
+                    </Text>
+                    <View
+                      style={[
+                        estilos.caixaLinkConvite,
+                        {
+                          backgroundColor: tema.cor.rebaixada,
+                          borderColor: tema.cor.borda,
+                          borderRadius: tema.raio.pequeno,
+                        },
+                      ]}
+                    >
+                      <Text
+                        selectable
+                        style={[
+                          estilos.linkConviteTexto,
+                          { color: tema.cor.texto, fontFamily: tema.fonte.texto },
+                        ]}
+                      >
+                        {conviteEnviado.inviteUrl}
+                      </Text>
+                    </View>
+                    <Botao
+                      titulo="Fechar"
+                      variante="primario"
+                      onPress={() => setModalAberto(false)}
+                    />
+                  </View>
+                ) : (
+                  <View style={estilos.blocoModal}>
+                    <View style={estilos.campoModal}>
+                      <Text
+                        style={[
+                          estilos.rotuloModal,
+                          { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
+                        ]}
+                      >
+                        E-mail
+                      </Text>
+                      <TextInput
+                        value={emailConvite}
+                        onChangeText={setEmailConvite}
+                        placeholder="nome@email.com"
+                        placeholderTextColor={tema.cor.textoSuave}
+                        keyboardType="email-address"
+                        autoCapitalize="none"
+                        accessibilityLabel="E-mail"
+                        style={[
+                          estilos.inputModal,
+                          estiloSemOutlineWeb,
+                          {
+                            backgroundColor: tema.cor.fundo,
+                            borderColor: tema.cor.borda,
+                            borderRadius: tema.raio.pequeno,
+                            color: tema.cor.texto,
+                            fontFamily: tema.fonte.texto,
+                          },
+                        ]}
+                      />
+                    </View>
+
+                    <View style={estilos.campoModal}>
+                      <Text
+                        style={[
+                          estilos.rotuloModal,
+                          { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
+                        ]}
+                      >
+                        {ehDesktop
+                          ? 'Nome (opcional, aparece no convite)'
+                          : 'Nome (opcional)'}
+                      </Text>
+                      <TextInput
+                        value={nomeConvite}
+                        onChangeText={setNomeConvite}
+                        placeholder="Como chamar essa pessoa"
+                        placeholderTextColor={tema.cor.textoSuave}
+                        accessibilityLabel="Nome opcional"
+                        style={[
+                          estilos.inputModal,
+                          estiloSemOutlineWeb,
+                          {
+                            backgroundColor: tema.cor.fundo,
+                            borderColor: tema.cor.borda,
+                            borderRadius: tema.raio.pequeno,
+                            color: tema.cor.texto,
+                            fontFamily: tema.fonte.texto,
+                          },
+                        ]}
+                      />
+                    </View>
+
+                    <View style={estilos.campoModal}>
+                      <Text
+                        style={[
+                          estilos.rotuloModal,
+                          { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
+                        ]}
+                      >
+                        Tipo de usuário
+                      </Text>
+                      <View style={estilos.seletorPapel}>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel="Crítico"
+                          accessibilityState={{ selected: papelConvite === 'critic' }}
+                          onPress={() => setPapelConvite('critic')}
+                          style={[
+                            estilos.opcaoPapel,
+                            {
+                              backgroundColor: tema.cor.cartao,
+                              borderColor:
+                                papelConvite === 'critic'
+                                  ? tema.cor.destaqueTexto
+                                  : tema.cor.borda,
+                              borderWidth: papelConvite === 'critic' ? 2 : 1,
+                              borderRadius: tema.raio.pequeno,
+                            },
+                          ]}
+                        >
+                          <View style={estilos.opcaoPapelTopo}>
+                            <IconeLapis cor={tema.cor.destaqueTexto} tamanho={18} />
+                            <Text
+                              style={[
+                                estilos.opcaoPapelTitulo,
+                                { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+                              ]}
+                            >
+                              Crítico
+                            </Text>
+                          </View>
+                          <Text
+                            style={[
+                              estilos.opcaoPapelDesc,
+                              { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                            ]}
+                          >
+                            {ehDesktop ? 'Dá notas e monta listas' : 'Notas e listas'}
+                          </Text>
+                        </Pressable>
+
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel="Diretor"
+                          accessibilityState={{ selected: papelConvite === 'director' }}
+                          onPress={() => setPapelConvite('director')}
+                          style={[
+                            estilos.opcaoPapel,
+                            {
+                              backgroundColor: tema.cor.cartao,
+                              borderColor:
+                                papelConvite === 'director'
+                                  ? tema.cor.destaqueTexto
+                                  : tema.cor.borda,
+                              borderWidth: papelConvite === 'director' ? 2 : 1,
+                              borderRadius: tema.raio.pequeno,
+                            },
+                          ]}
+                        >
+                          <View style={estilos.opcaoPapelTopo}>
+                            <IconeCadeiraDiretor
+                              cor={tema.cor.destaqueTexto}
+                              tamanho={ehDesktop ? 18 : 14}
+                            />
+                            <Text
+                              style={[
+                                estilos.opcaoPapelTitulo,
+                                { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+                              ]}
+                            >
+                              Diretor
+                            </Text>
+                          </View>
+                          <Text
+                            style={[
+                              estilos.opcaoPapelDesc,
+                              { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                            ]}
+                          >
+                            {ehDesktop
+                              ? 'Também abre a Cabine e convida'
+                              : 'Também a Cabine'}
+                          </Text>
+                        </Pressable>
+                      </View>
+                    </View>
+
+                    {ehDesktop ? (
+                      <View style={estilos.campoModal}>
+                        <Text
+                          style={[
+                            estilos.rotuloModal,
+                            { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
+                          ]}
+                        >
+                          Recado (opcional)
+                        </Text>
+                        <TextInput
+                          value={recadoConvite}
+                          onChangeText={setRecadoConvite}
+                          placeholder="Ex.: Entra aí para a gente trocar dicas de série."
+                          placeholderTextColor={tema.cor.textoSuave}
+                          multiline
+                          numberOfLines={3}
+                          accessibilityLabel="Recado opcional"
+                          style={[
+                            estilos.textareaModal,
+                            estiloSemOutlineWeb,
+                            {
+                              backgroundColor: tema.cor.fundo,
+                              borderColor: tema.cor.borda,
+                              borderRadius: tema.raio.pequeno,
+                              color: tema.cor.texto,
+                              fontFamily: tema.fonte.texto,
+                            },
+                          ]}
+                        />
+                      </View>
+                    ) : null}
+
+                    <Text
+                      style={[
+                        estilos.fraseConvite,
+                        { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                      ]}
+                    >
+                      A pessoa recebe o e-mail de convite e cria a senha dela pelo link.
+                    </Text>
+
+                    {erroModal ? (
+                      <Text
+                        accessibilityRole="alert"
+                        style={[
+                          estilos.feedbackErro,
+                          { color: tema.cor.destaqueTexto, fontFamily: tema.fonte.textoSemi },
+                        ]}
+                      >
+                        {erroModal}
+                      </Text>
+                    ) : null}
+
+                    <View style={estilos.acoesModal}>
+                      <View style={estilos.acaoModalFlex}>
+                        <Botao
+                          titulo="Cancelar"
+                          variante="fantasma"
+                          onPress={() => setModalAberto(false)}
+                        />
+                      </View>
+                      <View style={estilos.acaoModalSalvar}>
+                        <Botao
+                          titulo="Enviar convite"
+                          variante="primario"
+                          carregando={criarConvite.isPending}
+                          onPress={() => {
+                            void aoEnviarConvite();
+                          }}
+                        />
+                      </View>
+                    </View>
+                  </View>
+                )}
+              </ScrollView>
+            </View>
+          </View>
+        </Modal>
+      </SafeAreaView>
+    </ShellWeb>
+  );
+}
+
+const estilos = StyleSheet.create({
+  tela: { flex: 1 },
+  conteudoScroll: { paddingBottom: 56 },
+  container: { width: '100%', maxWidth: 1160, alignSelf: 'center' },
+  estadoCentro: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14 },
+  voltarMobile: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40 },
+  voltarMobileTexto: { fontSize: 15, fontWeight: '600' },
+  cabecalho: { gap: 8 },
+  tituloLinha: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12 },
+  titulo: { fontSize: 30 },
+  tagCabecalho: { paddingHorizontal: 10, paddingVertical: 4 },
+  tagCabecalhoTexto: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6 },
+  subtituloPagina: { fontSize: 15, lineHeight: 22, maxWidth: 760 },
+  secao: { gap: 14 },
+  subtituloSecao: { fontSize: 18 },
+  textoSuave: { fontSize: 14, lineHeight: 20 },
+  gradeNumeros: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
+  cardNumero: { borderWidth: 1, overflow: 'hidden' },
+  cardNumeroTopo: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 },
+  valorNumero: { fontSize: 32, fontWeight: '700' },
+  cardNumeroBase: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12 },
+  rotuloNumero: { fontSize: 13, fontWeight: '600' },
+  cabecalhoPessoas: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  cabecalhoPessoasTexto: { flex: 1, minWidth: 220, gap: 4 },
+  listaPessoas: { gap: 12 },
+  cardPessoa: { borderWidth: 1, overflow: 'hidden' },
+  pessoaLinhaPrincipal: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  pessoaAvatarCol: { paddingRight: 4 },
+  avatarConvite: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarConviteTexto: { fontSize: 18, fontWeight: '700' },
+  pessoaDados: { flex: 1, minWidth: 0, paddingHorizontal: 8, gap: 2 },
+  pessoaNomeLinha: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  pessoaNome: { fontSize: 15, fontWeight: '700' },
+  papelCritico: { fontSize: 13, fontWeight: '600' },
+  pessoaMeta: { fontSize: 13 },
+  pessoaAcoes: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  confirmacaoLinha: {
+    borderTopWidth: 1,
+    padding: 12,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  confirmacaoBotoes: { flexDirection: 'row', gap: 8 },
+  gradeTipos: { flexDirection: 'row', gap: 16 },
+  cardTipo: { flex: 1, flexDirection: 'row', borderWidth: 1, overflow: 'hidden' },
+  faixaTipo: { width: 58, alignItems: 'center', justifyContent: 'center', padding: 12 },
+  corpoTipo: { flex: 1, padding: 16, gap: 4 },
+  rotuloTipoEye: { fontSize: 11, fontWeight: '700', letterSpacing: 0.7 },
+  tituloTipo: { fontSize: 22, marginBottom: 4 },
+  itemTipo: { fontSize: 14, lineHeight: 20 },
+  cardCache: {
+    padding: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 14,
+  },
+  cacheNumeroBloco: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
+  cacheValor: { fontSize: 28, fontWeight: '700' },
+  caixaEmBreve: { borderWidth: 2, borderStyle: 'dashed', padding: 16 },
+  feedbackSucesso: { fontSize: 14, fontWeight: '600' },
+  feedbackErro: { fontSize: 14, fontWeight: '600' },
+  pressionado: { opacity: 0.82 },
+  modalFundo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.48)' },
+  modalFundoDesktop: { justifyContent: 'center', alignItems: 'center', padding: 24 },
+  modalFundoMobile: { justifyContent: 'flex-end' },
+  modalCard: { width: '100%', borderWidth: 1, overflow: 'hidden', maxHeight: '90%' },
+  modalCardDesktop: { maxWidth: 560 },
+  modalCardMobile: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
+  modalFaixa: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+  },
+  modalFaixaEsquerda: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  modalFaixaTitulo: { fontSize: 15, fontWeight: '700' },
+  modalBotaoFechar: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  modalCorpoScroll: { maxHeight: 540 },
+  modalCorpo: { padding: 22 },
+  blocoModal: { gap: 14 },
+  campoModal: { gap: 6 },
+  rotuloModal: { fontSize: 14, fontWeight: '600' },
+  inputModal: { minHeight: 46, borderWidth: 1, paddingHorizontal: 14, fontSize: 15 },
+  textareaModal: {
+    minHeight: 86,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 15,
+    textAlignVertical: 'top',
+  },
+  seletorPapel: { flexDirection: 'row', gap: 10 },
+  opcaoPapel: { flex: 1, padding: 12, gap: 4 },
+  opcaoPapelTopo: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  opcaoPapelTitulo: { fontSize: 15, fontWeight: '700' },
+  opcaoPapelDesc: { fontSize: 12, lineHeight: 16 },
+  fraseConvite: { fontSize: 13, lineHeight: 19 },
+  caixaLinkConvite: { borderWidth: 1, padding: 12 },
+  linkConviteTexto: { fontSize: 13 },
+  acoesModal: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  acaoModalFlex: { flex: 1 },
+  acaoModalSalvar: { flex: 2 },
+});

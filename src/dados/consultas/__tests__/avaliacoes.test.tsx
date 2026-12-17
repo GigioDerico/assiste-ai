@@ -64,6 +64,9 @@ describe('hooks de avaliações (watch_entries e watchlist)', () => {
       carregando: false,
       sair: jest.fn(),
       enviarLinkAcesso: jest.fn(),
+      entrarComSenha: jest.fn(),
+      enviarLinkNovaSenha: jest.fn(),
+      atualizarSenha: jest.fn(),
     });
   });
 
