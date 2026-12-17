@@ -48,12 +48,20 @@ let mockSegments: string[] = [];
 
 jest.mock('expo-router', () => {
   const ReactActual = require('react');
+  const StackMock = ({ children }: { children?: React.ReactNode }) =>
+    ReactActual.createElement('Stack', { testID: 'expo-stack' }, children);
+  StackMock.Screen = () => null;
   return {
     Slot: () => ReactActual.createElement('Slot', { testID: 'expo-slot' }),
+    Stack: StackMock,
     useRouter: () => ({ replace: mockReplace }),
     useSegments: () => mockSegments,
   };
 });
+
+jest.mock('expo-font', () => ({
+  useFonts: () => [true, null],
+}));
 
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaProvider: ({ children }: { children: React.ReactNode }) => children,

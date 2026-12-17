@@ -4,6 +4,12 @@ import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import {
+  useDesmarcarAssistido,
+  useEstadoTitulo,
+  useMarcarAssistido,
+  useToggleQueroAssistir,
+} from '../../../src/dados/consultas/avaliacoes';
+import {
   useNotasExternas,
   useRegistrarVistoPorUltimo,
   useTituloDetalhes,
@@ -56,11 +62,26 @@ jest.mock('../../../src/dados/consultas/titulo', () => {
   };
 });
 
+jest.mock('../../../src/dados/consultas/avaliacoes', () => ({
+  useEstadoTitulo: jest.fn(),
+  useMarcarAssistido: jest.fn(),
+  useDesmarcarAssistido: jest.fn(),
+  useToggleQueroAssistir: jest.fn(),
+}));
+
 const mockUseTituloDetalhes = useTituloDetalhes as jest.MockedFunction<typeof useTituloDetalhes>;
 const mockUseNotasExternas = useNotasExternas as jest.MockedFunction<typeof useNotasExternas>;
 const mockUseTraduzirTexto = useTraduzirTexto as jest.MockedFunction<typeof useTraduzirTexto>;
 const mockUseRegistrarVistoPorUltimo = useRegistrarVistoPorUltimo as jest.MockedFunction<
   typeof useRegistrarVistoPorUltimo
+>;
+const mockUseEstadoTitulo = useEstadoTitulo as jest.MockedFunction<typeof useEstadoTitulo>;
+const mockUseMarcarAssistido = useMarcarAssistido as jest.MockedFunction<typeof useMarcarAssistido>;
+const mockUseDesmarcarAssistido = useDesmarcarAssistido as jest.MockedFunction<
+  typeof useDesmarcarAssistido
+>;
+const mockUseToggleQueroAssistir = useToggleQueroAssistir as jest.MockedFunction<
+  typeof useToggleQueroAssistir
 >;
 
 function criarQueryResultado<T>(sobreposicao: Record<string, unknown> = {}) {
@@ -172,6 +193,9 @@ async function renderizarTela() {
 
 describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
   let mockMutateAsync: jest.Mock<Promise<string>, [string]>;
+  let mockMarcarAssistido: jest.Mock;
+  let mockDesmarcarAssistido: jest.Mock;
+  let mockToggleQueroAssistir: jest.Mock;
 
   beforeEach(async () => {
     await AsyncStorage.clear();
@@ -186,10 +210,33 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
     mockCanGoBack.mockReturnValue(true);
     mockUseLocalSearchParams.mockReturnValue({ tipo: 'filme', id: '872585' });
     mockMutateAsync = jest.fn<Promise<string>, [string]>();
+    mockMarcarAssistido = jest.fn().mockResolvedValue(undefined);
+    mockDesmarcarAssistido = jest.fn().mockResolvedValue(undefined);
+    mockToggleQueroAssistir = jest.fn().mockResolvedValue(true);
 
     mockUseTraduzirTexto.mockReturnValue({
       mutateAsync: mockMutateAsync,
     } as unknown as ReturnType<typeof useTraduzirTexto>);
+
+    mockUseEstadoTitulo.mockReturnValue({
+      registros: [],
+      naLista: false,
+      isLoading: false,
+      isError: false,
+      refetch: jest.fn(),
+    });
+    mockUseMarcarAssistido.mockReturnValue({
+      mutateAsync: mockMarcarAssistido,
+      isPending: false,
+    } as unknown as ReturnType<typeof useMarcarAssistido>);
+    mockUseDesmarcarAssistido.mockReturnValue({
+      mutateAsync: mockDesmarcarAssistido,
+      isPending: false,
+    } as unknown as ReturnType<typeof useDesmarcarAssistido>);
+    mockUseToggleQueroAssistir.mockReturnValue({
+      mutateAsync: mockToggleQueroAssistir,
+      isPending: false,
+    } as unknown as ReturnType<typeof useToggleQueroAssistir>);
   });
 
   afterEach(() => {
@@ -415,5 +462,98 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
     expect(screen.getByText('Detalhes')).toBeTruthy();
     expect(screen.getByText('Christopher Nolan')).toBeTruthy();
     expect(screen.getByText('Drama, História')).toBeTruthy();
+  });
+
+  test('conecta Assistido, Incluir na lista, Desmarcar com confirmação, Sua nota e clique em temporada (T3, T6)', async () => {
+    mockUseTituloDetalhes.mockReturnValue(
+      criarQueryResultado<DetalhesTitulo>({ data: OPPENHEIMER }) as unknown as ReturnType<
+        typeof useTituloDetalhes
+      >,
+    );
+    mockUseNotasExternas.mockReturnValue(
+      criarQueryResultado<NotasExternas | null>({
+        data: NOTAS_OPPENHEIMER,
+      }) as unknown as ReturnType<typeof useNotasExternas>,
+    );
+
+    await renderizarTela();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Incluir na lista' }));
+    expect(mockToggleQueroAssistir).toHaveBeenCalledWith({
+      mediaType: 'movie',
+      tmdbId: 872585,
+      naListaAtual: false,
+    });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Assistido' }));
+    await waitFor(() => {
+      expect(mockMarcarAssistido).toHaveBeenCalledWith({
+        mediaType: 'movie',
+        tmdbId: 872585,
+      });
+    });
+    expect(mockPush).toHaveBeenCalledWith('/nota/filme/872585');
+
+    mockUseLocalSearchParams.mockReturnValue({ tipo: 'serie', id: '60574' });
+    mockUseTituloDetalhes.mockReturnValue(
+      criarQueryResultado<DetalhesTitulo>({ data: PEAKY_BLINDERS }) as unknown as ReturnType<
+        typeof useTituloDetalhes
+      >,
+    );
+    mockUseEstadoTitulo.mockReturnValue({
+      registros: [
+        {
+          id: 'r-serie',
+          user_id: 'u1',
+          media_type: 'tv',
+          tmdb_id: 60574,
+          season_number: null,
+          score: 9,
+          comment: 'Clássico',
+          watched_on: '2026-12-16',
+          created_at: '',
+          updated_at: '',
+        },
+        {
+          id: 'r-t2',
+          user_id: 'u1',
+          media_type: 'tv',
+          tmdb_id: 60574,
+          season_number: 2,
+          score: 8,
+          comment: null,
+          watched_on: '2026-12-17',
+          created_at: '',
+          updated_at: '',
+        },
+      ],
+      naLista: false,
+      isLoading: false,
+      isError: false,
+      refetch: jest.fn(),
+    });
+
+    await renderizarTela();
+
+    expect(screen.getByText('Sua nota 8')).toBeTruthy();
+    expect(screen.getByText('Clássico')).toBeTruthy();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Dar nota para Temporada 2' }),
+    );
+    expect(mockPush).toHaveBeenCalledWith('/nota/serie/60574?temporada=2');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Desmarcar' }));
+    expect(screen.getByText('Remover de Assistidos?')).toBeTruthy();
+    expect(mockDesmarcarAssistido).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
+    await waitFor(() => {
+      expect(mockDesmarcarAssistido).toHaveBeenCalledWith({
+        mediaType: 'tv',
+        tmdbId: 60574,
+        seasonNumber: null,
+      });
+    });
   });
 });
