@@ -4,6 +4,7 @@ import { StyleSheet, Text } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../temas/ThemeProvider';
+import { temaDicaStreaming } from '../../temas/dica';
 import { temaNeutro } from '../../temas/neutro';
 import * as responsivo from '../../temas/useResponsivo';
 import { ShellWeb } from '../ShellWeb';
@@ -104,5 +105,29 @@ describe('ShellWeb', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Ir para Buscar' }));
     expect(mockPush).toHaveBeenCalledWith('/');
+  });
+
+  test('no tema Dica Streaming mantém contraste visível em AÍ sobre a barra lateral branca', async () => {
+    jest.spyOn(responsivo, 'useResponsivo').mockReturnValue({
+      largura: 1280,
+      altura: 800,
+      ehDesktop: true,
+      ehTelaLarga: true,
+    });
+
+    await AsyncStorage.setItem('assisteai.tema', 'dica_streaming');
+
+    await render(
+      <ThemeProvider>
+        <ShellWeb abaAtiva="buscar">
+          <Text>Conteúdo</Text>
+        </ShellWeb>
+      </ThemeProvider>,
+    );
+
+    const textoAi = await screen.findByText('AÍ');
+    const estiloAi = StyleSheet.flatten(textoAi.props.style);
+    expect(estiloAi.color).toBe(temaDicaStreaming.cor.fundoPagina);
+    expect(estiloAi.color).not.toBe(temaDicaStreaming.cor.superficie);
   });
 });

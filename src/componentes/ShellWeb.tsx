@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import { razaoContraste } from '../temas/contraste';
 import { LISTA_TEMAS } from '../temas/indice';
 import { useTema } from '../temas/ThemeProvider';
 import { useResponsivo } from '../temas/useResponsivo';
@@ -92,6 +93,11 @@ export function ShellWeb({ children, abaAtiva = null }: ShellWebProps) {
     );
   }
 
+  const corTextoAi =
+    razaoContraste(tema.extras.logo.textoAi, tema.cor.superficie) >= 3
+      ? tema.extras.logo.textoAi
+      : tema.cor.fundoPagina;
+
   return (
     <View style={[estilos.shell, { backgroundColor: tema.cor.fundo }]}>
       <View
@@ -123,7 +129,7 @@ export function ShellWeb({ children, abaAtiva = null }: ShellWebProps) {
               },
             ]}
           >
-            ASSISTE <Text style={{ color: tema.extras.logo.textoAi }}>AÍ</Text>
+            ASSISTE <Text style={{ color: corTextoAi }}>AÍ</Text>
           </Text>
         </Pressable>
 
@@ -238,10 +244,10 @@ const estilos = StyleSheet.create({
     minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
   },
   marcaTexto: {
-    fontSize: 20,
+    fontSize: 18,
     flexShrink: 1,
   },
   navegacao: {
