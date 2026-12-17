@@ -4,7 +4,12 @@ import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import type { FiltroBusca, ItemBusca } from '../../../src/dominio/busca';
-import { useBusca, useVistosPorUltimo } from '../../../src/dados/consultas/busca';
+import {
+  type DestaquesSemana,
+  useBusca,
+  useLancamentosSemana,
+  useVistosPorUltimo,
+} from '../../../src/dados/consultas/busca';
 import { ThemeProvider } from '../../../src/temas/ThemeProvider';
 import { temaNeutro } from '../../../src/temas/neutro';
 import BuscaScreen from '../index';
@@ -33,10 +38,14 @@ jest.mock('react-native-safe-area-context', () => {
 
 jest.mock('../../../src/dados/consultas/busca', () => ({
   useBusca: jest.fn(),
+  useLancamentosSemana: jest.fn(),
   useVistosPorUltimo: jest.fn(),
 }));
 
 const mockUseBusca = useBusca as jest.MockedFunction<typeof useBusca>;
+const mockUseLancamentosSemana = useLancamentosSemana as jest.MockedFunction<
+  typeof useLancamentosSemana
+>;
 const mockUseVistosPorUltimo = useVistosPorUltimo as jest.MockedFunction<
   typeof useVistosPorUltimo
 >;
@@ -115,6 +124,11 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
     jest.clearAllMocks();
 
     mockUseBusca.mockReturnValue(criarResultadoQuery<ItemBusca[]>());
+    mockUseLancamentosSemana.mockReturnValue(
+      criarResultadoQuery<DestaquesSemana>({
+        data: { filmes: [], series: [], maisBemAvaliados: [] },
+      }) as unknown as ReturnType<typeof useLancamentosSemana>,
+    );
     mockUseVistosPorUltimo.mockReturnValue(
       criarResultadoQuery<ItemBusca[]>({ data: [] }) as unknown as ReturnType<
         typeof useVistosPorUltimo
@@ -153,7 +167,7 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
     const estiloTudo = StyleSheet.flatten(
       screen.getByRole('button', { name: 'Tudo' }).props.style,
     );
-    expect(estiloTudo.backgroundColor).toBe(temaNeutro.cor.destaque);
+    expect(estiloTudo.backgroundColor).toBe(temaNeutro.cor.destaqueSuave);
 
     await fireEvent.press(screen.getByText('Oppenheimer'));
     expect(mockPush).toHaveBeenCalledWith('/titulo/filme/872585');
@@ -270,6 +284,9 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
     const input = screen.getByLabelText('Buscar filmes, séries e pessoas');
     await fireEvent.changeText(input, 'cillian');
 
+    expect(screen.getAllByText('Pessoas').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('Filmes e séries')).toBeTruthy();
+
     expect(screen.getByText('Cillian Murphy')).toBeTruthy();
     expect(screen.getByText('Ator · Oppenheimer, Peaky Blinders')).toBeTruthy();
     expect(screen.getByText('Ver filmografia')).toBeTruthy();
@@ -313,5 +330,67 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Tudo' }));
     expect(mockUseBusca).toHaveBeenLastCalledWith('cillian', 'all');
+  });
+
+  test('destaca a pílula externa no foco do input e exibe os 3 carrosséis clicáveis da semana', async () => {
+    mockUseLancamentosSemana.mockReturnValue(
+      criarResultadoQuery<DestaquesSemana>({
+        data: {
+          filmes: [
+            {
+              kind: 'movie',
+              id: 693134,
+              title: 'Duna: Parte Dois',
+              year: 2024,
+              posterOrProfilePath: '/duna.jpg',
+              genresOrKnownFor: ['Ficção científica'],
+            },
+          ],
+          series: [
+            {
+              kind: 'tv',
+              id: 95396,
+              title: 'Ruptura',
+              year: 2022,
+              posterOrProfilePath: '/ruptura.jpg',
+              genresOrKnownFor: ['Mistério'],
+            },
+          ],
+          maisBemAvaliados: [
+            {
+              kind: 'movie',
+              id: 872585,
+              title: 'Oppenheimer',
+              year: 2023,
+              posterOrProfilePath: '/opp.jpg',
+              genresOrKnownFor: ['Drama'],
+            },
+          ],
+        },
+      }) as unknown as ReturnType<typeof useLancamentosSemana>,
+    );
+
+    await renderizarBusca();
+
+    const campoBusca = screen.getByTestId('campo-busca');
+    const estiloSemFoco = StyleSheet.flatten(campoBusca.props.style);
+    expect(estiloSemFoco.borderColor).toBe(temaNeutro.cor.borda);
+
+    const input = screen.getByLabelText('Buscar filmes, séries e pessoas');
+    await fireEvent(input, 'focus');
+
+    const estiloComFoco = StyleSheet.flatten(screen.getByTestId('campo-busca').props.style);
+    expect(estiloComFoco.borderColor).toBe(temaNeutro.cor.destaque);
+    expect(estiloComFoco.borderWidth).toBe(2);
+
+    expect(screen.getByText('Lançamentos de filmes')).toBeTruthy();
+    expect(screen.getByText('Lançamentos de séries')).toBeTruthy();
+    expect(screen.getByText('Mais bem avaliados da semana')).toBeTruthy();
+
+    await fireEvent.press(screen.getByText('Duna: Parte Dois'));
+    expect(mockPush).toHaveBeenCalledWith('/titulo/filme/693134');
+
+    await fireEvent.press(screen.getByText('Ruptura'));
+    expect(mockPush).toHaveBeenCalledWith('/titulo/serie/95396');
   });
 });

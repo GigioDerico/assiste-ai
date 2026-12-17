@@ -1,9 +1,11 @@
 import React from 'react';
 import type { ColorValue } from 'react-native';
-import { Tabs } from 'expo-router';
+import { Tabs, usePathname } from 'expo-router';
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import { ShellWeb, type AbaPrincipal } from '../../src/componentes/ShellWeb';
 import { useTema } from '../../src/temas/ThemeProvider';
+import { useResponsivo } from '../../src/temas/useResponsivo';
 
 function IconeBuscar({ cor }: { cor: ColorValue }) {
   return (
@@ -37,52 +39,69 @@ function IconeAjustes({ cor }: { cor: ColorValue }) {
   );
 }
 
-/** Barra de abas principal da aplicação: Buscar, Minhas listas e Ajustes. */
+function resolverAbaAtiva(pathname: string): AbaPrincipal {
+  if (pathname.startsWith('/listas')) {
+    return 'listas';
+  }
+  if (pathname.startsWith('/ajustes')) {
+    return 'ajustes';
+  }
+  return 'buscar';
+}
+
+/** Barra de abas no mobile e barra lateral fixa no desktop para as rotas principais. */
 export default function AbasLayout() {
   const { tema } = useTema();
+  const { ehDesktop } = useResponsivo();
+  const pathname = usePathname();
+  const abaAtiva = resolverAbaAtiva(pathname);
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: tema.cor.destaqueTexto,
-        tabBarInactiveTintColor: tema.cor.textoSuave,
-        tabBarStyle: {
-          backgroundColor: tema.cor.superficie,
-          borderTopColor: tema.cor.borda,
-          borderTopWidth: 1,
-          height: 76,
-          paddingTop: 8,
-          paddingBottom: 10,
-        },
-        tabBarLabelStyle: {
-          fontFamily: tema.fonte.texto,
-          fontSize: 13,
-          fontWeight: '600',
-        },
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Buscar',
-          tabBarIcon: ({ color }) => <IconeBuscar cor={color} />,
+    <ShellWeb abaAtiva={abaAtiva}>
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: tema.cor.destaqueTexto,
+          tabBarInactiveTintColor: tema.cor.textoSuave,
+          tabBarStyle: ehDesktop
+            ? { display: 'none' }
+            : {
+                backgroundColor: tema.cor.superficie,
+                borderTopColor: tema.cor.borda,
+                borderTopWidth: 1,
+                height: 76,
+                paddingTop: 8,
+                paddingBottom: 10,
+              },
+          tabBarLabelStyle: {
+            fontFamily: tema.fonte.textoSemi,
+            fontSize: 13,
+            fontWeight: '600',
+          },
         }}
-      />
-      <Tabs.Screen
-        name="listas"
-        options={{
-          title: 'Minhas listas',
-          tabBarIcon: ({ color }) => <IconeListas cor={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="ajustes"
-        options={{
-          title: 'Ajustes',
-          tabBarIcon: ({ color }) => <IconeAjustes cor={color} />,
-        }}
-      />
-    </Tabs>
+      >
+        <Tabs.Screen
+          name="index"
+          options={{
+            title: 'Buscar',
+            tabBarIcon: ({ color }) => <IconeBuscar cor={color} />,
+          }}
+        />
+        <Tabs.Screen
+          name="listas"
+          options={{
+            title: 'Minhas listas',
+            tabBarIcon: ({ color }) => <IconeListas cor={color} />,
+          }}
+        />
+        <Tabs.Screen
+          name="ajustes"
+          options={{
+            title: 'Ajustes',
+            tabBarIcon: ({ color }) => <IconeAjustes cor={color} />,
+          }}
+        />
+      </Tabs>
+    </ShellWeb>
   );
 }

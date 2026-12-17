@@ -25,7 +25,10 @@ export const temaNeutro: Tema = {
     tituloPeso: '700',
     tituloTransform: 'none',
     tituloEspacamento: 0,
-    texto: 'Figtree_400Regular',
+    texto: 'Inter_400Regular',
+    textoMedio: 'Inter_500Medium',
+    textoSemi: 'Inter_600SemiBold',
+    textoNegrito: 'Inter_700Bold',
   },
   raio: {
     cartao: 16,

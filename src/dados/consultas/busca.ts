@@ -15,6 +15,7 @@ import { supabase } from '../supabase';
 
 const ATRASO_DEBOUNCE_PADRAO_MS = 300;
 const TEMPO_CACHE_BUSCA_MS = 60_000;
+const TEMPO_CACHE_LANCAMENTOS_MS = 1_800_000;
 const LIMITE_VISTOS_POR_ULTIMO = 20;
 
 interface RequisicaoBuscaTmdb {
@@ -22,6 +23,20 @@ interface RequisicaoBuscaTmdb {
   query: string;
   filter: FiltroBusca;
   page: number;
+}
+
+interface RequisicaoLancamentosTmdb {
+  action: 'trending';
+}
+
+export interface DestaquesSemana {
+  filmes: ItemBusca[];
+  series: ItemBusca[];
+  maisBemAvaliados: ItemBusca[];
+}
+
+interface RespostaLancamentosTmdb extends DestaquesSemana {
+  isMock?: boolean;
 }
 
 type TituloVistoResumo = Pick<
@@ -155,5 +170,51 @@ export function useVistosPorUltimo() {
 
       return mapearVistosPorUltimo((data ?? []) as LinhaVistoPorUltimo[]);
     },
+  });
+}
+
+/**
+ * Carrega 10 lançamentos de filmes, 10 lançamentos de séries e 10 mais bem
+ * avaliados da semana via Edge Function `tmdb` (`action: 'trending'`).
+ */
+export function useLancamentosSemana(filtro: FiltroBusca) {
+  const { sessao } = useSession();
+  const userId = sessao?.user?.id;
+
+  const selecionarLancamentos = useCallback(
+    (dados: RespostaLancamentosTmdb): DestaquesSemana => {
+      if (filtro === 'movie') {
+        return {
+          filmes: dados.filmes,
+          series: [],
+          maisBemAvaliados: filtrarResultadosBusca(dados.maisBemAvaliados, 'movie'),
+        };
+      }
+      if (filtro === 'tv') {
+        return {
+          filmes: [],
+          series: dados.series,
+          maisBemAvaliados: filtrarResultadosBusca(dados.maisBemAvaliados, 'tv'),
+        };
+      }
+      return {
+        filmes: dados.filmes,
+        series: dados.series,
+        maisBemAvaliados: dados.maisBemAvaliados,
+      };
+    },
+    [filtro],
+  );
+
+  return useQuery<RespostaLancamentosTmdb, Error, DestaquesSemana>({
+    queryKey: ['lancamentos-semana'],
+    enabled: Boolean(userId),
+    staleTime: TEMPO_CACHE_LANCAMENTOS_MS,
+    retry: 0,
+    queryFn: () =>
+      chamarFuncao<RequisicaoLancamentosTmdb, RespostaLancamentosTmdb>('tmdb', {
+        action: 'trending',
+      }),
+    select: selecionarLancamentos,
   });
 }

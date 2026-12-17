@@ -1,0 +1,419 @@
+import React from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { StyleSheet } from 'react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+
+import {
+  useNotasExternas,
+  useRegistrarVistoPorUltimo,
+  useTituloDetalhes,
+  useTraduzirTexto,
+  type DetalhesTitulo,
+  type NotasExternas,
+} from '../../../src/dados/consultas/titulo';
+import { ThemeProvider } from '../../../src/temas/ThemeProvider';
+import * as responsivo from '../../../src/temas/useResponsivo';
+import TituloScreen from '../[tipo]/[id]';
+
+const mockBack = jest.fn();
+const mockReplace = jest.fn();
+const mockPush = jest.fn();
+const mockCanGoBack = jest.fn();
+const mockUseLocalSearchParams = jest.fn();
+
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
+jest.mock('expo-router', () => ({
+  useRouter: () => ({
+    back: mockBack,
+    replace: mockReplace,
+    push: mockPush,
+    canGoBack: mockCanGoBack,
+  }),
+  useLocalSearchParams: () => mockUseLocalSearchParams(),
+}));
+
+jest.mock('react-native-safe-area-context', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  return {
+    SafeAreaView: ({ children, ...props }: { children: React.ReactNode }) => (
+      <View {...props}>{children}</View>
+    ),
+  };
+});
+
+jest.mock('../../../src/dados/consultas/titulo', () => {
+  const actual = jest.requireActual('../../../src/dados/consultas/titulo');
+  return {
+    converterTipoRotaParaMedia: actual.converterTipoRotaParaMedia,
+    useTituloDetalhes: jest.fn(),
+    useNotasExternas: jest.fn(),
+    useTraduzirTexto: jest.fn(),
+    useRegistrarVistoPorUltimo: jest.fn(),
+  };
+});
+
+const mockUseTituloDetalhes = useTituloDetalhes as jest.MockedFunction<typeof useTituloDetalhes>;
+const mockUseNotasExternas = useNotasExternas as jest.MockedFunction<typeof useNotasExternas>;
+const mockUseTraduzirTexto = useTraduzirTexto as jest.MockedFunction<typeof useTraduzirTexto>;
+const mockUseRegistrarVistoPorUltimo = useRegistrarVistoPorUltimo as jest.MockedFunction<
+  typeof useRegistrarVistoPorUltimo
+>;
+
+function criarQueryResultado<T>(sobreposicao: Record<string, unknown> = {}) {
+  return {
+    data: undefined as T | undefined,
+    isLoading: false,
+    isPending: false,
+    isError: false,
+    error: null,
+    refetch: jest.fn(),
+    ...sobreposicao,
+  };
+}
+
+const OPPENHEIMER: DetalhesTitulo = {
+  mediaType: 'movie',
+  tmdbId: 872585,
+  imdbId: 'tt15398776',
+  title: 'Oppenheimer',
+  year: 2023,
+  endYear: null,
+  runtimeMinutes: 181,
+  seasonCount: null,
+  directorOrCreator: 'Christopher Nolan',
+  genres: ['Drama', 'História'],
+  posterPath: '/oppenheimer.jpg',
+  backdropPath: '/oppenheimer-bg.jpg',
+  tmdbVoteAverage: 8.1,
+  overview:
+    'A história de J. Robert Oppenheimer, o físico que comandou o Projeto Manhattan e a criação da bomba atômica na Segunda Guerra, e do preço que ele pagou depois.',
+  overviewNeedsTranslation: false,
+  cast: [
+    {
+      id: 2037,
+      name: 'Cillian Murphy',
+      character: 'J. Robert Oppenheimer',
+      profilePath: '/cillian.jpg',
+    },
+    {
+      id: 5081,
+      name: 'Emily Blunt',
+      character: 'Kitty Oppenheimer',
+      profilePath: null,
+    },
+  ],
+  seasons: [],
+  reviews: [
+    {
+      id: 'rev-1',
+      author: 'Resenha de exemplo',
+      rating: 9,
+      content: 'Three hours that fly by. Cillian Murphy carries the film.',
+      createdAt: '2024-01-15T12:00:00.000Z',
+      needsTranslation: true,
+    },
+  ],
+};
+
+const NOTAS_OPPENHEIMER: NotasExternas = {
+  imdbId: 'tt15398776',
+  imdbRating: 8.3,
+  imdbVotes: 954000,
+  rottenTomatoes: 93,
+  metacritic: 90,
+};
+
+const PEAKY_BLINDERS: DetalhesTitulo = {
+  mediaType: 'tv',
+  tmdbId: 60574,
+  imdbId: 'tt2442560',
+  title: 'Peaky Blinders',
+  year: 2013,
+  endYear: 2022,
+  runtimeMinutes: null,
+  seasonCount: 6,
+  directorOrCreator: 'Steven Knight',
+  genres: ['Crime', 'Drama'],
+  posterPath: '/peaky.jpg',
+  backdropPath: null,
+  tmdbVoteAverage: 8.5,
+  overview: 'Uma família de gângsteres de Birmingham liderada por Thomas Shelby.',
+  overviewNeedsTranslation: false,
+  cast: [
+    {
+      id: 2037,
+      name: 'Cillian Murphy',
+      character: 'Thomas Shelby',
+      profilePath: '/cillian.jpg',
+    },
+  ],
+  seasons: [
+    { seasonNumber: 1, name: 'Temporada 1', year: 2013, episodeCount: 6 },
+    { seasonNumber: 2, name: 'Temporada 2', year: 2014, episodeCount: 6 },
+    { seasonNumber: 3, name: 'Temporada 3', year: 2016, episodeCount: 6 },
+    { seasonNumber: 4, name: 'Temporada 4', year: 2017, episodeCount: 6 },
+    { seasonNumber: 5, name: 'Temporada 5', year: 2019, episodeCount: 6 },
+    { seasonNumber: 6, name: 'Temporada 6', year: 2022, episodeCount: 6 },
+  ],
+  reviews: [],
+};
+
+async function renderizarTela() {
+  return render(
+    <ThemeProvider>
+      <TituloScreen />
+    </ThemeProvider>,
+  );
+}
+
+describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
+  let mockMutateAsync: jest.Mock<Promise<string>, [string]>;
+
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+    jest.clearAllMocks();
+    jest.spyOn(responsivo, 'useResponsivo').mockReturnValue({
+      largura: 390,
+      altura: 844,
+      ehDesktop: false,
+      ehTelaLarga: false,
+    });
+
+    mockCanGoBack.mockReturnValue(true);
+    mockUseLocalSearchParams.mockReturnValue({ tipo: 'filme', id: '872585' });
+    mockMutateAsync = jest.fn<Promise<string>, [string]>();
+
+    mockUseTraduzirTexto.mockReturnValue({
+      mutateAsync: mockMutateAsync,
+    } as unknown as ReturnType<typeof useTraduzirTexto>);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  test('exibe carregamento e botão Voltar >= 44px antes de concluir busca do título', async () => {
+    mockUseTituloDetalhes.mockReturnValue(
+      criarQueryResultado<DetalhesTitulo>({ isLoading: true, isPending: true }) as unknown as ReturnType<
+        typeof useTituloDetalhes
+      >,
+    );
+    mockUseNotasExternas.mockReturnValue(
+      criarQueryResultado<NotasExternas | null>() as unknown as ReturnType<typeof useNotasExternas>,
+    );
+
+    await renderizarTela();
+
+    expect(screen.getByText('Carregando título...')).toBeTruthy();
+    const botaoVoltar = screen.getByRole('button', { name: 'Voltar' });
+    const estiloVoltar = StyleSheet.flatten(botaoVoltar.props.style);
+    expect(estiloVoltar.minWidth ?? estiloVoltar.width).toBeGreaterThanOrEqual(44);
+    expect(estiloVoltar.minHeight ?? estiloVoltar.height).toBeGreaterThanOrEqual(44);
+    expect(mockUseRegistrarVistoPorUltimo).toHaveBeenCalledWith('movie', 872585, false);
+  });
+
+  test('exibe estado de erro com "Tentar novamente" e botão Voltar com fallback para /', async () => {
+    const mockRefetch = jest.fn();
+    mockCanGoBack.mockReturnValue(false);
+    mockUseTituloDetalhes.mockReturnValue(
+      criarQueryResultado<DetalhesTitulo>({
+        isError: true,
+        error: new Error('Falha na rede'),
+        refetch: mockRefetch,
+      }) as unknown as ReturnType<typeof useTituloDetalhes>,
+    );
+    mockUseNotasExternas.mockReturnValue(
+      criarQueryResultado<NotasExternas | null>() as unknown as ReturnType<typeof useNotasExternas>,
+    );
+
+    await renderizarTela();
+
+    expect(screen.getByText('Não foi possível carregar este título')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Tentar novamente' }));
+    expect(mockRefetch).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+    expect(mockReplace).toHaveBeenCalledWith('/');
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
+  test('renderiza filme (Oppenheimer): 5 notas, metadados, sinopse, elenco clicável e resenha traduzível', async () => {
+    mockMutateAsync.mockResolvedValue(
+      'Três horas que passam voando. Cillian Murphy carrega o filme.',
+    );
+    mockUseTituloDetalhes.mockReturnValue(
+      criarQueryResultado<DetalhesTitulo>({ data: OPPENHEIMER }) as unknown as ReturnType<
+        typeof useTituloDetalhes
+      >,
+    );
+    mockUseNotasExternas.mockReturnValue(
+      criarQueryResultado<NotasExternas | null>({
+        data: NOTAS_OPPENHEIMER,
+      }) as unknown as ReturnType<typeof useNotasExternas>,
+    );
+
+    await renderizarTela();
+
+    expect(mockUseRegistrarVistoPorUltimo).toHaveBeenCalledWith('movie', 872585, true);
+
+    expect(screen.getByText('Oppenheimer')).toBeTruthy();
+    expect(screen.getByText('Filme · 2023 · 3h01')).toBeTruthy();
+    expect(screen.getByText('Direção de Christopher Nolan')).toBeTruthy();
+    expect(screen.getByText('Drama')).toBeTruthy();
+    expect(screen.getByText('História')).toBeTruthy();
+
+    expect(screen.getAllByTestId('cartao-nota')).toHaveLength(5);
+    expect(screen.getByText('8,3')).toBeTruthy();
+    expect(screen.getByText('IMDb · 954 mil votos')).toBeTruthy();
+    expect(screen.getByText('93%')).toBeTruthy();
+    expect(screen.getByText('90')).toBeTruthy();
+    expect(screen.getByText('8,1')).toBeTruthy();
+    expect(screen.getByText('Sua nota')).toBeTruthy();
+
+    expect(screen.getByRole('button', { name: 'Assistido' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Incluir na lista' })).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Assistido abre a tela de nota. Incluir na lista guarda o título em Quero assistir.',
+      ),
+    ).toBeTruthy();
+
+    expect(screen.getByText('Sinopse')).toBeTruthy();
+    expect(screen.getByText(OPPENHEIMER.overview)).toBeTruthy();
+
+    expect(screen.getByText('Elenco')).toBeTruthy();
+    expect(screen.getByText('Cillian Murphy')).toBeTruthy();
+    expect(screen.getByText('J. Robert Oppenheimer')).toBeTruthy();
+
+    await fireEvent.press(screen.getByText('Cillian Murphy'));
+    expect(mockPush).toHaveBeenCalledWith('/pessoa/2037');
+
+    expect(screen.getByText('Resenhas')).toBeTruthy();
+    expect(screen.getByText('Resenha de exemplo · nota 9')).toBeTruthy();
+    expect(screen.getByText(OPPENHEIMER.reviews[0].content)).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Traduzir' }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Três horas que passam voando. Cillian Murphy carrega o filme.'),
+      ).toBeTruthy();
+    });
+    expect(screen.getByText('Traduzido automaticamente')).toBeTruthy();
+    expect(mockMutateAsync).toHaveBeenCalledWith(OPPENHEIMER.reviews[0].content);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar' }));
+    expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  test('renderiza série (Peaky Blinders) com metadados de série, 6 temporadas e resenhas vazias', async () => {
+    mockUseLocalSearchParams.mockReturnValue({ tipo: 'serie', id: '60574' });
+    mockUseTituloDetalhes.mockReturnValue(
+      criarQueryResultado<DetalhesTitulo>({ data: PEAKY_BLINDERS }) as unknown as ReturnType<
+        typeof useTituloDetalhes
+      >,
+    );
+    mockUseNotasExternas.mockReturnValue(
+      criarQueryResultado<NotasExternas | null>({
+        data: {
+          imdbId: 'tt2442560',
+          imdbRating: 8.7,
+          imdbVotes: 710000,
+          rottenTomatoes: 93,
+          metacritic: 77,
+        },
+      }) as unknown as ReturnType<typeof useNotasExternas>,
+    );
+
+    await renderizarTela();
+
+    expect(mockUseRegistrarVistoPorUltimo).toHaveBeenCalledWith('tv', 60574, true);
+    expect(screen.getByText('Peaky Blinders')).toBeTruthy();
+    expect(screen.getByText('Série · 2013 a 2022 · 6 temporadas')).toBeTruthy();
+    expect(screen.getByText('Criação de Steven Knight')).toBeTruthy();
+
+    expect(screen.getAllByText('Temporadas').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('Temporada 1')).toBeTruthy();
+    expect(screen.getByText('Temporada 6')).toBeTruthy();
+    expect(screen.getByText('2013 · 6 episódios')).toBeTruthy();
+    expect(screen.getByText('2022 · 6 episódios')).toBeTruthy();
+    expect(screen.getAllByText('Dar nota')).toHaveLength(6);
+
+    expect(screen.getByText('Ainda não há resenhas para este título.')).toBeTruthy();
+  });
+
+  test('exibe traço nas notas externas quando useNotasExternas retorna null', async () => {
+    mockUseTituloDetalhes.mockReturnValue(
+      criarQueryResultado<DetalhesTitulo>({ data: OPPENHEIMER }) as unknown as ReturnType<
+        typeof useTituloDetalhes
+      >,
+    );
+    mockUseNotasExternas.mockReturnValue(
+      criarQueryResultado<NotasExternas | null>({ data: null }) as unknown as ReturnType<
+        typeof useNotasExternas
+      >,
+    );
+
+    await renderizarTela();
+
+    expect(screen.getByText('Oppenheimer')).toBeTruthy();
+    expect(screen.getAllByTestId('cartao-nota')).toHaveLength(5);
+    expect(screen.getAllByText('–')).toHaveLength(4);
+    expect(screen.getByText('IMDb · sem votos')).toBeTruthy();
+    expect(screen.getByText('8,1')).toBeTruthy();
+  });
+
+  test('mantém texto original da resenha visível quando tradução falha', async () => {
+    mockMutateAsync.mockRejectedValue(new Error('Erro na tradução'));
+    mockUseTituloDetalhes.mockReturnValue(
+      criarQueryResultado<DetalhesTitulo>({ data: OPPENHEIMER }) as unknown as ReturnType<
+        typeof useTituloDetalhes
+      >,
+    );
+    mockUseNotasExternas.mockReturnValue(
+      criarQueryResultado<NotasExternas | null>({ data: null }) as unknown as ReturnType<
+        typeof useNotasExternas
+      >,
+    );
+
+    await renderizarTela();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Traduzir' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Não foi possível traduzir agora.')).toBeTruthy();
+    });
+    expect(screen.getByText(OPPENHEIMER.reviews[0].content)).toBeTruthy();
+  });
+
+  test('no desktop (> 1080px) exibe barra lateral e cartão Detalhes na segunda coluna', async () => {
+    jest.spyOn(responsivo, 'useResponsivo').mockReturnValue({
+      largura: 1280,
+      altura: 800,
+      ehDesktop: true,
+      ehTelaLarga: true,
+    });
+    mockUseTituloDetalhes.mockReturnValue(
+      criarQueryResultado<DetalhesTitulo>({ data: OPPENHEIMER }) as unknown as ReturnType<
+        typeof useTituloDetalhes
+      >,
+    );
+    mockUseNotasExternas.mockReturnValue(
+      criarQueryResultado<NotasExternas | null>({
+        data: NOTAS_OPPENHEIMER,
+      }) as unknown as ReturnType<typeof useNotasExternas>,
+    );
+
+    await renderizarTela();
+
+    expect(screen.getByTestId('sidebar-desktop')).toBeTruthy();
+    expect(screen.getByText('Detalhes')).toBeTruthy();
+    expect(screen.getByText('Christopher Nolan')).toBeTruthy();
+    expect(screen.getByText('Drama, História')).toBeTruthy();
+  });
+});

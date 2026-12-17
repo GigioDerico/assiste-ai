@@ -17,6 +17,51 @@ export type SearchResponse = {
   isMock?: boolean;
 };
 
+export type ElencoItem = {
+  id: number;
+  name: string;
+  character: string;
+  profilePath: string | null;
+};
+
+export type TemporadaResumo = {
+  seasonNumber: number;
+  name: string;
+  year: number | null;
+  episodeCount: number;
+};
+
+export type ResenhaTmdb = {
+  id: string;
+  author: string;
+  rating: number | null;
+  content: string;
+  createdAt: string;
+  needsTranslation: boolean;
+};
+
+export type DetalhesTituloTmdb = {
+  mediaType: 'movie' | 'tv';
+  tmdbId: number;
+  imdbId: string | null;
+  title: string;
+  year: number | null;
+  endYear: number | null;
+  runtimeMinutes: number | null;
+  seasonCount: number | null;
+  directorOrCreator: string | null;
+  genres: string[];
+  posterPath: string | null;
+  backdropPath: string | null;
+  tmdbVoteAverage: number | null;
+  overview: string;
+  overviewNeedsTranslation: boolean;
+  cast: ElencoItem[];
+  seasons: TemporadaResumo[];
+  reviews: ResenhaTmdb[];
+  isMock?: boolean;
+};
+
 type FixtureBusca = {
   item: SearchItem;
   keywords: string[];
@@ -164,4 +209,224 @@ export function buscarMockTmdb(
     totalPages: 1,
     isMock: true,
   };
+}
+
+const DETALHES_MOCK_ESPECIFICOS: Record<string, DetalhesTituloTmdb> = {
+  'movie:872585': {
+    mediaType: 'movie',
+    tmdbId: 872585,
+    imdbId: 'tt15398776',
+    title: 'Oppenheimer',
+    year: 2023,
+    endYear: null,
+    runtimeMinutes: 181,
+    seasonCount: null,
+    directorOrCreator: 'Christopher Nolan',
+    genres: ['Drama', 'História'],
+    posterPath: null,
+    backdropPath: null,
+    tmdbVoteAverage: 8.1,
+    overview:
+      'A história de J. Robert Oppenheimer, o físico que comandou o Projeto Manhattan e a criação da bomba atômica na Segunda Guerra, e do preço que ele pagou depois.',
+    overviewNeedsTranslation: false,
+    cast: [
+      {
+        id: 2037,
+        name: 'Cillian Murphy',
+        character: 'J. Robert Oppenheimer',
+        profilePath: null,
+      },
+      {
+        id: 5081,
+        name: 'Emily Blunt',
+        character: 'Kitty Oppenheimer',
+        profilePath: null,
+      },
+      {
+        id: 1892,
+        name: 'Matt Damon',
+        character: 'Leslie Groves',
+        profilePath: null,
+      },
+      {
+        id: 3223,
+        name: 'Robert Downey Jr.',
+        character: 'Lewis Strauss',
+        profilePath: null,
+      },
+    ],
+    seasons: [],
+    reviews: [
+      {
+        id: 'mock-oppenheimer-1',
+        author: 'Resenha de exemplo',
+        rating: 9,
+        content:
+          'Three hours that fly by. Cillian Murphy carries the film, and the final stretch with the hearings gripped me more than the bomb test itself.',
+        createdAt: '2024-01-15T12:00:00.000Z',
+        needsTranslation: true,
+      },
+    ],
+    isMock: true,
+  },
+  'tv:60574': {
+    mediaType: 'tv',
+    tmdbId: 60574,
+    imdbId: 'tt2442560',
+    title: 'Peaky Blinders',
+    year: 2013,
+    endYear: 2022,
+    runtimeMinutes: null,
+    seasonCount: 6,
+    directorOrCreator: 'Steven Knight',
+    genres: ['Crime', 'Drama'],
+    posterPath: null,
+    backdropPath: null,
+    tmdbVoteAverage: 8.5,
+    overview:
+      'Uma família de gângsteres de Birmingham, na Inglaterra, liderada pelo ambicioso Thomas Shelby, logo após a Primeira Guerra Mundial.',
+    overviewNeedsTranslation: false,
+    cast: [
+      {
+        id: 2037,
+        name: 'Cillian Murphy',
+        character: 'Thomas Shelby',
+        profilePath: null,
+      },
+      {
+        id: 17142,
+        name: 'Paul Anderson',
+        character: 'Arthur Shelby',
+        profilePath: null,
+      },
+      {
+        id: 15735,
+        name: 'Helen McCrory',
+        character: 'Polly Gray',
+        profilePath: null,
+      },
+      {
+        id: 130041,
+        name: 'Sophie Rundle',
+        character: 'Ada Shelby',
+        profilePath: null,
+      },
+    ],
+    seasons: [
+      { seasonNumber: 1, name: 'Temporada 1', year: 2013, episodeCount: 6 },
+      { seasonNumber: 2, name: 'Temporada 2', year: 2014, episodeCount: 6 },
+      { seasonNumber: 3, name: 'Temporada 3', year: 2016, episodeCount: 6 },
+      { seasonNumber: 4, name: 'Temporada 4', year: 2017, episodeCount: 6 },
+      { seasonNumber: 5, name: 'Temporada 5', year: 2019, episodeCount: 6 },
+      { seasonNumber: 6, name: 'Temporada 6', year: 2022, episodeCount: 6 },
+    ],
+    reviews: [
+      {
+        id: 'mock-peaky-1',
+        author: 'Resenha de exemplo',
+        rating: 9,
+        content:
+          'Sharp writing, unforgettable atmosphere, and Cillian Murphy commands every scene as Thomas Shelby.',
+        createdAt: '2023-11-10T18:30:00.000Z',
+        needsTranslation: true,
+      },
+    ],
+    isMock: true,
+  },
+};
+
+function clonarDetalhesMock(detalhes: DetalhesTituloTmdb): DetalhesTituloTmdb {
+  return {
+    ...detalhes,
+    genres: [...detalhes.genres],
+    cast: detalhes.cast.map((c) => ({ ...c })),
+    seasons: detalhes.seasons.map((s) => ({ ...s })),
+    reviews: detalhes.reviews.map((r) => ({ ...r })),
+  };
+}
+
+/**
+ * Retorna detalhes completos de um título do catálogo mock para uso quando
+ * `TMDB_READ_TOKEN` está ausente e `ALLOW_MOCK_FALLBACK=true`.
+ */
+export function buscarDetalhesMockTmdb(
+  mediaType: 'movie' | 'tv',
+  tmdbId: number,
+): DetalhesTituloTmdb | null {
+  const especifico = DETALHES_MOCK_ESPECIFICOS[`${mediaType}:${tmdbId}`];
+  if (especifico) {
+    return clonarDetalhesMock(especifico);
+  }
+
+  const fixture = FIXTURES_BUSCA.find(
+    ({ item }) => item.kind === mediaType && item.id === tmdbId,
+  );
+  if (!fixture) {
+    return null;
+  }
+
+  const { item } = fixture;
+  const isRuptura = mediaType === 'tv' && tmdbId === 95396;
+  const seasons: TemporadaResumo[] =
+    mediaType === 'tv'
+      ? isRuptura
+        ? [
+            { seasonNumber: 1, name: 'Temporada 1', year: 2022, episodeCount: 9 },
+            { seasonNumber: 2, name: 'Temporada 2', year: 2025, episodeCount: 10 },
+          ]
+        : [{ seasonNumber: 1, name: 'Temporada 1', year: item.year, episodeCount: 8 }]
+      : [];
+
+  return {
+    mediaType,
+    tmdbId: item.id,
+    imdbId: null,
+    title: item.title,
+    year: item.year,
+    endYear: null,
+    runtimeMinutes: mediaType === 'movie' ? 120 : null,
+    seasonCount: mediaType === 'tv' ? seasons.length : null,
+    directorOrCreator: null,
+    genres: [...item.genresOrKnownFor],
+    posterPath: item.posterOrProfilePath,
+    backdropPath: null,
+    tmdbVoteAverage: null,
+    overview: `${item.title} (${item.year ?? 's/d'}) — sinopse de demonstração.`,
+    overviewNeedsTranslation: false,
+    cast: [],
+    seasons,
+    reviews: [],
+    isMock: true,
+  };
+}
+
+/**
+ * Retorna amostras mockadas de lançamentos de filmes, séries e mais bem avaliados
+ * da semana para a tela inicial de Busca.
+ */
+export function buscarDestaquesMockTmdb(): {
+  filmes: SearchItem[];
+  series: SearchItem[];
+  maisBemAvaliados: SearchItem[];
+} {
+  const clonar = (item: SearchItem): SearchItem => ({
+    ...item,
+    genresOrKnownFor: [...item.genresOrKnownFor],
+  });
+
+  const filmes = FIXTURES_BUSCA.filter(({ item }) => item.kind === 'movie')
+    .slice(0, 10)
+    .map(({ item }) => clonar(item));
+
+  const series = FIXTURES_BUSCA.filter(({ item }) => item.kind === 'tv')
+    .slice(0, 10)
+    .map(({ item }) => clonar(item));
+
+  const maisBemAvaliados = FIXTURES_BUSCA.filter(
+    ({ item }) => item.kind === 'movie' || item.kind === 'tv',
+  )
+    .slice(0, 10)
+    .map(({ item }) => clonar(item));
+
+  return { filmes, series, maisBemAvaliados };
 }

@@ -1,17 +1,47 @@
-import { exigirUsuario } from '../_shared/auth.ts';
+import { criarClienteAdmin, exigirUsuario } from '../_shared/auth.ts';
 import { ErroFuncao, erroResposta, jsonResposta, responderCors } from '../_shared/cors.ts';
 import {
+  buscarDetalhesMockTmdb,
+  buscarDestaquesMockTmdb,
   buscarMockTmdb,
+  type DetalhesTituloTmdb,
+  type ElencoItem,
+  type ResenhaTmdb,
   type SearchFilter,
   type SearchItem,
   type SearchResponse,
+  type TemporadaResumo,
 } from '../_shared/mockTmdb.ts';
 
 export { ErroFuncao };
-export type { SearchFilter, SearchItem, SearchResponse };
+export type {
+  DetalhesTituloTmdb,
+  ElencoItem,
+  ResenhaTmdb,
+  SearchFilter,
+  SearchItem,
+  SearchResponse,
+  TemporadaResumo,
+};
 
 const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
 const TIMEOUT_MS = 8000;
+const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const MAX_ELENCO = 12;
+const MAX_RESENHAS = 3;
+
+export type RegistroCacheTitulo = {
+  details: unknown;
+  fetchedAt: string;
+};
+
+export type RepositorioCacheTitulos = {
+  buscarPorChave(
+    mediaType: 'movie' | 'tv',
+    tmdbId: number,
+  ): Promise<RegistroCacheTitulo | null>;
+  salvar(detalhes: DetalhesTituloTmdb): Promise<void>;
+};
 
 const GENEROS_TMDB_PT_BR: Record<number, string> = {
   28: 'Ação',
@@ -76,12 +106,100 @@ type TmdbSearchRawItem = {
   genre_ids?: number[];
   known_for_department?: string;
   known_for?: TmdbKnownForRaw[];
+  vote_average?: number;
+  vote_count?: number;
 };
 
 type TmdbSearchRawResponse = {
   page?: number;
   total_pages?: number;
   results?: TmdbSearchRawItem[];
+};
+
+type TmdbGeneroRaw = {
+  id?: number;
+  name?: string;
+};
+
+type TmdbCastRaw = {
+  id: number;
+  name?: string;
+  character?: string;
+  profile_path?: string | null;
+};
+
+type TmdbCrewRaw = {
+  job?: string;
+  name?: string;
+};
+
+type TmdbCreatorRaw = {
+  id?: number;
+  name?: string;
+};
+
+type TmdbSeasonRaw = {
+  season_number: number;
+  name?: string;
+  air_date?: string;
+  episode_count?: number;
+};
+
+type TmdbReviewRaw = {
+  id: string;
+  author?: string;
+  author_details?: {
+    username?: string;
+    rating?: number | null;
+  };
+  content?: string;
+  created_at?: string;
+  iso_639_1?: string;
+};
+
+type TmdbTranslationRaw = {
+  iso_639_1?: string;
+  data?: {
+    overview?: string;
+  };
+};
+
+type TmdbTituloDetalhesRaw = {
+  id?: number;
+  imdb_id?: string | null;
+  title?: string;
+  original_title?: string;
+  name?: string;
+  original_name?: string;
+  release_date?: string;
+  first_air_date?: string;
+  last_air_date?: string;
+  status?: string;
+  in_production?: boolean;
+  runtime?: number | null;
+  episode_run_time?: number[];
+  number_of_seasons?: number | null;
+  genres?: TmdbGeneroRaw[];
+  poster_path?: string | null;
+  backdrop_path?: string | null;
+  vote_average?: number | null;
+  vote_count?: number;
+  overview?: string | null;
+  created_by?: TmdbCreatorRaw[];
+  external_ids?: {
+    imdb_id?: string | null;
+  };
+  credits?: {
+    cast?: TmdbCastRaw[];
+    crew?: TmdbCrewRaw[];
+  };
+  seasons?: TmdbSeasonRaw[];
+  reviews?: {
+    results?: TmdbReviewRaw[];
+  };
+  translations?: {
+    translations?: TmdbTranslationRaw[];
+  };
 };
 
 function extrairAno(data?: string): number | null {
@@ -170,6 +288,298 @@ function resolverEndpoint(filter: SearchFilter): string {
   }
 }
 
+function resolverCredenciaisTmdb(opcoes?: { token?: string; allowMock?: boolean }) {
+  const token =
+    opcoes?.token !== undefined ? opcoes.token : (Deno.env.get('TMDB_READ_TOKEN') ?? '');
+  const allowMock =
+    opcoes?.allowMock !== undefined
+      ? opcoes.allowMock
+      : Deno.env.get('ALLOW_MOCK_FALLBACK') === 'true';
+  return { token, allowMock };
+}
+
+async function buscarJsonTmdb<T>(
+  url: string,
+  token: string,
+  fetchFn: typeof fetch,
+): Promise<T> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
+
+  try {
+    const resposta = await fetchFn(url, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token.trim()}`,
+        Accept: 'application/json',
+      },
+      signal: controller.signal,
+    });
+
+    if (!resposta.ok) {
+      if (resposta.status === 429) {
+        throw new ErroFuncao('tmdb_rate_limited', 429);
+      }
+      if (resposta.status === 401 || resposta.status === 403) {
+        throw new ErroFuncao('tmdb_unauthorized', 502);
+      }
+      if (resposta.status === 404) {
+        throw new ErroFuncao('title_not_found', 404);
+      }
+      throw new ErroFuncao('tmdb_upstream_error', 502);
+    }
+
+    return (await resposta.json()) as T;
+  } catch (err) {
+    if (err instanceof ErroFuncao) {
+      throw err;
+    }
+    if ((err instanceof DOMException || err instanceof Error) && err.name === 'AbortError') {
+      throw new ErroFuncao('tmdb_timeout', 504);
+    }
+    if (err instanceof SyntaxError) {
+      throw new ErroFuncao('tmdb_upstream_error', 502);
+    }
+    throw new ErroFuncao('tmdb_network_error', 502);
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+function criarRepoCachePadrao(): RepositorioCacheTitulos | null {
+  const url = Deno.env.get('SUPABASE_URL')?.trim() ?? '';
+  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')?.trim() ?? '';
+  if (!url || !serviceRoleKey) {
+    return null;
+  }
+
+  const adminClient = criarClienteAdmin();
+  return {
+    async buscarPorChave(mediaType, tmdbId) {
+      const { data, error } = await adminClient
+        .from('titles')
+        .select('details, fetched_at')
+        .eq('media_type', mediaType)
+        .eq('tmdb_id', tmdbId)
+        .maybeSingle();
+
+      if (error) {
+        console.error('Erro ao consultar cache de titles:', error);
+        return null;
+      }
+      if (!data) {
+        return null;
+      }
+      return {
+        details: data.details,
+        fetchedAt: String(data.fetched_at),
+      };
+    },
+    async salvar(detalhes) {
+      const { error } = await adminClient.from('titles').upsert(
+        {
+          media_type: detalhes.mediaType,
+          tmdb_id: detalhes.tmdbId,
+          imdb_id: detalhes.imdbId,
+          title: detalhes.title,
+          year: detalhes.year,
+          poster_path: detalhes.posterPath,
+          tmdb_vote_average: detalhes.tmdbVoteAverage,
+          season_count: detalhes.seasonCount,
+          details: detalhes,
+          fetched_at: new Date().toISOString(),
+        },
+        { onConflict: 'media_type,tmdb_id' },
+      );
+
+      if (error) {
+        console.error('Erro ao gravar cache em titles:', error);
+      }
+    },
+  };
+}
+
+function ehDetalhesTituloTmdbValido(valor: unknown): valor is DetalhesTituloTmdb {
+  if (!valor || typeof valor !== 'object') return false;
+  const v = valor as Record<string, unknown>;
+  return (
+    (v.mediaType === 'movie' || v.mediaType === 'tv') &&
+    typeof v.tmdbId === 'number' &&
+    (v.imdbId === null || typeof v.imdbId === 'string') &&
+    typeof v.title === 'string' &&
+    typeof v.overview === 'string' &&
+    typeof v.overviewNeedsTranslation === 'boolean' &&
+    Array.isArray(v.genres) &&
+    Array.isArray(v.cast) &&
+    Array.isArray(v.seasons) &&
+    Array.isArray(v.reviews)
+  );
+}
+
+function cacheEstaFresco(fetchedAt: string, agoraMs = Date.now()): boolean {
+  const timestamp = Date.parse(fetchedAt);
+  return Number.isFinite(timestamp) && agoraMs - timestamp < CACHE_TTL_MS;
+}
+
+async function lerCacheComSeguranca(
+  repoCache: RepositorioCacheTitulos,
+  mediaType: 'movie' | 'tv',
+  tmdbId: number,
+): Promise<DetalhesTituloTmdb | null> {
+  try {
+    const registro = await repoCache.buscarPorChave(mediaType, tmdbId);
+    if (!registro || !cacheEstaFresco(registro.fetchedAt)) {
+      return null;
+    }
+    return ehDetalhesTituloTmdbValido(registro.details) ? registro.details : null;
+  } catch (err) {
+    console.error('Falha inesperada ao ler cache de titles:', err);
+    return null;
+  }
+}
+
+async function salvarCacheComSeguranca(
+  repoCache: RepositorioCacheTitulos,
+  detalhes: DetalhesTituloTmdb,
+): Promise<void> {
+  try {
+    await repoCache.salvar(detalhes);
+  } catch (err) {
+    console.error('Falha inesperada ao salvar cache em titles:', err);
+  }
+}
+
+function mapearDetalhesTituloTmdb(
+  raw: TmdbTituloDetalhesRaw,
+  mediaType: 'movie' | 'tv',
+  tmdbId: number,
+): DetalhesTituloTmdb {
+  const rawImdb = raw.external_ids?.imdb_id ?? raw.imdb_id;
+  const imdbId = typeof rawImdb === 'string' && rawImdb.trim().length > 0 ? rawImdb.trim() : null;
+
+  const title =
+    mediaType === 'movie'
+      ? (raw.title ?? raw.original_title ?? '')
+      : (raw.name ?? raw.original_name ?? '');
+
+  const year =
+    mediaType === 'movie' ? extrairAno(raw.release_date) : extrairAno(raw.first_air_date);
+
+  const serieEncerrada =
+    raw.status === 'Ended' || raw.status === 'Canceled' || raw.in_production === false;
+  const endYear = mediaType === 'tv' && serieEncerrada ? extrairAno(raw.last_air_date) : null;
+
+  const runtimeMinutes =
+    mediaType === 'movie'
+      ? typeof raw.runtime === 'number' && raw.runtime > 0
+        ? Math.round(raw.runtime)
+        : null
+      : Array.isArray(raw.episode_run_time) &&
+          typeof raw.episode_run_time[0] === 'number' &&
+          raw.episode_run_time[0] > 0
+        ? Math.round(raw.episode_run_time[0])
+        : null;
+
+  const directorOrCreator =
+    mediaType === 'movie'
+      ? (raw.credits?.crew?.find((m) => m.job === 'Director')?.name?.trim() || null)
+      : (raw.created_by?.[0]?.name?.trim() || null);
+
+  const genres = Array.isArray(raw.genres)
+    ? raw.genres
+        .map((g) => (typeof g.name === 'string' ? g.name.trim() : ''))
+        .filter((n) => n.length > 0)
+    : [];
+
+  const tmdbVoteAverage =
+    typeof raw.vote_average === 'number' && Number.isFinite(raw.vote_average)
+      ? raw.vote_average > 0 || (typeof raw.vote_count === 'number' && raw.vote_count > 0)
+        ? Math.round(raw.vote_average * 10) / 10
+        : null
+      : null;
+
+  let overview = typeof raw.overview === 'string' ? raw.overview.trim() : '';
+  let overviewNeedsTranslation = false;
+
+  if (!overview) {
+    const traducaoEn = raw.translations?.translations?.find(
+      (t) =>
+        t.iso_639_1 === 'en' &&
+        typeof t.data?.overview === 'string' &&
+        t.data.overview.trim().length > 0,
+    );
+    if (traducaoEn?.data?.overview) {
+      overview = traducaoEn.data.overview.trim();
+      overviewNeedsTranslation = true;
+    }
+  }
+
+  const cast: ElencoItem[] = Array.isArray(raw.credits?.cast)
+    ? raw.credits.cast.slice(0, MAX_ELENCO).map((pessoa) => ({
+        id: pessoa.id,
+        name: pessoa.name ?? '',
+        character: pessoa.character ?? '',
+        profilePath: pessoa.profile_path ?? null,
+      }))
+    : [];
+
+  const seasons: TemporadaResumo[] =
+    mediaType === 'tv' && Array.isArray(raw.seasons)
+      ? raw.seasons
+          .filter((s) => typeof s.season_number === 'number' && s.season_number !== 0)
+          .sort((a, b) => a.season_number - b.season_number)
+          .map((s) => ({
+            seasonNumber: s.season_number,
+            name: s.name ?? `Temporada ${s.season_number}`,
+            year: extrairAno(s.air_date),
+            episodeCount: typeof s.episode_count === 'number' ? s.episode_count : 0,
+          }))
+      : [];
+
+  const seasonCount =
+    mediaType === 'tv'
+      ? typeof raw.number_of_seasons === 'number'
+        ? raw.number_of_seasons
+        : seasons.length
+      : null;
+
+  const reviews: ResenhaTmdb[] = Array.isArray(raw.reviews?.results)
+    ? [...raw.reviews.results]
+        .filter((r) => typeof r.content === 'string' && r.content.trim().length > 0)
+        .sort((a, b) => (Date.parse(b.created_at ?? '') || 0) - (Date.parse(a.created_at ?? '') || 0))
+        .slice(0, MAX_RESENHAS)
+        .map((r) => ({
+          id: String(r.id),
+          author: r.author ?? r.author_details?.username ?? 'Autor',
+          rating: typeof r.author_details?.rating === 'number' ? r.author_details.rating : null,
+          content: r.content?.trim() ?? '',
+          createdAt: r.created_at ?? '',
+          needsTranslation: r.iso_639_1 !== 'pt',
+        }))
+    : [];
+
+  return {
+    mediaType,
+    tmdbId: typeof raw.id === 'number' ? raw.id : tmdbId,
+    imdbId,
+    title,
+    year,
+    endYear,
+    runtimeMinutes,
+    seasonCount,
+    directorOrCreator,
+    genres,
+    posterPath: raw.poster_path ?? null,
+    backdropPath: raw.backdrop_path ?? null,
+    tmdbVoteAverage,
+    overview,
+    overviewNeedsTranslation,
+    cast,
+    seasons,
+    reviews,
+  };
+}
+
 /**
  * Executa busca de filmes, séries e pessoas no TMDB (ou no catálogo mock quando
  * `TMDB_READ_TOKEN` está ausente e `allowMock` está habilitado).
@@ -189,12 +599,7 @@ export async function buscarNoTmdb(
       ? params.page
       : 1;
 
-  const token =
-    opcoes?.token !== undefined ? opcoes.token : (Deno.env.get('TMDB_READ_TOKEN') ?? '');
-  const allowMock =
-    opcoes?.allowMock !== undefined
-      ? opcoes.allowMock
-      : Deno.env.get('ALLOW_MOCK_FALLBACK') === 'true';
+  const { token, allowMock } = resolverCredenciaisTmdb(opcoes);
 
   if (!token.trim()) {
     if (allowMock) {
@@ -208,40 +613,11 @@ export async function buscarNoTmdb(
     `${TMDB_BASE_URL}${endpoint}?query=${encodeURIComponent(queryLimpa)}` +
     `&language=pt-BR&page=${page}&include_adult=false`;
 
-  const fetchFn = opcoes?.fetchImpl ?? fetch;
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
-
-  let resposta: Response;
-  try {
-    resposta = await fetchFn(url, {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${token.trim()}`,
-        Accept: 'application/json',
-      },
-      signal: controller.signal,
-    });
-  } catch (err) {
-    if ((err instanceof DOMException || err instanceof Error) && err.name === 'AbortError') {
-      throw new ErroFuncao('tmdb_timeout', 504);
-    }
-    throw new ErroFuncao('tmdb_network_error', 502);
-  } finally {
-    clearTimeout(timeoutId);
-  }
-
-  if (!resposta.ok) {
-    if (resposta.status === 429) {
-      throw new ErroFuncao('tmdb_rate_limited', 429);
-    }
-    if (resposta.status === 401 || resposta.status === 403) {
-      throw new ErroFuncao('tmdb_unauthorized', 502);
-    }
-    throw new ErroFuncao('tmdb_upstream_error', 502);
-  }
-
-  const payload = (await resposta.json()) as TmdbSearchRawResponse;
+  const payload = await buscarJsonTmdb<TmdbSearchRawResponse>(
+    url,
+    token,
+    opcoes?.fetchImpl ?? fetch,
+  );
   const results = (payload.results ?? [])
     .map((item) => mapearItemTmdb(item, filter))
     .filter((item): item is SearchItem => item !== null);
@@ -251,6 +627,146 @@ export async function buscarNoTmdb(
     page: typeof payload.page === 'number' ? payload.page : page,
     totalPages: typeof payload.total_pages === 'number' ? payload.total_pages : 1,
   };
+}
+
+/**
+ * Busca os detalhes completos de um filme ou série no cache de 24h (`titles`)
+ * ou no TMDB (com fallback mock quando habilitado e upsert em `titles`).
+ */
+export async function buscarDetalhesTitulo(
+  params: { mediaType: 'movie' | 'tv'; tmdbId: number },
+  opcoes?: {
+    token?: string;
+    allowMock?: boolean;
+    fetchImpl?: typeof fetch;
+    repoCache?: RepositorioCacheTitulos | null;
+  },
+): Promise<DetalhesTituloTmdb> {
+  if (params.mediaType !== 'movie' && params.mediaType !== 'tv') {
+    throw new ErroFuncao('invalid_media_type', 400);
+  }
+  if (
+    typeof params.tmdbId !== 'number' ||
+    !Number.isInteger(params.tmdbId) ||
+    params.tmdbId <= 0
+  ) {
+    throw new ErroFuncao('invalid_tmdb_id', 400);
+  }
+
+  const { token, allowMock } = resolverCredenciaisTmdb(opcoes);
+  const repoCache =
+    opcoes?.repoCache !== undefined ? opcoes.repoCache : criarRepoCachePadrao();
+
+  if (!token.trim()) {
+    if (!allowMock) {
+      throw new ErroFuncao('missing_api_key', 503);
+    }
+    const mockDetalhes = buscarDetalhesMockTmdb(params.mediaType, params.tmdbId);
+    if (!mockDetalhes) {
+      throw new ErroFuncao('title_not_found', 404);
+    }
+    if (repoCache) {
+      await salvarCacheComSeguranca(repoCache, mockDetalhes);
+    }
+    return mockDetalhes;
+  }
+
+  if (repoCache) {
+    const emCache = await lerCacheComSeguranca(repoCache, params.mediaType, params.tmdbId);
+    if (emCache) {
+      return emCache;
+    }
+  }
+
+  const url =
+    `${TMDB_BASE_URL}/${params.mediaType}/${params.tmdbId}` +
+    `?language=pt-BR&append_to_response=credits,external_ids,reviews,translations`;
+
+  const raw = await buscarJsonTmdb<TmdbTituloDetalhesRaw>(
+    url,
+    token,
+    opcoes?.fetchImpl ?? fetch,
+  );
+  const detalhes = mapearDetalhesTituloTmdb(raw, params.mediaType, params.tmdbId);
+
+  if (repoCache) {
+    await salvarCacheComSeguranca(repoCache, detalhes);
+  }
+
+  return detalhes;
+}
+
+const MAX_LANCAMENTOS_SEMANA = 10;
+
+export type RespostaLancamentosSemana = {
+  filmes: SearchItem[];
+  series: SearchItem[];
+  maisBemAvaliados: SearchItem[];
+  isMock?: boolean;
+};
+
+/**
+ * Busca 10 lançamentos de filmes, 10 lançamentos de séries e 10 mais bem avaliados
+ * da semana no TMDB em paralelo.
+ */
+export async function buscarLancamentosSemana(opcoes?: {
+  token?: string;
+  allowMock?: boolean;
+  fetchImpl?: typeof fetch;
+}): Promise<RespostaLancamentosSemana> {
+  const { token, allowMock } = resolverCredenciaisTmdb(opcoes);
+
+  if (!token.trim()) {
+    if (allowMock) {
+      return {
+        ...buscarDestaquesMockTmdb(),
+        isMock: true,
+      };
+    }
+    throw new ErroFuncao('missing_api_key', 503);
+  }
+
+  const fetchFn = opcoes?.fetchImpl ?? fetch;
+  const [rawFilmes, rawSeries, rawTrending] = await Promise.all([
+    buscarJsonTmdb<TmdbSearchRawResponse>(
+      `${TMDB_BASE_URL}/movie/now_playing?language=pt-BR&region=BR&page=1`,
+      token,
+      fetchFn,
+    ),
+    buscarJsonTmdb<TmdbSearchRawResponse>(
+      `${TMDB_BASE_URL}/tv/on_the_air?language=pt-BR&page=1`,
+      token,
+      fetchFn,
+    ),
+    buscarJsonTmdb<TmdbSearchRawResponse>(
+      `${TMDB_BASE_URL}/trending/all/week?language=pt-BR`,
+      token,
+      fetchFn,
+    ),
+  ]);
+
+  const filmes = (rawFilmes.results ?? [])
+    .map((item) => mapearItemTmdb(item, 'movie'))
+    .filter((item): item is SearchItem => item !== null)
+    .slice(0, MAX_LANCAMENTOS_SEMANA);
+
+  const series = (rawSeries.results ?? [])
+    .map((item) => mapearItemTmdb(item, 'tv'))
+    .filter((item): item is SearchItem => item !== null)
+    .slice(0, MAX_LANCAMENTOS_SEMANA);
+
+  const maisBemAvaliados = [...(rawTrending.results ?? [])]
+    .filter((item) => item.media_type === 'movie' || item.media_type === 'tv')
+    .sort((a, b) => {
+      const diffNota = (b.vote_average ?? 0) - (a.vote_average ?? 0);
+      if (diffNota !== 0) return diffNota;
+      return (b.vote_count ?? 0) - (a.vote_count ?? 0);
+    })
+    .map((item) => mapearItemTmdb(item, 'all'))
+    .filter((item): item is SearchItem => item !== null)
+    .slice(0, MAX_LANCAMENTOS_SEMANA);
+
+  return { filmes, series, maisBemAvaliados };
 }
 
 /**
@@ -280,6 +796,19 @@ export async function handler(req: Request): Promise<Response> {
         filter: typeof body.filter === 'string' ? (body.filter as SearchFilter) : undefined,
         page: typeof body.page === 'number' ? body.page : undefined,
       });
+      return jsonResposta(resultado, 200);
+    }
+
+    if (body?.action === 'title') {
+      const resultado = await buscarDetalhesTitulo({
+        mediaType: body.mediaType as 'movie' | 'tv',
+        tmdbId: typeof body.tmdbId === 'number' ? body.tmdbId : Number.NaN,
+      });
+      return jsonResposta(resultado, 200);
+    }
+
+    if (body?.action === 'trending') {
+      const resultado = await buscarLancamentosSemana();
       return jsonResposta(resultado, 200);
     }
 

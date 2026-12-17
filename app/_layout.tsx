@@ -1,5 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useFonts } from 'expo-font';
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+} from '@expo-google-fonts/inter';
+import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque';
 import { Slot, useRouter, useSegments } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -32,9 +40,17 @@ export function GuardaAutenticacao({ children }: { children: React.ReactNode }) 
   return <>{children}</>;
 }
 
-/** Layout raiz do Expo Router com área segura, cache de consultas, tema, sessão e guarda. */
+/** Layout raiz do Expo Router com fontes, área segura, cache de consultas, tema, sessão e guarda. */
 export default function RootLayout() {
   const [queryClient] = useState(() => new QueryClient());
+
+  useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    BricolageGrotesque_700Bold,
+  });
 
   return (
     <SafeAreaProvider>

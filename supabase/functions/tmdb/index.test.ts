@@ -1,5 +1,13 @@
 import { assertEquals, assertRejects } from 'jsr:@std/assert';
-import { buscarNoTmdb, ErroFuncao, handler } from './index.ts';
+import {
+  buscarDetalhesTitulo,
+  buscarLancamentosSemana,
+  buscarNoTmdb,
+  type DetalhesTituloTmdb,
+  ErroFuncao,
+  handler,
+  type RepositorioCacheTitulos,
+} from './index.ts';
 
 Deno.test('retorna resultados mockados para cillian quando ALLOW_MOCK_FALLBACK=true', async () => {
   const res = await buscarNoTmdb(
@@ -231,4 +239,460 @@ Deno.test('handler responde 204 para OPTIONS e 401 sem Authorization Bearer', as
   );
   assertEquals(unauthRes.status, 401);
   assertEquals(await unauthRes.json(), { error: 'unauthorized' });
+});
+
+function criarDetalhesExemplo(parcial: Partial<DetalhesTituloTmdb> = {}): DetalhesTituloTmdb {
+  return {
+    mediaType: 'movie',
+    tmdbId: 872585,
+    imdbId: 'tt15398776',
+    title: 'Oppenheimer',
+    year: 2023,
+    endYear: null,
+    runtimeMinutes: 181,
+    seasonCount: null,
+    directorOrCreator: 'Christopher Nolan',
+    genres: ['Drama', 'História'],
+    posterPath: '/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg',
+    backdropPath: '/fm6KqXpk3M2HVveHwCrBSSBaO0V.jpg',
+    tmdbVoteAverage: 8.1,
+    overview: 'Sinopse em cache.',
+    overviewNeedsTranslation: false,
+    cast: [],
+    seasons: [],
+    reviews: [],
+    ...parcial,
+  };
+}
+
+Deno.test('buscarDetalhesTitulo retorna cache quando fetched_at < 24h sem chamar fetch', async () => {
+  let fetchChamado = false;
+  let salvarChamado = false;
+  const detalhesEmCache = criarDetalhesExemplo();
+  const umaHoraAtras = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+
+  const repoCache: RepositorioCacheTitulos = {
+    buscarPorChave: () =>
+      Promise.resolve({ details: detalhesEmCache, fetchedAt: umaHoraAtras }),
+    salvar: () => {
+      salvarChamado = true;
+      return Promise.resolve();
+    },
+  };
+
+  const fakeFetch: typeof fetch = () => {
+    fetchChamado = true;
+    return Promise.reject(new Error('fetch não deveria ser chamado em cache hit'));
+  };
+
+  const res = await buscarDetalhesTitulo(
+    { mediaType: 'movie', tmdbId: 872585 },
+    { token: 'tmdb-secret-token', allowMock: false, fetchImpl: fakeFetch, repoCache },
+  );
+
+  assertEquals(fetchChamado, false);
+  assertEquals(salvarChamado, false);
+  assertEquals(res, detalhesEmCache);
+});
+
+Deno.test('buscarDetalhesTitulo rebusca no TMDB quando cache expirado (>= 24h) e atualiza cache', async () => {
+  let requestedUrl = '';
+  let salvo: DetalhesTituloTmdb | null = null;
+  const vinteQuatroHorasAtras = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+  const repoCache: RepositorioCacheTitulos = {
+    buscarPorChave: () =>
+      Promise.resolve({
+        details: criarDetalhesExemplo({ overview: 'Antigo' }),
+        fetchedAt: vinteQuatroHorasAtras,
+      }),
+    salvar: (detalhes) => {
+      salvo = detalhes;
+      return Promise.resolve();
+    },
+  };
+
+  const fakeFetch: typeof fetch = (input) => {
+    requestedUrl = String(input);
+    return Promise.resolve(
+      new Response(
+        JSON.stringify({
+          id: 872585,
+          title: 'Oppenheimer',
+          release_date: '2023-07-19',
+          runtime: 181,
+          vote_average: 8.12,
+          vote_count: 8500,
+          overview: 'Nova sinopse em português.',
+          poster_path: '/poster.jpg',
+          backdrop_path: '/backdrop.jpg',
+          genres: [{ id: 18, name: 'Drama' }, { id: 36, name: 'História' }],
+          external_ids: { imdb_id: 'tt15398776' },
+          credits: {
+            cast: Array.from({ length: 15 }, (_, idx) => ({
+              id: 100 + idx,
+              name: `Ator ${idx + 1}`,
+              character: `Personagem ${idx + 1}`,
+              profile_path: idx === 0 ? '/cillian.jpg' : null,
+            })),
+            crew: [{ job: 'Director', name: 'Christopher Nolan' }],
+          },
+          reviews: {
+            results: [
+              {
+                id: 'r1',
+                author: 'Antigo',
+                author_details: { rating: 7 },
+                content: 'Old review',
+                created_at: '2023-08-01T10:00:00.000Z',
+              },
+              {
+                id: 'r2',
+                author: 'Recente 1',
+                author_details: { rating: 9 },
+                content: 'Great film',
+                created_at: '2024-03-01T10:00:00.000Z',
+              },
+              {
+                id: 'r3',
+                author: 'Brasileiro',
+                author_details: { rating: 10 },
+                content: 'Excelente',
+                created_at: '2024-02-01T10:00:00.000Z',
+                iso_639_1: 'pt',
+              },
+              {
+                id: 'r4',
+                author: 'Recente 2',
+                author_details: { rating: null },
+                content: 'Very good',
+                created_at: '2024-01-01T10:00:00.000Z',
+              },
+            ],
+          },
+          translations: { translations: [] },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+  };
+
+  const res = await buscarDetalhesTitulo(
+    { mediaType: 'movie', tmdbId: 872585 },
+    { token: 'tmdb-secret-token', allowMock: false, fetchImpl: fakeFetch, repoCache },
+  );
+
+  assertEquals(
+    requestedUrl,
+    'https://api.themoviedb.org/3/movie/872585?language=pt-BR&append_to_response=credits,external_ids,reviews,translations',
+  );
+  assertEquals(res.imdbId, 'tt15398776');
+  assertEquals(res.tmdbVoteAverage, 8.1);
+  assertEquals(res.directorOrCreator, 'Christopher Nolan');
+  assertEquals(res.overview, 'Nova sinopse em português.');
+  assertEquals(res.overviewNeedsTranslation, false);
+  assertEquals(res.cast.length, 12);
+  assertEquals(res.reviews.map((r) => r.id), ['r2', 'r3', 'r4']);
+  assertEquals(res.reviews[0].needsTranslation, true);
+  assertEquals(res.reviews[1].needsTranslation, false);
+  assertEquals(salvo, res);
+});
+
+Deno.test('buscarDetalhesTitulo usa fallback em inglês de translations quando overview pt-BR está vazio', async () => {
+  const fakeFetch: typeof fetch = () =>
+    Promise.resolve(
+      new Response(
+        JSON.stringify({
+          id: 999,
+          title: 'English Only Film',
+          release_date: '2021-05-10',
+          runtime: 110,
+          overview: '',
+          genres: [],
+          external_ids: { imdb_id: 'tt0000999' },
+          credits: { cast: [], crew: [] },
+          reviews: { results: [] },
+          translations: {
+            translations: [
+              { iso_639_1: 'fr', data: { overview: 'En français' } },
+              { iso_639_1: 'en', data: { overview: 'English synopsis fallback.' } },
+            ],
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+  const res = await buscarDetalhesTitulo(
+    { mediaType: 'movie', tmdbId: 999 },
+    { token: 'tmdb-secret-token', allowMock: false, fetchImpl: fakeFetch, repoCache: null },
+  );
+
+  assertEquals(res.overview, 'English synopsis fallback.');
+  assertEquals(res.overviewNeedsTranslation, true);
+});
+
+Deno.test('buscarDetalhesTitulo para série tv/60574 devolve 6 temporadas ordenadas sem temporada 0', async () => {
+  const fakeFetch: typeof fetch = () =>
+    Promise.resolve(
+      new Response(
+        JSON.stringify({
+          id: 60574,
+          name: 'Peaky Blinders',
+          first_air_date: '2013-09-12',
+          last_air_date: '2022-04-03',
+          status: 'Ended',
+          number_of_seasons: 6,
+          vote_average: 8.5,
+          overview: 'Gangsters em Birmingham.',
+          genres: [{ id: 80, name: 'Crime' }, { id: 18, name: 'Drama' }],
+          created_by: [{ id: 1, name: 'Steven Knight' }],
+          external_ids: { imdb_id: 'tt2442560' },
+          seasons: [
+            { season_number: 6, name: 'Temporada 6', air_date: '2022-02-27', episode_count: 6 },
+            { season_number: 0, name: 'Especiais', air_date: '2013-01-01', episode_count: 3 },
+            { season_number: 2, name: 'Temporada 2', air_date: '2014-10-02', episode_count: 6 },
+            { season_number: 1, name: 'Temporada 1', air_date: '2013-09-12', episode_count: 6 },
+            { season_number: 4, name: 'Temporada 4', air_date: '2017-11-15', episode_count: 6 },
+            { season_number: 3, name: 'Temporada 3', air_date: '2016-05-05', episode_count: 6 },
+            { season_number: 5, name: 'Temporada 5', air_date: '2019-08-25', episode_count: 6 },
+          ],
+          credits: { cast: [] },
+          reviews: { results: [] },
+          translations: { translations: [] },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+  const res = await buscarDetalhesTitulo(
+    { mediaType: 'tv', tmdbId: 60574 },
+    { token: 'tmdb-secret-token', allowMock: false, fetchImpl: fakeFetch, repoCache: null },
+  );
+
+  assertEquals(res.mediaType, 'tv');
+  assertEquals(res.year, 2013);
+  assertEquals(res.endYear, 2022);
+  assertEquals(res.seasonCount, 6);
+  assertEquals(res.directorOrCreator, 'Steven Knight');
+  assertEquals(res.seasons.map((s) => s.seasonNumber), [1, 2, 3, 4, 5, 6]);
+});
+
+Deno.test('buscarDetalhesTitulo em modo mock retorna Oppenheimer (tt15398776 e resenha) e faz upsert no cache', async () => {
+  let salvo: DetalhesTituloTmdb | null = null;
+  const repoCache: RepositorioCacheTitulos = {
+    buscarPorChave: () => Promise.resolve(null),
+    salvar: (detalhes) => {
+      salvo = detalhes;
+      return Promise.resolve();
+    },
+  };
+
+  const opp = await buscarDetalhesTitulo(
+    { mediaType: 'movie', tmdbId: 872585 },
+    { token: '', allowMock: true, repoCache },
+  );
+
+  assertEquals(opp.isMock, true);
+  assertEquals(opp.imdbId, 'tt15398776');
+  assertEquals(opp.year, 2023);
+  assertEquals(opp.runtimeMinutes, 181);
+  assertEquals(opp.directorOrCreator, 'Christopher Nolan');
+  assertEquals(opp.tmdbVoteAverage, 8.1);
+  assertEquals(opp.cast.some((c) => c.id === 2037 && c.name === 'Cillian Murphy'), true);
+  assertEquals(opp.reviews.length, 1);
+  assertEquals(opp.reviews[0].needsTranslation, true);
+  assertEquals(salvo, opp);
+
+  const peaky = await buscarDetalhesTitulo(
+    { mediaType: 'tv', tmdbId: 60574 },
+    { token: '', allowMock: true, repoCache: null },
+  );
+  assertEquals(peaky.isMock, true);
+  assertEquals(peaky.imdbId, 'tt2442560');
+  assertEquals(peaky.seasons.length, 6);
+  assertEquals(peaky.seasons.map((s) => s.seasonNumber), [1, 2, 3, 4, 5, 6]);
+
+  const ruptura = await buscarDetalhesTitulo(
+    { mediaType: 'tv', tmdbId: 95396 },
+    { token: '', allowMock: true, repoCache: null },
+  );
+  assertEquals(ruptura.isMock, true);
+  assertEquals(ruptura.title, 'Ruptura');
+});
+
+Deno.test('buscarDetalhesTitulo lança 503 missing_api_key quando token vazio e allowMock=false', async () => {
+  const err = await assertRejects(
+    () =>
+      buscarDetalhesTitulo(
+        { mediaType: 'movie', tmdbId: 872585 },
+        { token: '', allowMock: false, repoCache: null },
+      ),
+    ErroFuncao,
+  );
+  assertEquals(err.status, 503);
+  assertEquals(err.code, 'missing_api_key');
+});
+
+Deno.test('buscarDetalhesTitulo valida mediaType e tmdbId com 400', async () => {
+  const errMedia = await assertRejects(
+    () =>
+      buscarDetalhesTitulo(
+        { mediaType: 'person' as unknown as 'movie', tmdbId: 872585 },
+        { token: '', allowMock: true, repoCache: null },
+      ),
+    ErroFuncao,
+  );
+  assertEquals(errMedia.status, 400);
+  assertEquals(errMedia.code, 'invalid_media_type');
+
+  for (const tmdbId of [0, -5, 1.5, Number.NaN]) {
+    const errId = await assertRejects(
+      () =>
+        buscarDetalhesTitulo(
+          { mediaType: 'movie', tmdbId },
+          { token: '', allowMock: true, repoCache: null },
+        ),
+      ErroFuncao,
+    );
+    assertEquals(errId.status, 400);
+    assertEquals(errId.code, 'invalid_tmdb_id');
+  }
+});
+
+Deno.test('buscarDetalhesTitulo captura AbortError em response.json() como 504 tmdb_timeout', async () => {
+  const fetchJsonTimeout: typeof fetch = () =>
+    Promise.resolve({
+      ok: true,
+      status: 200,
+      json: () => Promise.reject(new DOMException('The operation was aborted.', 'AbortError')),
+    } as Response);
+
+  const err = await assertRejects(
+    () =>
+      buscarDetalhesTitulo(
+        { mediaType: 'movie', tmdbId: 872585 },
+        { token: 'tmdb-secret-token', allowMock: false, fetchImpl: fetchJsonTimeout, repoCache: null },
+      ),
+    ErroFuncao,
+  );
+  assertEquals(err.status, 504);
+  assertEquals(err.code, 'tmdb_timeout');
+});
+
+Deno.test('buscarDetalhesTitulo mock fallback cobre demais itens e retorna 404 para id inexistente', async () => {
+  const pequenas = await buscarDetalhesTitulo(
+    { mediaType: 'movie', tmdbId: 1219685 },
+    { token: '', allowMock: true, repoCache: null },
+  );
+  assertEquals(pequenas.isMock, true);
+  assertEquals(pequenas.title, 'Pequenas Coisas Como Estas');
+  assertEquals(pequenas.year, 2024);
+
+  const err = await assertRejects(
+    () =>
+      buscarDetalhesTitulo(
+        { mediaType: 'movie', tmdbId: 99999999 },
+        { token: '', allowMock: true, repoCache: null },
+      ),
+    ErroFuncao,
+  );
+  assertEquals(err.status, 404);
+  assertEquals(err.code, 'title_not_found');
+});
+
+Deno.test('buscarLancamentosSemana busca 10 filmes, 10 séries e 10 mais bem avaliados ordenados por nota', async () => {
+  const urlsChamadas: string[] = [];
+
+  const filmesMock = Array.from({ length: 12 }, (_, idx) => ({
+    id: 100 + idx,
+    title: `Filme Lançamento ${idx}`,
+    release_date: '2026-12-01',
+    poster_path: `/f-${idx}.jpg`,
+    genre_ids: [18],
+  }));
+
+  const seriesMock = Array.from({ length: 12 }, (_, idx) => ({
+    id: 200 + idx,
+    name: `Série Lançamento ${idx}`,
+    first_air_date: '2026-12-02',
+    poster_path: `/s-${idx}.jpg`,
+    genre_ids: [80],
+  }));
+
+  const trendingMock = [
+    { id: 999, media_type: 'person', name: 'Pessoa Ignorada', vote_average: 9.9 },
+    ...Array.from({ length: 12 }, (_, idx) => ({
+      id: 300 + idx,
+      media_type: idx % 2 === 0 ? 'movie' : 'tv',
+      title: `Top ${idx}`,
+      name: `Top ${idx}`,
+      release_date: '2026-11-20',
+      first_air_date: '2026-11-20',
+      poster_path: `/t-${idx}.jpg`,
+      genre_ids: [18],
+      vote_average: 6 + idx * 0.25,
+      vote_count: 100 + idx,
+    })),
+  ];
+
+  const fakeFetch: typeof fetch = (input) => {
+    const url = String(input);
+    urlsChamadas.push(url);
+    if (url.includes('/movie/now_playing')) {
+      return Promise.resolve(
+        new Response(JSON.stringify({ results: filmesMock }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    }
+    if (url.includes('/tv/on_the_air')) {
+      return Promise.resolve(
+        new Response(JSON.stringify({ results: seriesMock }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    }
+    return Promise.resolve(
+      new Response(JSON.stringify({ results: trendingMock }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+  };
+
+  const res = await buscarLancamentosSemana({
+    token: 'tmdb-secret-token',
+    allowMock: false,
+    fetchImpl: fakeFetch,
+  });
+
+  assertEquals(urlsChamadas.some((u) => u.includes('/movie/now_playing?language=pt-BR&region=BR&page=1')), true);
+  assertEquals(urlsChamadas.some((u) => u.includes('/tv/on_the_air?language=pt-BR&page=1')), true);
+  assertEquals(urlsChamadas.some((u) => u.includes('/trending/all/week?language=pt-BR')), true);
+
+  assertEquals(res.filmes.length, 10);
+  assertEquals(res.series.length, 10);
+  assertEquals(res.maisBemAvaliados.length, 10);
+  assertEquals(res.maisBemAvaliados.some((item) => item.kind === 'person'), false);
+  // Maior vote_average (idx 11 -> id 311) deve vir em primeiro
+  assertEquals(res.maisBemAvaliados[0].id, 311);
+});
+
+Deno.test('buscarLancamentosSemana usa mock fallback e recusa 503 sem chave', async () => {
+  const mock = await buscarLancamentosSemana({ token: '', allowMock: true });
+  assertEquals(mock.isMock, true);
+  assertEquals(mock.filmes.length > 0, true);
+  assertEquals(mock.series.length > 0, true);
+  assertEquals(mock.maisBemAvaliados.length > 0, true);
+  assertEquals(mock.maisBemAvaliados.some((item) => item.kind === 'person'), false);
+
+  const err = await assertRejects(
+    () => buscarLancamentosSemana({ token: '', allowMock: false }),
+    ErroFuncao,
+  );
+  assertEquals(err.status, 503);
+  assertEquals(err.code, 'missing_api_key');
 });

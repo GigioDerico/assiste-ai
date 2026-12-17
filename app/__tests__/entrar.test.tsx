@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 
 import { ThemeProvider } from '../../src/temas/ThemeProvider';
 import { temaNeutro } from '../../src/temas/neutro';
+import * as responsivo from '../../src/temas/useResponsivo';
 import { MENSAGEM_LINK_ENVIADO_NEUTRA, type ResultadoOtp } from '../../src/dominio/autenticacao';
 import EntrarScreen from '../entrar';
 
@@ -35,6 +36,16 @@ describe('Tela 1 · Entrar (app/entrar.tsx)', () => {
   beforeEach(async () => {
     await AsyncStorage.clear();
     jest.clearAllMocks();
+    jest.spyOn(responsivo, 'useResponsivo').mockReturnValue({
+      largura: 390,
+      altura: 844,
+      ehDesktop: false,
+      ehTelaLarga: false,
+    });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   test('renderiza logo, subtítulo, rótulo, campo de e-mail acessível, botão e rodapé fiéis ao protótipo', async () => {
@@ -150,5 +161,25 @@ describe('Tela 1 · Entrar (app/entrar.tsx)', () => {
       expect(screen.getByText(mensagemErroConexao)).toBeTruthy();
     });
     expect(mockEnviarLinkAcesso).toHaveBeenCalledWith('ana@exemplo.com');
+  });
+
+  test('no desktop (> 760px) exibe layout dividido com "Entrar" e os 3 destaques', async () => {
+    jest.spyOn(responsivo, 'useResponsivo').mockReturnValue({
+      largura: 1280,
+      altura: 800,
+      ehDesktop: true,
+      ehTelaLarga: true,
+    });
+
+    await renderizarEntrar();
+
+    expect(screen.getByTestId('painel-apresentacao')).toBeTruthy();
+    expect(screen.getByText('Entrar')).toBeTruthy();
+    expect(screen.getByText('Busca única')).toBeTruthy();
+    expect(screen.getByText('Todas as notas')).toBeTruthy();
+    expect(screen.getByText('Suas listas')).toBeTruthy();
+
+    const input = screen.getByLabelText('Seu e-mail');
+    expect(StyleSheet.flatten(input.props.style).backgroundColor).toBe(temaNeutro.cor.fundo);
   });
 });
