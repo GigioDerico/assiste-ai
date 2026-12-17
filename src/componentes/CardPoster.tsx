@@ -9,6 +9,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { formatarInteiroNota, formatarNotaDecimal } from '../dominio/notas';
 import { estiloHoverCardWeb } from '../temas/estiloWeb';
 import { useTema } from '../temas/ThemeProvider';
 import { IconeBookmark, IconeOlho, IconeSelo } from './Icones';
@@ -41,6 +42,12 @@ export interface CardPosterProps {
   acoesCard?: AcoesCardPoster | null;
   /** Texto de status abaixo do subtítulo (ignorado quando `acoesCard` está ativo). */
   statusTexto?: string | null;
+  /** Nota do TMDB (ex.: `8.1`) exibida em pílula no rodapé do card. */
+  notaTmdb?: number | null;
+  /** Nota do IMDb em cache (ex.: `8.3`) exibida em pílula no rodapé do card. */
+  notaImdb?: number | null;
+  /** Nota dada pelo usuário (1 a 10) exibida em destaque no rodapé do card. */
+  notaUsuario?: number | null;
   /** Exibe ícone de olho antes de `statusTexto` quando o título já foi assistido. */
   statusAssistido?: boolean;
   /** Destaca `statusTexto` com a cor de destaque textual do tema. */
@@ -62,6 +69,9 @@ export function CardPoster({
   acaoTopoDireito = null,
   acoesCard = null,
   statusTexto = null,
+  notaTmdb = null,
+  notaImdb = null,
+  notaUsuario = null,
   statusAssistido = false,
   statusDestacado = false,
   corFundoCorte,
@@ -71,6 +81,11 @@ export function CardPoster({
   const [emHover, setEmHover] = useState(false);
   const [iconeHover, setIconeHover] = useState<'lista' | 'assistido' | 'selo' | null>(null);
   const mostrarStatusRodape = Boolean(statusTexto && !acoesCard);
+  const temNotaTmdb = typeof notaTmdb === 'number' && Number.isFinite(notaTmdb) && notaTmdb > 0;
+  const temNotaImdb = typeof notaImdb === 'number' && Number.isFinite(notaImdb) && notaImdb > 0;
+  const temNotaUsuario =
+    typeof notaUsuario === 'number' && Number.isFinite(notaUsuario) && notaUsuario > 0;
+  const mostrarNotasRodape = temNotaTmdb || temNotaImdb || temNotaUsuario;
   const seloDesabilitado = Boolean(
     acoesCard && acoesCard.mediaType === 'movie' && !acoesCard.assistido,
   );
@@ -341,6 +356,110 @@ export function CardPoster({
               {subtitulo}
             </Text>
           ) : null}
+
+          {mostrarNotasRodape ? (
+            <View style={estilos.linhaNotasRodape}>
+              {temNotaTmdb ? (
+                <View
+                  style={[
+                    estilos.pilulaNota,
+                    {
+                      backgroundColor: tema.cor.superficie,
+                      borderColor: tema.cor.borda,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      estilos.pilulaNotaRotulo,
+                      { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                    ]}
+                  >
+                    TMDB
+                  </Text>
+                  <Text
+                    style={[
+                      estilos.pilulaNotaValor,
+                      {
+                        color: tema.cor.texto,
+                        fontFamily: tema.fonte.textoNegrito,
+                        fontVariant: ['tabular-nums'],
+                      },
+                    ]}
+                  >
+                    {formatarNotaDecimal(notaTmdb)}
+                  </Text>
+                </View>
+              ) : null}
+
+              {temNotaImdb ? (
+                <View
+                  style={[
+                    estilos.pilulaNota,
+                    {
+                      backgroundColor: tema.cor.superficie,
+                      borderColor: tema.cor.borda,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      estilos.pilulaNotaRotulo,
+                      { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                    ]}
+                  >
+                    IMDb
+                  </Text>
+                  <Text
+                    style={[
+                      estilos.pilulaNotaValor,
+                      {
+                        color: tema.cor.texto,
+                        fontFamily: tema.fonte.textoNegrito,
+                        fontVariant: ['tabular-nums'],
+                      },
+                    ]}
+                  >
+                    {formatarNotaDecimal(notaImdb)}
+                  </Text>
+                </View>
+              ) : null}
+
+              {temNotaUsuario ? (
+                <View
+                  style={[
+                    estilos.pilulaNota,
+                    {
+                      backgroundColor: tema.cor.destaque,
+                      borderColor: tema.cor.destaque,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      estilos.pilulaNotaRotulo,
+                      { color: tema.cor.sobreDestaque, fontFamily: tema.fonte.textoSemi },
+                    ]}
+                  >
+                    Sua
+                  </Text>
+                  <Text
+                    style={[
+                      estilos.pilulaNotaValor,
+                      {
+                        color: tema.cor.sobreDestaque,
+                        fontFamily: tema.fonte.textoNegrito,
+                        fontVariant: ['tabular-nums'],
+                      },
+                    ]}
+                  >
+                    {formatarInteiroNota(notaUsuario)}
+                  </Text>
+                  <IconeOlho cor={tema.cor.sobreDestaque} tamanho={11} />
+                </View>
+              ) : null}
+            </View>
+          ) : null}
         </View>
 
         {mostrarStatusRodape ? (
@@ -461,6 +580,30 @@ const estilos = StyleSheet.create({
   },
   subtitulo: {
     fontSize: 13,
+  },
+  linhaNotasRodape: {
+    marginTop: 6,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 5,
+  },
+  pilulaNota: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  pilulaNotaRotulo: {
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  pilulaNotaValor: {
+    fontSize: 11,
+    fontWeight: '700',
   },
   linhaStatus: {
     marginTop: 2,

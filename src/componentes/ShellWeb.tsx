@@ -168,7 +168,7 @@ function BlocoIdentidadeVisual({
             <View style={estilos.avatarEnvoltorio}>
               <AvatarUsuario nome={nome} avatarUrl={avatarUrl} tamanho={36} />
             </View>
-            <PicoteVertical corFundoCorte={tema.cor.fundo} tamanhoCorte={12} />
+            <PicoteVertical corFundoCorte={tema.cor.superficie} tamanhoCorte={12} />
             <View style={estilos.dadosUsuario}>
               <Text
                 numberOfLines={1}
@@ -786,7 +786,7 @@ const estilos = StyleSheet.create({
   cartaoUsuario: {
     minHeight: 52,
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'stretch',
     overflow: 'hidden',
   },
   cartaoUsuarioRetraido: {
@@ -800,12 +800,14 @@ const estilos = StyleSheet.create({
     paddingLeft: 8,
     paddingRight: 2,
     paddingVertical: 6,
+    justifyContent: 'center',
   },
   dadosUsuario: {
     flex: 1,
     minWidth: 0,
     paddingRight: 10,
     paddingVertical: 6,
+    justifyContent: 'center',
     gap: 1,
   },
   nomeUsuario: {

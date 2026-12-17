@@ -9,6 +9,8 @@ import {
   type DetalhesPessoaTmdb,
   type DetalhesTituloTmdb,
   type ElencoItem,
+  type OndeAssistirBrasil,
+  type ProvedorStreaming,
   type ResenhaTmdb,
   type SearchFilter,
   type SearchItem,
@@ -22,6 +24,8 @@ export type {
   DetalhesPessoaTmdb,
   DetalhesTituloTmdb,
   ElencoItem,
+  OndeAssistirBrasil,
+  ProvedorStreaming,
   ResenhaTmdb,
   SearchFilter,
   SearchItem,
@@ -128,6 +132,7 @@ type TmdbSearchRawItem = {
   known_for?: TmdbKnownForRaw[];
   vote_average?: number;
   vote_count?: number;
+  popularity?: number;
 };
 
 type TmdbSearchRawResponse = {
@@ -223,6 +228,31 @@ type TmdbPessoaDetalhesRaw = {
   translations?: {
     translations?: TmdbTranslationRaw[];
   };
+  'watch/providers'?: {
+    results?: {
+      BR?: {
+        link?: string;
+        flatrate?: Array<{
+          provider_id?: number;
+          provider_name?: string;
+          logo_path?: string | null;
+          display_priority?: number;
+        }>;
+        rent?: Array<{
+          provider_id?: number;
+          provider_name?: string;
+          logo_path?: string | null;
+          display_priority?: number;
+        }>;
+        buy?: Array<{
+          provider_id?: number;
+          provider_name?: string;
+          logo_path?: string | null;
+          display_priority?: number;
+        }>;
+      };
+    };
+  };
 };
 
 type TmdbTituloDetalhesRaw = {
@@ -261,6 +291,31 @@ type TmdbTituloDetalhesRaw = {
   };
   translations?: {
     translations?: TmdbTranslationRaw[];
+  };
+  'watch/providers'?: {
+    results?: {
+      BR?: {
+        link?: string;
+        flatrate?: Array<{
+          provider_id?: number;
+          provider_name?: string;
+          logo_path?: string | null;
+          display_priority?: number;
+        }>;
+        rent?: Array<{
+          provider_id?: number;
+          provider_name?: string;
+          logo_path?: string | null;
+          display_priority?: number;
+        }>;
+        buy?: Array<{
+          provider_id?: number;
+          provider_name?: string;
+          logo_path?: string | null;
+          display_priority?: number;
+        }>;
+      };
+    };
   };
 };
 
@@ -442,6 +497,13 @@ function mapearItemTmdb(raw: TmdbSearchRawItem, filter: SearchFilter): SearchIte
     return null;
   }
 
+  const tmdbVoteAverage =
+    typeof raw.vote_average === 'number' &&
+    Number.isFinite(raw.vote_average) &&
+    raw.vote_average > 0
+      ? Math.round(raw.vote_average * 10) / 10
+      : null;
+
   if (kind === 'movie') {
     return {
       kind: 'movie',
@@ -450,6 +512,7 @@ function mapearItemTmdb(raw: TmdbSearchRawItem, filter: SearchFilter): SearchIte
       year: extrairAno(raw.release_date),
       posterOrProfilePath: raw.poster_path ?? null,
       genresOrKnownFor: mapearGeneros(raw.genre_ids),
+      ...(tmdbVoteAverage !== null ? { tmdbVoteAverage } : {}),
     };
   }
 
@@ -460,6 +523,7 @@ function mapearItemTmdb(raw: TmdbSearchRawItem, filter: SearchFilter): SearchIte
     year: extrairAno(raw.first_air_date),
     posterOrProfilePath: raw.poster_path ?? null,
     genresOrKnownFor: mapearGeneros(raw.genre_ids),
+    ...(tmdbVoteAverage !== null ? { tmdbVoteAverage } : {}),
   };
 }
 
@@ -609,7 +673,8 @@ function ehDetalhesTituloTmdbValido(valor: unknown): valor is DetalhesTituloTmdb
     Array.isArray(v.genres) &&
     Array.isArray(v.cast) &&
     Array.isArray(v.seasons) &&
-    Array.isArray(v.reviews)
+    Array.isArray(v.reviews) &&
+    'watchProviders' in v
   );
 }
 
@@ -644,6 +709,63 @@ async function salvarCacheComSeguranca(
   } catch (err) {
     console.error('Falha inesperada ao salvar cache em titles:', err);
   }
+}
+
+function mapearProvedoresTmdb(
+  lista?: Array<{
+    provider_id?: number;
+    provider_name?: string;
+    logo_path?: string | null;
+    display_priority?: number;
+  }>,
+): ProvedorStreaming[] {
+  if (!Array.isArray(lista)) return [];
+  const ordenados = [...lista]
+    .filter(
+      (p) =>
+        typeof p.provider_id === 'number' &&
+        Number.isInteger(p.provider_id) &&
+        p.provider_id > 0 &&
+        typeof p.provider_name === 'string' &&
+        p.provider_name.trim().length > 0,
+    )
+    .sort((a, b) => (a.display_priority ?? 999) - (b.display_priority ?? 999));
+
+  const vistos = new Set<number>();
+  const resultado: ProvedorStreaming[] = [];
+
+  for (const p of ordenados) {
+    const id = p.provider_id as number;
+    if (vistos.has(id)) continue;
+    vistos.add(id);
+    resultado.push({
+      id,
+      name: (p.provider_name as string).trim(),
+      logoPath: typeof p.logo_path === 'string' && p.logo_path.trim() ? p.logo_path.trim() : null,
+    });
+  }
+
+  return resultado;
+}
+
+function mapearOndeAssistirBrasil(raw: TmdbTituloDetalhesRaw): OndeAssistirBrasil | null {
+  const br = raw['watch/providers']?.results?.BR;
+  if (!br) return null;
+
+  const flatrate = mapearProvedoresTmdb(br.flatrate);
+  const rent = mapearProvedoresTmdb(br.rent);
+  const buy = mapearProvedoresTmdb(br.buy);
+
+  if (flatrate.length === 0 && rent.length === 0 && buy.length === 0) {
+    return null;
+  }
+
+  return {
+    link: typeof br.link === 'string' && br.link.trim() ? br.link.trim() : null,
+    flatrate,
+    rent,
+    buy,
+  };
 }
 
 function mapearDetalhesTituloTmdb(
@@ -782,7 +904,106 @@ function mapearDetalhesTituloTmdb(
     cast,
     seasons,
     reviews,
+    watchProviders: mapearOndeAssistirBrasil(raw),
   };
+}
+
+async function anexarNotasImdbEmCache(itens: SearchItem[]): Promise<SearchItem[]> {
+  const url = Deno.env.get('SUPABASE_URL')?.trim() ?? '';
+  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')?.trim() ?? '';
+  if (!url || !serviceRoleKey) {
+    return itens;
+  }
+
+  const titulos = itens.filter((item) => item.kind === 'movie' || item.kind === 'tv');
+  if (titulos.length === 0) {
+    return itens;
+  }
+
+  const ids = Array.from(new Set(titulos.map((item) => item.id)));
+  const chavesBuscadas = new Set(titulos.map((item) => `${item.kind}:${item.id}`));
+
+  try {
+    const adminClient = criarClienteAdmin();
+    const { data: linhasTitulos, error: erroTitulos } = await adminClient
+      .from('titles')
+      .select('media_type, tmdb_id, imdb_id')
+      .in('tmdb_id', ids)
+      .not('imdb_id', 'is', null);
+
+    if (erroTitulos || !linhasTitulos || linhasTitulos.length === 0) {
+      return itens;
+    }
+
+    const mapaImdbPorChave = new Map<string, string>();
+    const imdbIds = new Set<string>();
+
+    for (const linha of linhasTitulos as Array<{
+      media_type?: unknown;
+      tmdb_id?: unknown;
+      imdb_id?: unknown;
+    }>) {
+      if (
+        (linha.media_type === 'movie' || linha.media_type === 'tv') &&
+        typeof linha.tmdb_id === 'number' &&
+        typeof linha.imdb_id === 'string' &&
+        linha.imdb_id.trim().length > 0
+      ) {
+        const chave = `${linha.media_type}:${linha.tmdb_id}`;
+        if (chavesBuscadas.has(chave)) {
+          const imdbId = linha.imdb_id.trim();
+          mapaImdbPorChave.set(chave, imdbId);
+          imdbIds.add(imdbId);
+        }
+      }
+    }
+
+    if (imdbIds.size === 0) {
+      return itens;
+    }
+
+    const { data: linhasRatings, error: erroRatings } = await adminClient
+      .from('external_ratings')
+      .select('imdb_id, imdb_rating')
+      .in('imdb_id', Array.from(imdbIds))
+      .not('imdb_rating', 'is', null);
+
+    if (erroRatings || !linhasRatings || linhasRatings.length === 0) {
+      return itens;
+    }
+
+    const mapaNotaPorImdb = new Map<string, number>();
+    for (const linha of linhasRatings as Array<{
+      imdb_id?: unknown;
+      imdb_rating?: unknown;
+    }>) {
+      if (typeof linha.imdb_id === 'string' && linha.imdb_rating !== null && linha.imdb_rating !== undefined) {
+        const valor =
+          typeof linha.imdb_rating === 'number'
+            ? linha.imdb_rating
+            : Number(linha.imdb_rating);
+        if (Number.isFinite(valor) && valor > 0) {
+          mapaNotaPorImdb.set(linha.imdb_id.trim(), Math.round(valor * 10) / 10);
+        }
+      }
+    }
+
+    if (mapaNotaPorImdb.size === 0) {
+      return itens;
+    }
+
+    return itens.map((item) => {
+      if (item.kind !== 'movie' && item.kind !== 'tv') {
+        return item;
+      }
+      const imdbId = mapaImdbPorChave.get(`${item.kind}:${item.id}`);
+      const imdbRating = imdbId ? (mapaNotaPorImdb.get(imdbId) ?? null) : null;
+      return imdbRating !== null ? { ...item, imdbRating } : item;
+    });
+  } catch (err) {
+    console.error('Falha ao anexar notas IMDb em cache:', err);
+    return itens;
+  }
 }
 
 /**
@@ -823,9 +1044,10 @@ export async function buscarNoTmdb(
     token,
     opcoes?.fetchImpl ?? fetch,
   );
-  const results = (payload.results ?? [])
+  const mapeados = (payload.results ?? [])
     .map((item) => mapearItemTmdb(item, filter))
     .filter((item): item is SearchItem => item !== null);
+  const results = await anexarNotasImdbEmCache(mapeados);
 
   return {
     results,
@@ -888,7 +1110,7 @@ export async function buscarDetalhesTitulo(
 
   const url =
     `${TMDB_BASE_URL}/${params.mediaType}/${params.tmdbId}` +
-    `?language=pt-BR&append_to_response=credits,external_ids,reviews,translations`;
+    `?language=pt-BR&append_to_response=credits,external_ids,reviews,translations,watch/providers`;
 
   const raw = await buscarJsonTmdb<TmdbTituloDetalhesRaw>(
     url,
@@ -962,17 +1184,17 @@ export async function buscarLancamentosSemana(opcoes?: {
     ),
   ]);
 
-  const filmes = (rawFilmes.results ?? [])
+  const filmesMapeados = (rawFilmes.results ?? [])
     .map((item) => mapearItemTmdb(item, 'movie'))
     .filter((item): item is SearchItem => item !== null)
     .slice(0, MAX_LANCAMENTOS_SEMANA);
 
-  const series = (rawSeries.results ?? [])
+  const seriesMapeadas = (rawSeries.results ?? [])
     .map((item) => mapearItemTmdb(item, 'tv'))
     .filter((item): item is SearchItem => item !== null)
     .slice(0, MAX_LANCAMENTOS_SEMANA);
 
-  const maisBemAvaliados = [...(rawTrending.results ?? [])]
+  const maisBemAvaliadosMapeados = [...(rawTrending.results ?? [])]
     .filter((item) => item.media_type === 'movie' || item.media_type === 'tv')
     .sort((a, b) => {
       const diffNota = (b.vote_average ?? 0) - (a.vote_average ?? 0);
@@ -988,7 +1210,327 @@ export async function buscarLancamentosSemana(opcoes?: {
     .filter((item): item is SearchItem => item !== null)
     .slice(0, MAX_LANCAMENTOS_SEMANA);
 
+  const [filmes, series, maisBemAvaliados] = await Promise.all([
+    anexarNotasImdbEmCache(filmesMapeados),
+    anexarNotasImdbEmCache(seriesMapeadas),
+    anexarNotasImdbEmCache(maisBemAvaliadosMapeados),
+  ]);
+
   return { filmes, series, maisBemAvaliados, pessoas };
+}
+
+export type CategoriaFeedTmdb =
+  | 'filmes'
+  | 'series'
+  | 'maisBemAvaliados'
+  | 'pessoas';
+
+function validarCategoriaFeed(categoria?: unknown): CategoriaFeedTmdb {
+  if (
+    categoria === 'filmes' ||
+    categoria === 'series' ||
+    categoria === 'maisBemAvaliados' ||
+    categoria === 'pessoas'
+  ) {
+    return categoria;
+  }
+  throw new ErroFuncao('invalid_category', 400);
+}
+
+/**
+ * Busca uma página de uma categoria do feed da Bilheteria para paginação incremental.
+ */
+export async function buscarPaginaFeed(
+  params: { category: CategoriaFeedTmdb; page?: number },
+  opcoes?: { token?: string; allowMock?: boolean; fetchImpl?: typeof fetch },
+): Promise<SearchResponse> {
+  const category = validarCategoriaFeed(params.category);
+  const page =
+    typeof params.page === 'number' && Number.isInteger(params.page) && params.page >= 1
+      ? params.page
+      : 1;
+
+  const { token, allowMock } = resolverCredenciaisTmdb(opcoes);
+  if (!token.trim()) {
+    if (allowMock) {
+      const destaques = buscarDestaquesMockTmdb();
+      const lista =
+        category === 'filmes'
+          ? destaques.filmes
+          : category === 'series'
+            ? destaques.series
+            : category === 'maisBemAvaliados'
+              ? destaques.maisBemAvaliados
+              : destaques.pessoas;
+      return {
+        results: page === 1 ? lista : [],
+        page,
+        totalPages: 1,
+        isMock: true,
+      };
+    }
+    throw new ErroFuncao('missing_api_key', 503);
+  }
+
+  const fetchFn = opcoes?.fetchImpl ?? fetch;
+  let url = '';
+  let filtroMapeamento: SearchFilter = 'all';
+
+  if (category === 'filmes') {
+    url = `${TMDB_BASE_URL}/movie/now_playing?language=pt-BR&region=BR&page=${page}&include_adult=false`;
+    filtroMapeamento = 'movie';
+  } else if (category === 'series') {
+    url = `${TMDB_BASE_URL}/tv/on_the_air?language=pt-BR&page=${page}&include_adult=false`;
+    filtroMapeamento = 'tv';
+  } else if (category === 'maisBemAvaliados') {
+    url = `${TMDB_BASE_URL}/trending/all/week?language=pt-BR&page=${page}&include_adult=false`;
+    filtroMapeamento = 'all';
+  } else {
+    url = `${TMDB_BASE_URL}/trending/person/week?language=pt-BR&page=${page}&include_adult=false`;
+    filtroMapeamento = 'person';
+  }
+
+  const payload = await buscarJsonTmdb<TmdbSearchRawResponse>(url, token, fetchFn);
+  const brutos = payload.results ?? [];
+
+  let ordenados = brutos;
+  if (category === 'maisBemAvaliados') {
+    ordenados = [...brutos]
+      .filter((item) => item.media_type === 'movie' || item.media_type === 'tv')
+      .sort((a, b) => {
+        const diffNota = (b.vote_average ?? 0) - (a.vote_average ?? 0);
+        if (diffNota !== 0) return diffNota;
+        return (b.vote_count ?? 0) - (a.vote_count ?? 0);
+      });
+  }
+
+  const mapeados = ordenados
+    .map((item) => mapearItemTmdb(item, filtroMapeamento))
+    .filter((item): item is SearchItem => item !== null);
+  const results = await anexarNotasImdbEmCache(mapeados);
+
+  return {
+    results,
+    page: typeof payload.page === 'number' ? payload.page : page,
+    totalPages: typeof payload.total_pages === 'number' ? payload.total_pages : 1,
+  };
+}
+
+function normalizarIdsGenero(ids: unknown): number[] {
+  if (!Array.isArray(ids)) return [];
+  return Array.from(
+    new Set(
+      ids.filter((id): id is number => typeof id === 'number' && Number.isInteger(id) && id > 0),
+    ),
+  );
+}
+
+function normalizarDataIsoFiltro(valor: unknown): string | null {
+  if (typeof valor !== 'string') return null;
+  const limpa = valor.trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(limpa) ? limpa : null;
+}
+
+function montarUrlDiscover(params: {
+  mediaType: 'movie' | 'tv';
+  genreIds: number[];
+  withoutGenreIds: number[];
+  dateFrom: string | null;
+  dateTo: string | null;
+  sortBy: string;
+  page: number;
+}): string {
+  const qs: string[] = [
+    'language=pt-BR',
+    ...(params.mediaType === 'movie' ? ['region=BR'] : []),
+    'include_adult=false',
+    `page=${params.page}`,
+    `sort_by=${params.sortBy}`,
+  ];
+  if (params.genreIds.length > 0) {
+    qs.push(`with_genres=${params.genreIds.join(',')}`);
+  }
+  if (params.withoutGenreIds.length > 0) {
+    qs.push(`without_genres=${params.withoutGenreIds.join(',')}`);
+  }
+  const campoData =
+    params.mediaType === 'movie' ? 'primary_release_date' : 'first_air_date';
+  if (params.dateFrom) {
+    qs.push(`${campoData}.gte=${params.dateFrom}`);
+  }
+  if (params.dateTo) {
+    qs.push(`${campoData}.lte=${params.dateTo}`);
+  }
+  return `${TMDB_BASE_URL}/discover/${params.mediaType}?${qs.join('&')}`;
+}
+
+/**
+ * Busca filmes, séries ou pessoas populares usando filtros (`discover` e `person/popular`).
+ */
+export async function descobrirNoTmdb(
+  params: {
+    filter?: SearchFilter;
+    movieGenreIds?: number[];
+    tvGenreIds?: number[];
+    withoutGenreIds?: number[];
+    dateFrom?: string | null;
+    dateTo?: string | null;
+    topRated?: boolean;
+    page?: number;
+  },
+  opcoes?: { token?: string; allowMock?: boolean; fetchImpl?: typeof fetch },
+): Promise<SearchResponse> {
+  const filter = validarFiltro(params.filter);
+  const movieGenreIds = normalizarIdsGenero(params.movieGenreIds);
+  const tvGenreIds = normalizarIdsGenero(params.tvGenreIds);
+  const withoutGenreIds = normalizarIdsGenero(params.withoutGenreIds);
+  const dateFrom = normalizarDataIsoFiltro(params.dateFrom);
+  const dateTo = normalizarDataIsoFiltro(params.dateTo);
+  const topRated = Boolean(params.topRated);
+  const page =
+    typeof params.page === 'number' && Number.isInteger(params.page) && params.page >= 1
+      ? params.page
+      : 1;
+
+  const { token, allowMock } = resolverCredenciaisTmdb(opcoes);
+  if (!token.trim()) {
+    if (allowMock) {
+      return buscarMockTmdb(' ', filter, page);
+    }
+    throw new ErroFuncao('missing_api_key', 503);
+  }
+
+  const fetchFn = opcoes?.fetchImpl ?? fetch;
+
+  if (filter === 'person') {
+    const url = `${TMDB_BASE_URL}/person/popular?language=pt-BR&page=${page}&include_adult=false`;
+    const payload = await buscarJsonTmdb<TmdbSearchRawResponse>(url, token, fetchFn);
+    const results = (payload.results ?? [])
+      .map((item) => mapearItemTmdb(item, 'person'))
+      .filter((item): item is SearchItem => item !== null);
+
+    return {
+      results,
+      page: typeof payload.page === 'number' ? payload.page : page,
+      totalPages: typeof payload.total_pages === 'number' ? payload.total_pages : 1,
+    };
+  }
+
+  const criterioOrdenacao = topRated ? 'vote_average.desc&vote_count.gte=300' : 'popularity.desc';
+  const temFiltroGenero = movieGenreIds.length > 0 || tvGenreIds.length > 0;
+
+  if (filter === 'movie') {
+    const url = montarUrlDiscover({
+      mediaType: 'movie',
+      genreIds: movieGenreIds,
+      withoutGenreIds,
+      dateFrom,
+      dateTo,
+      sortBy: criterioOrdenacao,
+      page,
+    });
+    const payload = await buscarJsonTmdb<TmdbSearchRawResponse>(url, token, fetchFn);
+    const mapeados = (payload.results ?? [])
+      .map((item) => mapearItemTmdb(item, 'movie'))
+      .filter((item): item is SearchItem => item !== null);
+    return {
+      results: await anexarNotasImdbEmCache(mapeados),
+      page: typeof payload.page === 'number' ? payload.page : page,
+      totalPages: typeof payload.total_pages === 'number' ? payload.total_pages : 1,
+    };
+  }
+
+  if (filter === 'tv') {
+    if (temFiltroGenero && tvGenreIds.length === 0) {
+      return { results: [], page, totalPages: 1 };
+    }
+    const url = montarUrlDiscover({
+      mediaType: 'tv',
+      genreIds: tvGenreIds,
+      withoutGenreIds,
+      dateFrom,
+      dateTo,
+      sortBy: criterioOrdenacao,
+      page,
+    });
+    const payload = await buscarJsonTmdb<TmdbSearchRawResponse>(url, token, fetchFn);
+    const mapeados = (payload.results ?? [])
+      .map((item) => mapearItemTmdb(item, 'tv'))
+      .filter((item): item is SearchItem => item !== null);
+    return {
+      results: await anexarNotasImdbEmCache(mapeados),
+      page: typeof payload.page === 'number' ? payload.page : page,
+      totalPages: typeof payload.total_pages === 'number' ? payload.total_pages : 1,
+    };
+  }
+
+  // filter === 'all': combina discover/movie e discover/tv respeitando gêneros selecionados
+  const buscarFilmes = !temFiltroGenero || movieGenreIds.length > 0;
+  const buscarSeries = !temFiltroGenero || tvGenreIds.length > 0;
+
+  const [payloadFilmes, payloadSeries] = await Promise.all([
+    buscarFilmes
+      ? buscarJsonTmdb<TmdbSearchRawResponse>(
+          montarUrlDiscover({
+            mediaType: 'movie',
+            genreIds: movieGenreIds,
+            withoutGenreIds,
+            dateFrom,
+            dateTo,
+            sortBy: criterioOrdenacao,
+            page,
+          }),
+          token,
+          fetchFn,
+        )
+      : Promise.resolve<TmdbSearchRawResponse>({ results: [], page, total_pages: 1 }),
+    buscarSeries
+      ? buscarJsonTmdb<TmdbSearchRawResponse>(
+          montarUrlDiscover({
+            mediaType: 'tv',
+            genreIds: tvGenreIds,
+            withoutGenreIds,
+            dateFrom,
+            dateTo,
+            sortBy: criterioOrdenacao,
+            page,
+          }),
+          token,
+          fetchFn,
+        )
+      : Promise.resolve<TmdbSearchRawResponse>({ results: [], page, total_pages: 1 }),
+  ]);
+
+  const pares: Array<{ raw: TmdbSearchRawItem; item: SearchItem }> = [];
+  for (const raw of payloadFilmes.results ?? []) {
+    const item = mapearItemTmdb(raw, 'movie');
+    if (item) pares.push({ raw, item });
+  }
+  for (const raw of payloadSeries.results ?? []) {
+    const item = mapearItemTmdb(raw, 'tv');
+    if (item) pares.push({ raw, item });
+  }
+
+  pares.sort((a, b) => {
+    if (topRated) {
+      const diffNota = (b.raw.vote_average ?? 0) - (a.raw.vote_average ?? 0);
+      if (diffNota !== 0) return diffNota;
+      return (b.raw.vote_count ?? 0) - (a.raw.vote_count ?? 0);
+    }
+    return (b.raw.popularity ?? 0) - (a.raw.popularity ?? 0);
+  });
+
+  const results = await anexarNotasImdbEmCache(pares.map((par) => par.item));
+  const totalPages = Math.max(
+    typeof payloadFilmes.total_pages === 'number' ? payloadFilmes.total_pages : 1,
+    typeof payloadSeries.total_pages === 'number' ? payloadSeries.total_pages : 1,
+  );
+
+  return {
+    results,
+    page,
+    totalPages,
+  };
 }
 
 /**
@@ -1131,6 +1673,34 @@ export async function handler(req: Request): Promise<Response> {
 
     if (body?.action === 'trending') {
       const resultado = await buscarLancamentosSemana();
+      return jsonResposta(resultado, 200);
+    }
+
+    if (body?.action === 'feed_page') {
+      const resultado = await buscarPaginaFeed({
+        category: body.category as CategoriaFeedTmdb,
+        page: typeof body.page === 'number' ? body.page : undefined,
+      });
+      return jsonResposta(resultado, 200);
+    }
+
+    if (body?.action === 'discover') {
+      const resultado = await descobrirNoTmdb({
+        filter: typeof body.filter === 'string' ? (body.filter as SearchFilter) : undefined,
+        movieGenreIds: Array.isArray(body.movieGenreIds)
+          ? (body.movieGenreIds as number[])
+          : undefined,
+        tvGenreIds: Array.isArray(body.tvGenreIds)
+          ? (body.tvGenreIds as number[])
+          : undefined,
+        withoutGenreIds: Array.isArray(body.withoutGenreIds)
+          ? (body.withoutGenreIds as number[])
+          : undefined,
+        dateFrom: typeof body.dateFrom === 'string' ? body.dateFrom : null,
+        dateTo: typeof body.dateTo === 'string' ? body.dateTo : null,
+        topRated: Boolean(body.topRated),
+        page: typeof body.page === 'number' ? body.page : undefined,
+      });
       return jsonResposta(resultado, 200);
     }
 

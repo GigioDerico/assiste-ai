@@ -37,6 +37,21 @@ export interface ResenhaTmdb {
   needsTranslation: boolean;
 }
 
+/** Provedor de streaming no Brasil retornado pelo TMDB (`watch/providers`). */
+export interface ProvedorStreaming {
+  id: number;
+  name: string;
+  logoPath: string | null;
+}
+
+/** Disponibilidade no Brasil separada por assinatura, aluguel e compra. */
+export interface OndeAssistirBrasil {
+  link: string | null;
+  flatrate: ProvedorStreaming[];
+  rent: ProvedorStreaming[];
+  buy: ProvedorStreaming[];
+}
+
 /** Detalhes completos de filme ou série retornados pela Edge Function `tmdb` (`action: 'title'`). */
 export interface DetalhesTitulo {
   mediaType: 'movie' | 'tv';
@@ -57,6 +72,7 @@ export interface DetalhesTitulo {
   cast: ElencoItem[];
   seasons: TemporadaResumo[];
   reviews: ResenhaTmdb[];
+  watchProviders?: OndeAssistirBrasil | null;
   isMock?: boolean;
 }
 
@@ -68,6 +84,22 @@ export interface NotasExternas {
   rottenTomatoes: number | null;
   metacritic: number | null;
   isMock?: boolean;
+}
+
+/** Avaliação registrada pelos usuários do Assiste Aí para o título. */
+export interface AvaliacaoComunidadeTitulo {
+  id: string;
+  userId: string;
+  displayName: string;
+  avatarUrl: string | null;
+  seasonNumber: number | null;
+  score: number | null;
+  scoreStory: number | null;
+  scoreActing: number | null;
+  scoreAudiovisual: number | null;
+  comment: string | null;
+  watchedOn: string;
+  updatedAt: string;
 }
 
 interface RequisicaoTituloTmdb {
@@ -147,6 +179,55 @@ export function useNotasExternas(imdbId: string | null | undefined) {
         });
       } catch {
         return null;
+      }
+    },
+  });
+}
+
+/** Lista as avaliações registradas pelos usuários do Assiste Aí para um título. */
+export function useAvaliacoesComunidadeTitulo(
+  mediaType: 'movie' | 'tv' | null,
+  tmdbId: number | null,
+) {
+  const { sessao } = useSession();
+  const userId = sessao?.user?.id ?? null;
+  const idValido = tmdbId !== null && Number.isInteger(tmdbId) && tmdbId > 0;
+
+  return useQuery<AvaliacaoComunidadeTitulo[]>({
+    queryKey: ['avaliacoes-comunidade', mediaType, tmdbId],
+    enabled: Boolean(userId && mediaType && idValido),
+    staleTime: 60_000,
+    queryFn: async () => {
+      if (!userId || !mediaType || !idValido) {
+        return [];
+      }
+
+      try {
+        const { data, error } = await supabase.rpc('avaliacoes_do_titulo', {
+          p_media_type: mediaType,
+          p_tmdb_id: tmdbId,
+        });
+
+        if (error || !Array.isArray(data)) {
+          return [];
+        }
+
+        return data.map((row) => ({
+          id: String(row.id),
+          userId: String(row.user_id),
+          displayName: row.display_name || 'Cinéfilo',
+          avatarUrl: row.avatar_url ?? null,
+          seasonNumber: row.season_number ?? null,
+          score: row.score ?? null,
+          scoreStory: row.score_story ?? null,
+          scoreActing: row.score_acting ?? null,
+          scoreAudiovisual: row.score_audiovisual ?? null,
+          comment: row.comment ?? null,
+          watchedOn: String(row.watched_on),
+          updatedAt: String(row.updated_at),
+        }));
+      } catch {
+        return [];
       }
     },
   });

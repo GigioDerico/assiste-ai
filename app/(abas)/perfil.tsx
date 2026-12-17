@@ -390,6 +390,15 @@ export default function PerfilScreen() {
             </Cartao>
 
             <View style={estilos.blocoSair}>
+              <Text
+                style={{
+                  color: tema.cor.textoSuave,
+                  fontFamily: tema.fonte.texto,
+                  fontSize: 13,
+                }}
+              >
+                Para voltar, entre de novo com seu e-mail e senha.
+              </Text>
               <Botao
                 titulo="Sair do app"
                 variante="secundario"

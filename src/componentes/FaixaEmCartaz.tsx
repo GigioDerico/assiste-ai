@@ -4,14 +4,14 @@ import { useRouter } from 'expo-router';
 
 import { useRankingSelos } from '../dados/consultas/selos';
 import { type ItemRankingSelo } from '../dominio/selos';
-import { estiloHoverCardWeb } from '../temas/estiloWeb';
+import { estiloHoverCardWeb, estiloSombraWeb } from '../temas/estiloWeb';
 import { useTema } from '../temas/ThemeProvider';
 import { useResponsivo } from '../temas/useResponsivo';
 import { IconeSelo } from './Icones';
 import { PicoteVertical } from './Picote';
 
-/** Feature flag da faixa "Em cartaz esta semana" na Bilheteria (desligada até aprovação final). */
-export const MOSTRAR_FAIXA_EM_CARTAZ = false;
+/** Feature flag da faixa "Em cartaz esta semana" na Bilheteria. */
+export const MOSTRAR_FAIXA_EM_CARTAZ = true;
 
 function rotaItem(item: ItemRankingSelo): string {
   if (item.tipo === 'temporada') {
@@ -27,7 +27,7 @@ function tituloItem(item: ItemRankingSelo): string {
     item.title?.trim() ||
     (item.tipo === 'temporada' ? `Série #${item.tmdbId}` : `Filme #${item.tmdbId}`);
   return item.tipo === 'temporada' && item.temporada !== null
-    ? `${base} · T${item.temporada}`
+    ? `${base} · Temporada ${item.temporada}`
     : base;
 }
 
@@ -84,7 +84,7 @@ function CartaoFaixaEmCartaz({
           {`${posicao}º`}
         </Text>
       </View>
-      <PicoteVertical tamanhoCorte={12} />
+      <PicoteVertical tamanhoCorte={14} corFundoCorte={tema.cor.superficie} />
       <View style={estilos.corpo}>
         <Text
           numberOfLines={1}
@@ -136,9 +136,6 @@ export function FaixaEmCartaz() {
   }
 
   const itens = ranking.data ?? [];
-  if (itens.length === 0) {
-    return null;
-  }
 
   return (
     <View
@@ -146,9 +143,13 @@ export function FaixaEmCartaz() {
       style={[
         estilos.caixa,
         {
-          borderColor: tema.cor.destaqueTexto,
+          backgroundColor: tema.cor.superficie,
+          borderColor: tema.cor.borda,
           borderRadius: tema.raio.cartao,
+          padding: ehDesktop ? 20 : 16,
+          shadowColor: tema.extras.sombraCor,
         },
+        estiloSombraWeb(tema.extras.sombraRepousoCss),
       ]}
     >
       <View style={estilos.cabecalho}>
@@ -159,6 +160,8 @@ export function FaixaEmCartaz() {
               color: tema.cor.texto,
               fontFamily: tema.fonte.titulo,
               fontWeight: tema.fonte.tituloPeso,
+              textTransform: tema.fonte.tituloTransform,
+              letterSpacing: tema.fonte.tituloEspacamento,
             },
           ]}
         >
@@ -181,26 +184,40 @@ export function FaixaEmCartaz() {
         </Pressable>
       </View>
 
-      <View style={[estilos.grade, ehDesktop ? estilos.gradeDesktop : estilos.gradeMobile]}>
-        {itens.slice(0, 3).map((item, idx) => (
-          <CartaoFaixaEmCartaz
-            key={`${item.tipo}-${item.tmdbId}-${item.temporada ?? 'filme'}`}
-            item={item}
-            posicao={idx + 1}
-            onPress={() => router.push(rotaItem(item))}
-          />
-        ))}
-      </View>
+      {itens.length === 0 ? (
+        <Text
+          style={[
+            estilos.textoVazio,
+            { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+          ]}
+        >
+          Nenhum título recebeu o selo Assiste Aí nesta semana ainda. Dê um selo em um
+          filme ou série assistida para aparecer aqui.
+        </Text>
+      ) : (
+        <View style={[estilos.grade, ehDesktop ? estilos.gradeDesktop : estilos.gradeMobile]}>
+          {itens.slice(0, 3).map((item, idx) => (
+            <CartaoFaixaEmCartaz
+              key={`${item.tipo}-${item.tmdbId}-${item.temporada ?? 'filme'}`}
+              item={item}
+              posicao={idx + 1}
+              onPress={() => router.push(rotaItem(item))}
+            />
+          ))}
+        </View>
+      )}
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
   caixa: {
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    padding: 16,
-    gap: 12,
+    borderWidth: 1,
+    gap: 14,
+  },
+  textoVazio: {
+    fontSize: 14,
+    lineHeight: 20,
   },
   cabecalho: {
     flexDirection: 'row',

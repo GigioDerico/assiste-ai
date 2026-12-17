@@ -18,6 +18,7 @@ import { Cartao } from '../../../src/componentes/Cartao';
 import { FaixaDeNotas } from '../../../src/componentes/FaixaDeNotas';
 import { IconeSelo, IconeVoltar } from '../../../src/componentes/Icones';
 import { IngressoTitulo } from '../../../src/componentes/IngressoTitulo';
+import { OndeAssistir } from '../../../src/componentes/OndeAssistir';
 import { PicoteVertical } from '../../../src/componentes/Picote';
 import { Poster } from '../../../src/componentes/Poster';
 import { ShellWeb } from '../../../src/componentes/ShellWeb';
@@ -33,6 +34,7 @@ import { useSelosTitulo, useToggleSelo } from '../../../src/dados/consultas/selo
 import { useSession } from '../../../src/dados/sessao';
 import {
   converterTipoRotaParaMedia,
+  useAvaliacoesComunidadeTitulo,
   useNotasExternas,
   useRegistrarVistoPorUltimo,
   useTituloDetalhes,
@@ -202,6 +204,7 @@ export default function TituloScreen() {
   const { sessao } = useSession();
 
   const estadoTitulo = useEstadoTitulo(mediaType, tmdbId);
+  const avaliacoesComunidade = useAvaliacoesComunidadeTitulo(mediaType, tmdbId);
   const selosTitulo = useSelosTitulo(mediaType, tmdbId);
   const toggleSelo = useToggleSelo();
   const marcarAssistido = useMarcarAssistido();
@@ -210,6 +213,7 @@ export default function TituloScreen() {
   const toggleQueroAssistir = useToggleQueroAssistir();
 
   const [erroAcao, setErroAcao] = useState<string | null>(null);
+  const [abaAvaliacoes, setAbaAvaliacoes] = useState<'app' | 'tmdb'>('app');
 
   useRegistrarVistoPorUltimo(
     titulo?.mediaType ?? mediaType,
@@ -575,6 +579,7 @@ export default function TituloScreen() {
 
   const metadados = formatarMetadadosTitulo(titulo);
   const notasExternas = notasQuery.data ?? null;
+  const avaliacoesApp = avaliacoesComunidade.data ?? [];
   const resenhas = titulo.reviews.slice(0, MAX_RESENHAS_EXIBIDAS);
   const linhasDetalhes = montarLinhasDetalhes(titulo);
   const paresTemporadas = agruparEmPares(titulo.seasons);
@@ -775,16 +780,215 @@ export default function TituloScreen() {
           estiloTituloSecao,
         ]}
       >
-        Resenhas
+        Avaliações e resenhas
       </Text>
-      {resenhas.length === 0 ? (
+
+      <View accessibilityRole="tablist" style={estilos.abasAvaliacoes}>
+        <Pressable
+          accessibilityRole="tab"
+          accessibilityState={{ selected: abaAvaliacoes === 'app' }}
+          onPress={() => setAbaAvaliacoes('app')}
+          style={({ pressed }) => [
+            estilos.abaAvaliacaoBotao,
+            {
+              backgroundColor:
+                abaAvaliacoes === 'app' ? tema.cor.destaque : tema.cor.superficie,
+              borderColor:
+                abaAvaliacoes === 'app' ? tema.cor.destaque : tema.cor.borda,
+              borderRadius: tema.raio.botao,
+            },
+            pressed && estilos.pressionado,
+          ]}
+        >
+          <Text
+            style={[
+              estilos.abaAvaliacaoTexto,
+              {
+                color:
+                  abaAvaliacoes === 'app' ? tema.cor.sobreDestaque : tema.cor.texto,
+                fontFamily: tema.fonte.textoSemi,
+                fontVariant: ['tabular-nums'],
+              },
+            ]}
+          >
+            {`Assiste Aí (${avaliacoesApp.length})`}
+          </Text>
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="tab"
+          accessibilityState={{ selected: abaAvaliacoes === 'tmdb' }}
+          onPress={() => setAbaAvaliacoes('tmdb')}
+          style={({ pressed }) => [
+            estilos.abaAvaliacaoBotao,
+            {
+              backgroundColor:
+                abaAvaliacoes === 'tmdb' ? tema.cor.destaque : tema.cor.superficie,
+              borderColor:
+                abaAvaliacoes === 'tmdb' ? tema.cor.destaque : tema.cor.borda,
+              borderRadius: tema.raio.botao,
+            },
+            pressed && estilos.pressionado,
+          ]}
+        >
+          <Text
+            style={[
+              estilos.abaAvaliacaoTexto,
+              {
+                color:
+                  abaAvaliacoes === 'tmdb' ? tema.cor.sobreDestaque : tema.cor.texto,
+                fontFamily: tema.fonte.textoSemi,
+                fontVariant: ['tabular-nums'],
+              },
+            ]}
+          >
+            {`TMDB (${resenhas.length})`}
+          </Text>
+        </Pressable>
+      </View>
+
+      {abaAvaliacoes === 'app' ? (
+        avaliacoesApp.length === 0 ? (
+          <Text
+            style={[
+              estilos.textoVazio,
+              { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+            ]}
+          >
+            Nenhuma avaliação no Assiste Aí ainda. Seja o primeiro a avaliar!
+          </Text>
+        ) : (
+          <View style={estilos.listaVertical}>
+            {avaliacoesApp.map((item) => {
+              const detalhesNotas = [
+                item.scoreStory !== null ? `Enredo ${item.scoreStory}/5` : null,
+                item.scoreActing !== null ? `Atuação ${item.scoreActing}/5` : null,
+                item.scoreAudiovisual !== null
+                  ? `Imagem e som ${item.scoreAudiovisual}/5`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(' · ');
+              const dataCurta = formatarDataCurtaPtBr(item.watchedOn);
+
+              return (
+                <Cartao key={item.id} style={estilos.resenhaCartao}>
+                  <View style={estilos.avaliacaoAppTopo}>
+                    <View style={estilos.avaliacaoAppPessoa}>
+                      <AvatarUsuario
+                        nome={item.displayName}
+                        avatarUrl={item.avatarUrl}
+                        tamanho={34}
+                      />
+                      <View style={estilos.avaliacaoAppMeta}>
+                        <View style={estilos.avaliacaoAppNomeLinha}>
+                          <Text
+                            style={[
+                              estilos.resenhaAutor,
+                              { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+                            ]}
+                          >
+                            {item.displayName}
+                          </Text>
+                          {item.seasonNumber !== null ? (
+                            <View
+                              style={[
+                                estilos.pilulaTemporadaApp,
+                                {
+                                  backgroundColor: tema.cor.destaqueSuave,
+                                  borderRadius: tema.raio.pequeno,
+                                },
+                              ]}
+                            >
+                              <Text
+                                style={[
+                                  estilos.pilulaTemporadaAppTexto,
+                                  {
+                                    color: tema.cor.sobreDestaqueSuave,
+                                    fontFamily: tema.fonte.textoSemi,
+                                  },
+                                ]}
+                              >
+                                {`Temporada ${item.seasonNumber}`}
+                              </Text>
+                            </View>
+                          ) : null}
+                        </View>
+                        <Text
+                          style={[
+                            estilos.avaliacaoAppData,
+                            { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                          ]}
+                        >
+                          {dataCurta === 'hoje' ? 'Assistido hoje' : `Em ${dataCurta}`}
+                        </Text>
+                      </View>
+                    </View>
+
+                    {item.score !== null ? (
+                      <View
+                        style={[
+                          estilos.pilulaNotaApp,
+                          {
+                            backgroundColor: tema.cor.destaque,
+                            borderRadius: tema.raio.pequeno,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            estilos.pilulaNotaAppTexto,
+                            {
+                              color: tema.cor.sobreDestaque,
+                              fontFamily: tema.fonte.titulo,
+                              fontVariant: ['tabular-nums'],
+                            },
+                          ]}
+                        >
+                          {`${formatarInteiroNota(item.score)}/10`}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+
+                  {detalhesNotas ? (
+                    <Text
+                      style={[
+                        estilos.avaliacaoAppDetalhes,
+                        {
+                          color: tema.cor.textoSuave,
+                          fontFamily: tema.fonte.textoSemi,
+                          fontVariant: ['tabular-nums'],
+                        },
+                      ]}
+                    >
+                      {detalhesNotas}
+                    </Text>
+                  ) : null}
+
+                  {item.comment?.trim() ? (
+                    <Text
+                      style={[
+                        estilos.avaliacaoAppComentario,
+                        { color: tema.cor.texto, fontFamily: tema.fonte.texto },
+                      ]}
+                    >
+                      {item.comment.trim()}
+                    </Text>
+                  ) : null}
+                </Cartao>
+              );
+            })}
+          </View>
+        )
+      ) : resenhas.length === 0 ? (
         <Text
           style={[
             estilos.textoVazio,
             { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
           ]}
         >
-          Ainda não há resenhas para este título.
+          Ainda não há resenhas do TMDB para este título.
         </Text>
       ) : (
         <View style={estilos.listaVertical}>
@@ -1010,6 +1214,11 @@ export default function TituloScreen() {
               tmdbVoteAverage={titulo.tmdbVoteAverage}
               minhaNota={registroPrincipal?.score ?? null}
               mediaType={titulo.mediaType}
+            />
+
+            <OndeAssistir
+              mediaType={titulo.mediaType}
+              dados={titulo.watchProviders ?? null}
             />
 
             <View style={estilos.blocoAcoes}>
@@ -1462,7 +1671,7 @@ const estilos = StyleSheet.create({
     minHeight: 68,
     borderWidth: 1,
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'stretch',
     overflow: 'hidden',
   },
   temporadaNumeroColuna: {
@@ -1519,6 +1728,72 @@ const estilos = StyleSheet.create({
   resenhaAutor: {
     fontSize: 14,
     fontWeight: '600',
+  },
+  abasAvaliacoes: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  abaAvaliacaoBotao: {
+    minHeight: 44,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  abaAvaliacaoTexto: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  avaliacaoAppTopo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  avaliacaoAppPessoa: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+    minWidth: 0,
+  },
+  avaliacaoAppMeta: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  avaliacaoAppNomeLinha: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  pilulaTemporadaApp: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  pilulaTemporadaAppTexto: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  avaliacaoAppData: {
+    fontSize: 12,
+  },
+  pilulaNotaApp: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  pilulaNotaAppTexto: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  avaliacaoAppDetalhes: {
+    fontSize: 12,
+  },
+  avaliacaoAppComentario: {
+    fontSize: 14,
+    lineHeight: 21,
   },
   detalhesCartao: {
     padding: 20,

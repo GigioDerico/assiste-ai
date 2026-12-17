@@ -8,6 +8,7 @@ import {
   type ItemBusca,
   type RespostaBuscaTmdb,
 } from '../../dominio/busca';
+import { obterIdsTmdbPorGeneros } from '../../dominio/generos';
 import type { Database } from '../../tipos/database';
 import { chamarFuncao } from '../funcoes';
 import { useSession } from '../sessao';
@@ -27,6 +28,35 @@ interface RequisicaoBuscaTmdb {
 
 interface RequisicaoLancamentosTmdb {
   action: 'trending';
+}
+
+export type CategoriaFeed = 'filmes' | 'series' | 'maisBemAvaliados' | 'pessoas';
+
+interface RequisicaoPaginaFeedTmdb {
+  action: 'feed_page';
+  category: CategoriaFeed;
+  page: number;
+}
+
+interface RequisicaoDiscoverTmdb {
+  action: 'discover';
+  filter: FiltroBusca;
+  movieGenreIds: number[];
+  tvGenreIds: number[];
+  withoutGenreIds: number[];
+  dateFrom?: string;
+  dateTo?: string;
+  topRated: boolean;
+  page: number;
+}
+
+export interface ParametrosBuscaFiltros {
+  filter: FiltroBusca;
+  generosIds: string[];
+  melhoresAvaliados: boolean;
+  dateFrom?: string | null;
+  dateTo?: string | null;
+  page?: number;
 }
 
 export interface DestaquesSemana {
@@ -233,5 +263,76 @@ export function useLancamentosSemana(filtro: FiltroBusca) {
         action: 'trending',
       }),
     select: selecionarLancamentos,
+  });
+}
+
+/** Busca uma página adicional de uma categoria do feed na Edge Function `tmdb`. */
+export async function buscarPaginaFeed(
+  category: CategoriaFeed,
+  page: number,
+): Promise<RespostaBuscaTmdb> {
+  return chamarFuncao<RequisicaoPaginaFeedTmdb, RespostaBuscaTmdb>('tmdb', {
+    action: 'feed_page',
+    category,
+    page,
+  });
+}
+
+/** Executa busca por nome somente após submissão explícita pelo botão/Enter. */
+export function useBuscaPorNomeSubmetida(termoSubmetido: string | null, page = 1) {
+  const termoLimpo = (termoSubmetido ?? '').trim();
+
+  return useQuery<RespostaBuscaTmdb, Error>({
+    queryKey: ['busca-submetida', termoLimpo, page],
+    queryFn: () =>
+      chamarFuncao<RequisicaoBuscaTmdb, RespostaBuscaTmdb>('tmdb', {
+        action: 'search',
+        query: termoLimpo,
+        filter: 'all',
+        page,
+      }),
+    enabled: termoBuscaValido(termoLimpo),
+    staleTime: TEMPO_CACHE_BUSCA_MS,
+  });
+}
+
+/** Executa busca com filtros (`discover` / `person/popular`) somente após clique em Buscar. */
+export function useBuscaComFiltros(parametrosAtivos: ParametrosBuscaFiltros | null) {
+  const page = parametrosAtivos?.page ?? 1;
+  const { movieGenreIds, tvGenreIds, withoutGenreIds } = obterIdsTmdbPorGeneros(
+    parametrosAtivos?.generosIds ?? [],
+  );
+  const generosChave = [...(parametrosAtivos?.generosIds ?? [])].sort().join(',');
+  const dateFrom = parametrosAtivos?.dateFrom?.trim() || undefined;
+  const dateTo = parametrosAtivos?.dateTo?.trim() || undefined;
+
+  return useQuery<RespostaBuscaTmdb, Error>({
+    queryKey: [
+      'busca-filtros',
+      parametrosAtivos?.filter ?? null,
+      generosChave,
+      Boolean(parametrosAtivos?.melhoresAvaliados),
+      dateFrom ?? null,
+      dateTo ?? null,
+      page,
+    ],
+    queryFn: () => {
+      if (!parametrosAtivos) {
+        return Promise.resolve({ results: [], page: 1, totalPages: 1 });
+      }
+      return chamarFuncao<RequisicaoDiscoverTmdb, RespostaBuscaTmdb>('tmdb', {
+        action: 'discover',
+        filter: parametrosAtivos.filter,
+        movieGenreIds,
+        tvGenreIds,
+        withoutGenreIds,
+        ...(dateFrom ? { dateFrom } : {}),
+        ...(dateTo ? { dateTo } : {}),
+        topRated: parametrosAtivos.melhoresAvaliados,
+        page,
+      });
+    },
+    enabled: parametrosAtivos !== null,
+    staleTime: TEMPO_CACHE_BUSCA_MS,
   });
 }

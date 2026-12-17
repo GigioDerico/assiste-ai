@@ -8,6 +8,8 @@ export interface ItemBusca {
   posterOrProfilePath: string | null;
   genresOrKnownFor: string[];
   knownForDepartment?: string;
+  tmdbVoteAverage?: number | null;
+  imdbRating?: number | null;
 }
 
 export interface RespostaBuscaTmdb {

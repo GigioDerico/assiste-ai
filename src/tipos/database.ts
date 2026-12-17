@@ -39,6 +39,46 @@ export type Database = {
   }
   public: {
     Tables: {
+      bug_reports: {
+        Row: {
+          created_at: string
+          description: string
+          device_info: NonNullable<Json>
+          error_code: string | null
+          id: number
+          resolved_at: string | null
+          screen: string
+          screenshot_path: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description: string
+          device_info?: NonNullable<Json>
+          error_code?: string | null
+          id?: never
+          resolved_at?: string | null
+          screen: string
+          screenshot_path?: string | null
+          status?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          device_info?: NonNullable<Json>
+          error_code?: string | null
+          id?: never
+          resolved_at?: string | null
+          screen?: string
+          screenshot_path?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       external_ratings: {
         Row: {
           fetched_at: string
@@ -346,6 +386,26 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      avaliacoes_do_titulo: {
+        Args: {
+          p_media_type: string
+          p_tmdb_id: number
+        }
+        Returns: {
+          avatar_url: string | null
+          comment: string | null
+          display_name: string
+          id: string
+          score: number | null
+          score_acting: number | null
+          score_audiovisual: number | null
+          score_story: number | null
+          season_number: number | null
+          updated_at: string
+          user_id: string
+          watched_on: string
+        }[]
+      }
       ranking_selos: {
         Args: {
           limite?: number

@@ -39,6 +39,11 @@ import {
   type ResultadoCriarConvite,
 } from '../src/dados/consultas/cabine';
 import { usePerfil } from '../src/dados/consultas/perfil';
+import {
+  useAtualizarStatusReporte,
+  useReportesBeta,
+  type StatusReporte,
+} from '../src/dados/consultas/reportes';
 import { formatarDataCurtaPtBr } from '../src/dominio/avaliacoes';
 import { normalizarEmail, validarEmail } from '../src/dominio/autenticacao';
 import { useTema } from '../src/temas/ThemeProvider';
@@ -58,6 +63,10 @@ export default function CabineScreen() {
   const mudarTipo = useMudarTipoUsuario();
   const tirarAcesso = useTirarAcessoUsuario();
   const limparCache = useLimparCacheTraducoes();
+  const reportesBeta = useReportesBeta(perfil.ehDiretor);
+  const atualizarStatusReporte = useAtualizarStatusReporte();
+  const [abaReportes, setAbaReportes] = useState<StatusReporte>('novo');
+  const [reporteAbertoId, setReporteAbertoId] = useState<number | null>(null);
 
   const [modalAberto, setModalAberto] = useState(false);
   const [emailConvite, setEmailConvite] = useState('');
@@ -880,6 +889,152 @@ export default function CabineScreen() {
                   </View>
                 ))}
               </View>
+            </View>
+
+            <View style={estilos.secao}>
+              <Text
+                style={[
+                  estilos.subtituloSecao,
+                  { fontSize: ehDesktop ? 22 : 18 },
+                  estiloTituloSecao,
+                ]}
+              >
+                Reportes do beta
+              </Text>
+              {(() => {
+                const todos = reportesBeta.data ?? [];
+                const abas: Array<{ id: StatusReporte; rotulo: string }> = [
+                  { id: 'novo', rotulo: 'Novo' },
+                  { id: 'em_analise', rotulo: 'Em análise' },
+                  { id: 'resolvido', rotulo: 'Resolvido' },
+                ];
+                const filtrados = todos.filter((r) => r.status === abaReportes);
+                return (
+                  <>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                      {abas.map((aba) => {
+                        const ativa = abaReportes === aba.id;
+                        const total = todos.filter((r) => r.status === aba.id).length;
+                        return (
+                          <Pressable
+                            key={aba.id}
+                            accessibilityRole="tab"
+                            accessibilityState={{ selected: ativa }}
+                            onPress={() => setAbaReportes(aba.id)}
+                            style={{
+                              minHeight: 44,
+                              paddingHorizontal: 16,
+                              borderWidth: 1,
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              borderRadius: tema.raio.botao,
+                              backgroundColor: ativa ? tema.cor.destaque : tema.cor.superficie,
+                              borderColor: ativa ? tema.cor.destaque : tema.cor.borda,
+                            }}
+                          >
+                            <Text
+                              style={{
+                                color: ativa ? tema.cor.sobreDestaque : tema.cor.texto,
+                                fontFamily: tema.fonte.textoSemi,
+                                fontSize: 14,
+                              }}
+                            >
+                              {`${aba.rotulo} (${total})`}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+
+                    {filtrados.length === 0 ? (
+                      <Text style={{ color: tema.cor.textoSuave, fontFamily: tema.fonte.texto, fontSize: 15 }}>
+                        Nenhum reporte por aqui.
+                      </Text>
+                    ) : (
+                      <View style={{ gap: 10 }}>
+                        {filtrados.map((reporte) => {
+                          const aberto = reporteAbertoId === reporte.id;
+                          return (
+                            <Cartao key={reporte.id} style={{ padding: 14, gap: 10 }}>
+                              <Pressable
+                                accessibilityRole="button"
+                                accessibilityLabel={`Reporte ${reporte.id}`}
+                                onPress={() => setReporteAbertoId(aberto ? null : reporte.id)}
+                                style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}
+                              >
+                                <Text
+                                  style={{
+                                    color: tema.cor.texto,
+                                    fontFamily: tema.fonte.textoNegrito,
+                                    fontSize: 14,
+                                    flex: 1,
+                                  }}
+                                >
+                                  {`#${reporte.id} · ${reporte.screen}`}
+                                </Text>
+                                <Text
+                                  style={{
+                                    color: tema.cor.textoSuave,
+                                    fontFamily: tema.fonte.texto,
+                                    fontSize: 13,
+                                  }}
+                                >
+                                  {formatarDataCurtaPtBr(reporte.createdAt.slice(0, 10))}
+                                </Text>
+                              </Pressable>
+                              {aberto ? (
+                                <View style={{ gap: 10 }}>
+                                  <Text
+                                    style={{
+                                      color: tema.cor.texto,
+                                      fontFamily: tema.fonte.texto,
+                                      fontSize: 14,
+                                      lineHeight: 20,
+                                    }}
+                                  >
+                                    {reporte.description}
+                                  </Text>
+                                  <Text
+                                    style={{
+                                      color: tema.cor.textoSuave,
+                                      fontFamily: tema.fonte.texto,
+                                      fontSize: 12,
+                                    }}
+                                  >
+                                    {JSON.stringify(reporte.deviceInfo)}
+                                  </Text>
+                                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                                    {(['novo', 'em_analise', 'resolvido'] as StatusReporte[]).map((status) => (
+                                      <Botao
+                                        key={status}
+                                        titulo={
+                                          status === 'novo'
+                                            ? 'Marcar Novo'
+                                            : status === 'em_analise'
+                                              ? 'Marcar Em análise'
+                                              : 'Marcar Resolvido'
+                                        }
+                                        variante="secundario"
+                                        desabilitado={reporte.status === status}
+                                        onPress={() => {
+                                          void atualizarStatusReporte.mutateAsync({
+                                            id: reporte.id,
+                                            status,
+                                          });
+                                        }}
+                                      />
+                                    ))}
+                                  </View>
+                                </View>
+                              ) : null}
+                            </Cartao>
+                          );
+                        })}
+                      </View>
+                    )}
+                  </>
+                );
+              })()}
             </View>
 
             <View style={estilos.secao}>

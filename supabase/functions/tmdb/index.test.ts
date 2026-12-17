@@ -4,6 +4,8 @@ import {
   buscarDetalhesTitulo,
   buscarLancamentosSemana,
   buscarNoTmdb,
+  buscarPaginaFeed,
+  descobrirNoTmdb,
   type DetalhesTituloTmdb,
   ErroFuncao,
   handler,
@@ -262,6 +264,7 @@ function criarDetalhesExemplo(parcial: Partial<DetalhesTituloTmdb> = {}): Detalh
     cast: [],
     seasons: [],
     reviews: [],
+    watchProviders: null,
     ...parcial,
   };
 }
@@ -372,6 +375,22 @@ Deno.test('buscarDetalhesTitulo rebusca no TMDB quando cache expirado (>= 24h) e
             ],
           },
           translations: { translations: [] },
+          'watch/providers': {
+            results: {
+              BR: {
+                link: 'https://www.themoviedb.org/movie/872585/watch?locale=BR',
+                flatrate: [
+                  { provider_id: 119, provider_name: 'Prime Video', logo_path: '/prime.jpg', display_priority: 2 },
+                ],
+                rent: [
+                  { provider_id: 2, provider_name: 'Apple TV', logo_path: '/apple.jpg', display_priority: 1 },
+                ],
+                buy: [
+                  { provider_id: 3, provider_name: 'Google Play Filmes', logo_path: '/gplay.jpg', display_priority: 3 },
+                ],
+              },
+            },
+          },
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } },
       ),
@@ -385,7 +404,7 @@ Deno.test('buscarDetalhesTitulo rebusca no TMDB quando cache expirado (>= 24h) e
 
   assertEquals(
     requestedUrl,
-    'https://api.themoviedb.org/3/movie/872585?language=pt-BR&append_to_response=credits,external_ids,reviews,translations',
+    'https://api.themoviedb.org/3/movie/872585?language=pt-BR&append_to_response=credits,external_ids,reviews,translations,watch/providers',
   );
   assertEquals(res.imdbId, 'tt15398776');
   assertEquals(res.tmdbVoteAverage, 8.1);
@@ -396,6 +415,12 @@ Deno.test('buscarDetalhesTitulo rebusca no TMDB quando cache expirado (>= 24h) e
   assertEquals(res.reviews.map((r) => r.id), ['r2', 'r3', 'r4']);
   assertEquals(res.reviews[0].needsTranslation, true);
   assertEquals(res.reviews[1].needsTranslation, false);
+  assertEquals(res.watchProviders, {
+    link: 'https://www.themoviedb.org/movie/872585/watch?locale=BR',
+    flatrate: [{ id: 119, name: 'Prime Video', logoPath: '/prime.jpg' }],
+    rent: [{ id: 2, name: 'Apple TV', logoPath: '/apple.jpg' }],
+    buy: [{ id: 3, name: 'Google Play Filmes', logoPath: '/gplay.jpg' }],
+  });
   assertEquals(salvo, res);
 });
 
@@ -461,6 +486,22 @@ Deno.test('buscarDetalhesTitulo para série tv/60574 devolve 6 temporadas ordena
           credits: { cast: [] },
           reviews: { results: [] },
           translations: { translations: [] },
+          'watch/providers': {
+            results: {
+              BR: {
+                link: 'https://www.themoviedb.org/movie/872585/watch?locale=BR',
+                flatrate: [
+                  { provider_id: 119, provider_name: 'Prime Video', logo_path: '/prime.jpg', display_priority: 2 },
+                ],
+                rent: [
+                  { provider_id: 2, provider_name: 'Apple TV', logo_path: '/apple.jpg', display_priority: 1 },
+                ],
+                buy: [
+                  { provider_id: 3, provider_name: 'Google Play Filmes', logo_path: '/gplay.jpg', display_priority: 3 },
+                ],
+              },
+            },
+          },
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } },
       ),
@@ -972,4 +1013,187 @@ Deno.test('filtra filmes pornográficos e atores adultos na busca, destaques, de
   );
   assertEquals(errPessoa.status, 404);
   assertEquals(errPessoa.code, 'not_found');
+});
+
+Deno.test('buscarPaginaFeed carrega paginação das categorias do feed com tmdbVoteAverage e filtro adulto', async () => {
+  const urlsChamadas: string[] = [];
+  const fakeFetch: typeof fetch = (input) => {
+    const url =
+      typeof input === 'string'
+        ? input
+        : input instanceof URL
+          ? input.toString()
+          : input.url;
+    urlsChamadas.push(url);
+
+    if (url.includes('/movie/now_playing')) {
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            page: 2,
+            total_pages: 5,
+            results: [
+              { id: 101, title: 'Filme Cartaz', release_date: '2026-05-01', genre_ids: [18], vote_average: 7.46 },
+              { id: 102, adult: true, title: 'Filme Adulto', release_date: '2026-05-01' },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+    }
+
+    if (url.includes('/trending/all/week')) {
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            page: 2,
+            total_pages: 3,
+            results: [
+              { id: 201, media_type: 'movie', title: 'Nota Menor', vote_average: 7.1, vote_count: 200 },
+              { id: 202, media_type: 'tv', name: 'Nota Maior', vote_average: 8.9, vote_count: 500 },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+    }
+
+    return Promise.resolve(new Response(JSON.stringify({ page: 1, total_pages: 1, results: [] }), { status: 200 }));
+  };
+
+  const paginaFilmes = await buscarPaginaFeed(
+    { category: 'filmes', page: 2 },
+    { token: 'tmdb-secret-token', allowMock: false, fetchImpl: fakeFetch },
+  );
+  assertEquals(urlsChamadas[0].includes('/movie/now_playing'), true);
+  assertEquals(urlsChamadas[0].includes('page=2'), true);
+  assertEquals(paginaFilmes.page, 2);
+  assertEquals(paginaFilmes.totalPages, 5);
+  assertEquals(paginaFilmes.results.length, 1);
+  assertEquals(paginaFilmes.results[0].tmdbVoteAverage, 7.5);
+
+  const paginaTop = await buscarPaginaFeed(
+    { category: 'maisBemAvaliados', page: 2 },
+    { token: 'tmdb-secret-token', allowMock: false, fetchImpl: fakeFetch },
+  );
+  assertEquals(paginaTop.results.map((r) => r.id), [202, 201]);
+  assertEquals(paginaTop.results[0].tmdbVoteAverage, 8.9);
+});
+
+Deno.test('descobrirNoTmdb suporta filtros de tipo, gêneros, melhores avaliados e pessoas populares', async () => {
+  const urlsChamadas: string[] = [];
+  const fakeFetch: typeof fetch = (input) => {
+    const url =
+      typeof input === 'string'
+        ? input
+        : input instanceof URL
+          ? input.toString()
+          : input.url;
+    urlsChamadas.push(url);
+
+    if (url.includes('/discover/movie')) {
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            page: 1,
+            total_pages: 4,
+            results: [
+              { id: 10, title: 'Filme A', release_date: '2024-01-01', genre_ids: [27], vote_average: 8.1, vote_count: 450, popularity: 50 },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+    }
+
+    if (url.includes('/discover/tv')) {
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            page: 1,
+            total_pages: 2,
+            results: [
+              { id: 20, name: 'Série B', first_air_date: '2023-02-01', genre_ids: [18], vote_average: 8.6, vote_count: 500, popularity: 90 },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+    }
+
+    if (url.includes('/person/popular')) {
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            page: 1,
+            total_pages: 10,
+            results: [
+              { id: 30, name: 'Cillian Murphy', known_for_department: 'Acting', known_for: [{ title: 'Oppenheimer' }] },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+    }
+
+    return Promise.resolve(new Response(JSON.stringify({ results: [] }), { status: 200 }));
+  };
+
+  const filmesTerror = await descobrirNoTmdb(
+    { filter: 'movie', movieGenreIds: [27], topRated: true, page: 1 },
+    { token: 'tmdb-secret-token', allowMock: false, fetchImpl: fakeFetch },
+  );
+  assertEquals(urlsChamadas[0].includes('/discover/movie'), true);
+  assertEquals(urlsChamadas[0].includes('sort_by=vote_average.desc&vote_count.gte=300'), true);
+  assertEquals(urlsChamadas[0].includes('with_genres=27'), true);
+  assertEquals(filmesTerror.results[0].tmdbVoteAverage, 8.1);
+
+  const pessoas = await descobrirNoTmdb(
+    { filter: 'person', page: 1 },
+    { token: 'tmdb-secret-token', allowMock: false, fetchImpl: fakeFetch },
+  );
+  assertEquals(urlsChamadas[1].includes('/person/popular'), true);
+  assertEquals(pessoas.results[0].kind, 'person');
+  assertEquals(pessoas.results[0].title, 'Cillian Murphy');
+
+  const tudo = await descobrirNoTmdb(
+    { filter: 'all', topRated: false, page: 1 },
+    { token: 'tmdb-secret-token', allowMock: false, fetchImpl: fakeFetch },
+  );
+  assertEquals(tudo.totalPages, 4);
+  assertEquals(tudo.results.map((r) => r.id), [20, 10]);
+
+  await descobrirNoTmdb(
+    {
+      filter: 'movie',
+      movieGenreIds: [10749],
+      withoutGenreIds: [16],
+      dateFrom: '2020-01-01',
+      dateTo: '2025-12-31',
+      page: 1,
+    },
+    { token: 'tmdb-secret-token', allowMock: false, fetchImpl: fakeFetch },
+  );
+  const urlFilmeFiltro = urlsChamadas[urlsChamadas.length - 1];
+  assertEquals(urlFilmeFiltro.includes('with_genres=10749'), true);
+  assertEquals(urlFilmeFiltro.includes('without_genres=16'), true);
+  assertEquals(urlFilmeFiltro.includes('primary_release_date.gte=2020-01-01'), true);
+  assertEquals(urlFilmeFiltro.includes('primary_release_date.lte=2025-12-31'), true);
+
+  await descobrirNoTmdb(
+    {
+      filter: 'tv',
+      tvGenreIds: [18],
+      withoutGenreIds: [16],
+      dateFrom: '2021-01-01',
+      dateTo: '2026-12-31',
+      page: 1,
+    },
+    { token: 'tmdb-secret-token', allowMock: false, fetchImpl: fakeFetch },
+  );
+  const urlSerieFiltro = urlsChamadas[urlsChamadas.length - 1];
+  assertEquals(urlSerieFiltro.includes('with_genres=18'), true);
+  assertEquals(urlSerieFiltro.includes('without_genres=16'), true);
+  assertEquals(urlSerieFiltro.includes('first_air_date.gte=2021-01-01'), true);
+  assertEquals(urlSerieFiltro.includes('first_air_date.lte=2026-12-31'), true);
 });

@@ -1,17 +1,24 @@
 import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StyleSheet } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
-import type { FiltroBusca, ItemBusca } from '../../../src/dominio/busca';
+import type { ItemBusca, RespostaBuscaTmdb } from '../../../src/dominio/busca';
 import {
+  buscarPaginaFeed,
   type DestaquesSemana,
-  useBusca,
+  useBuscaComFiltros,
+  useBuscaPorNomeSubmetida,
   useLancamentosSemana,
   useVistosPorUltimo,
 } from '../../../src/dados/consultas/busca';
-import { useEstadoTitulosUsuario } from '../../../src/dados/consultas/listas';
+import {
+  useEstadoTitulosUsuario,
+  useQueroAssistir,
+} from '../../../src/dados/consultas/listas';
+import { useRankingSelos } from '../../../src/dados/consultas/selos';
 import { criarMapaEstadosUsuario } from '../../../src/dominio/listas';
+import { type ItemRankingSelo } from '../../../src/dominio/selos';
 import { ThemeProvider } from '../../../src/temas/ThemeProvider';
 import { temaNeutro } from '../../../src/temas/neutro';
 import BuscaScreen from '../index';
@@ -39,13 +46,20 @@ jest.mock('react-native-safe-area-context', () => {
 });
 
 jest.mock('../../../src/dados/consultas/busca', () => ({
-  useBusca: jest.fn(),
+  buscarPaginaFeed: jest.fn(),
+  useBuscaPorNomeSubmetida: jest.fn(),
+  useBuscaComFiltros: jest.fn(),
   useLancamentosSemana: jest.fn(),
   useVistosPorUltimo: jest.fn(),
 }));
 
 jest.mock('../../../src/dados/consultas/listas', () => ({
   useEstadoTitulosUsuario: jest.fn(),
+  useQueroAssistir: jest.fn(),
+}));
+
+jest.mock('../../../src/dados/consultas/selos', () => ({
+  useRankingSelos: jest.fn(),
 }));
 
 jest.mock('../../../src/dados/consultas/acoesCard', () => {
@@ -87,7 +101,15 @@ jest.mock('../../../src/componentes/ModalClassificarRapido', () => ({
   ModalClassificarRapido: () => null,
 }));
 
-const mockUseBusca = useBusca as jest.MockedFunction<typeof useBusca>;
+const mockBuscarPaginaFeed = buscarPaginaFeed as jest.MockedFunction<
+  typeof buscarPaginaFeed
+>;
+const mockUseBuscaPorNomeSubmetida = useBuscaPorNomeSubmetida as jest.MockedFunction<
+  typeof useBuscaPorNomeSubmetida
+>;
+const mockUseBuscaComFiltros = useBuscaComFiltros as jest.MockedFunction<
+  typeof useBuscaComFiltros
+>;
 const mockUseLancamentosSemana = useLancamentosSemana as jest.MockedFunction<
   typeof useLancamentosSemana
 >;
@@ -96,6 +118,12 @@ const mockUseVistosPorUltimo = useVistosPorUltimo as jest.MockedFunction<
 >;
 const mockUseEstadoTitulosUsuario = useEstadoTitulosUsuario as jest.MockedFunction<
   typeof useEstadoTitulosUsuario
+>;
+const mockUseQueroAssistir = useQueroAssistir as jest.MockedFunction<
+  typeof useQueroAssistir
+>;
+const mockUseRankingSelos = useRankingSelos as jest.MockedFunction<
+  typeof useRankingSelos
 >;
 
 function criarResultadoQuery<T>(sobreposicao: Record<string, unknown> = {}) {
@@ -108,7 +136,7 @@ function criarResultadoQuery<T>(sobreposicao: Record<string, unknown> = {}) {
     error: null,
     refetch: jest.fn(),
     ...sobreposicao,
-  } as unknown as ReturnType<typeof useBusca>;
+  } as unknown as ReturnType<typeof useBuscaPorNomeSubmetida>;
 }
 
 const ITENS_BUSCA: ItemBusca[] = [
@@ -128,6 +156,8 @@ const ITENS_BUSCA: ItemBusca[] = [
     year: 2023,
     posterOrProfilePath: '/oppenheimer.jpg',
     genresOrKnownFor: ['Drama', 'História'],
+    tmdbVoteAverage: 8.1,
+    imdbRating: 8.3,
   },
   {
     kind: 'tv',
@@ -136,6 +166,7 @@ const ITENS_BUSCA: ItemBusca[] = [
     year: 2013,
     posterOrProfilePath: '/peaky.jpg',
     genresOrKnownFor: ['Drama', 'Crime'],
+    tmdbVoteAverage: 8.5,
   },
 ];
 
@@ -147,6 +178,8 @@ const ITENS_VISTOS: ItemBusca[] = [
     year: 2023,
     posterOrProfilePath: '/oppenheimer.jpg',
     genresOrKnownFor: [],
+    tmdbVoteAverage: 8.1,
+    imdbRating: 8.3,
   },
   {
     kind: 'tv',
@@ -158,6 +191,18 @@ const ITENS_VISTOS: ItemBusca[] = [
   },
 ];
 
+function gerarFilmes(inicio: number, quantidade: number): ItemBusca[] {
+  return Array.from({ length: quantidade }, (_, indice) => ({
+    kind: 'movie',
+    id: inicio + indice,
+    title: `Filme ${inicio + indice}`,
+    year: 2026,
+    posterOrProfilePath: null,
+    genresOrKnownFor: ['Drama'],
+    tmdbVoteAverage: 7.5,
+  }));
+}
+
 async function renderizarBusca() {
   return render(
     <ThemeProvider>
@@ -166,12 +211,22 @@ async function renderizarBusca() {
   );
 }
 
-describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
+describe('Tela 2 · Bilheteria e Buscar (app/(abas)/index.tsx)', () => {
   beforeEach(async () => {
     await AsyncStorage.clear();
     jest.clearAllMocks();
 
-    mockUseBusca.mockReturnValue(criarResultadoQuery<ItemBusca[]>());
+    mockBuscarPaginaFeed.mockResolvedValue({
+      results: [],
+      page: 1,
+      totalPages: 1,
+    });
+    mockUseBuscaPorNomeSubmetida.mockReturnValue(
+      criarResultadoQuery<RespostaBuscaTmdb>(),
+    );
+    mockUseBuscaComFiltros.mockReturnValue(
+      criarResultadoQuery<RespostaBuscaTmdb>(),
+    );
     mockUseLancamentosSemana.mockReturnValue(
       criarResultadoQuery<DestaquesSemana>({
         data: { filmes: [], series: [], maisBemAvaliados: [], pessoas: [] },
@@ -186,9 +241,21 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
       mapaEstados: new Map(),
       isLoading: false,
     });
+    mockUseQueroAssistir.mockReturnValue({
+      itens: [],
+      total: 0,
+      isLoading: false,
+      isError: false,
+      refetch: jest.fn(),
+    });
+    mockUseRankingSelos.mockReturnValue(
+      criarResultadoQuery<ItemRankingSelo[]>({
+        data: [],
+      }) as unknown as ReturnType<typeof useRankingSelos>,
+    );
   });
 
-  test('renderiza cabeçalho, campo de busca acessível, chips com >= 44px e Vistos por último quando vazio', async () => {
+  test('renderiza feed da Bilheteria com Vistos por último, notas nos cards e oculta Próximas atrações quando vazia', async () => {
     mockUseVistosPorUltimo.mockReturnValue(
       criarResultadoQuery<ItemBusca[]>({
         data: ITENS_VISTOS,
@@ -198,159 +265,191 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
     await renderizarBusca();
 
     expect(screen.getByText('Bilheteria')).toBeTruthy();
-
-    const input = screen.getByLabelText('Buscar filmes, séries e pessoas');
-    expect(input.props.placeholder).toBe('Filme, série ou pessoa');
-
-    const rotulosChips = ['Tudo', 'Filmes', 'Séries', 'Pessoas'];
-    for (const rotulo of rotulosChips) {
-      const chip = screen.getByRole('button', { name: rotulo });
-      const estiloChip = StyleSheet.flatten(chip.props.style);
-      expect(estiloChip.minHeight).toBeGreaterThanOrEqual(44);
-      expect(chip.props.accessibilityState?.selected).toBe(rotulo === 'Tudo');
-    }
+    expect(screen.getByLabelText('Buscar filmes, séries e pessoas')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Busca com filtros' })).toBeTruthy();
 
     expect(screen.getByText('Vistos por último')).toBeTruthy();
     expect(screen.getByText('Oppenheimer')).toBeTruthy();
     expect(screen.getByText('Filme · 2023')).toBeTruthy();
+    expect(screen.getByText('8,1')).toBeTruthy();
+    expect(screen.getByText('8,3')).toBeTruthy();
     expect(screen.getByText('Peaky Blinders')).toBeTruthy();
     expect(screen.getByText('Série · 2013')).toBeTruthy();
-
-    const estiloTudo = StyleSheet.flatten(
-      screen.getByRole('button', { name: 'Tudo' }).props.style,
-    );
-    expect(estiloTudo.backgroundColor).toBe(temaNeutro.cor.destaqueSuave);
+    expect(screen.queryByText('Próximas atrações')).toBeNull();
 
     await fireEvent.press(screen.getByText('Oppenheimer'));
     expect(mockPush).toHaveBeenCalledWith('/titulo/filme/872585');
   });
 
-  test('durante debounce inicial (isPending=true, isLoading=false), não exibe falso "Nenhum resultado encontrado"', async () => {
-    mockUseBusca.mockReturnValue(
-      criarResultadoQuery<ItemBusca[]>({
-        isPending: true,
-        isLoading: false,
-      }),
+  test('exibe Próximas atrações no fim do feed com até 3 títulos e link Ver a Programação', async () => {
+    mockUseQueroAssistir.mockReturnValue({
+      itens: [
+        {
+          mediaType: 'movie',
+          tmdbId: 101,
+          title: 'Duna: Parte Três',
+          year: 2026,
+          posterPath: null,
+          seasonCount: null,
+          addedAt: '2026-12-17T10:00:00.000Z',
+        },
+        {
+          mediaType: 'tv',
+          tmdbId: 102,
+          title: 'Ruptura',
+          year: 2022,
+          posterPath: null,
+          seasonCount: 2,
+          addedAt: '2026-12-16T10:00:00.000Z',
+        },
+        {
+          mediaType: 'movie',
+          tmdbId: 103,
+          title: 'A Origem',
+          year: 2010,
+          posterPath: null,
+          seasonCount: null,
+          addedAt: '2026-12-15T10:00:00.000Z',
+        },
+        {
+          mediaType: 'movie',
+          tmdbId: 104,
+          title: 'Extermínio',
+          year: 2002,
+          posterPath: null,
+          seasonCount: null,
+          addedAt: '2026-12-14T10:00:00.000Z',
+        },
+      ],
+      total: 4,
+      isLoading: false,
+      isError: false,
+      refetch: jest.fn(),
+    });
+
+    await renderizarBusca();
+
+    expect(screen.getByText('Próximas atrações')).toBeTruthy();
+    expect(screen.getByText('Duna: Parte Três')).toBeTruthy();
+    expect(screen.getByText('Ruptura')).toBeTruthy();
+    expect(screen.getByText('A Origem')).toBeTruthy();
+    expect(screen.queryByText('Extermínio')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver a Programação' }));
+    expect(mockPush).toHaveBeenCalledWith('/listas');
+  });
+
+  test('carrega mais 10 itens ao clicar no botão + do carrossel de lançamentos', async () => {
+    const iniciais = gerarFilmes(1, 10);
+    const pagina1Completa = gerarFilmes(1, 20);
+
+    mockUseLancamentosSemana.mockReturnValue(
+      criarResultadoQuery<DestaquesSemana>({
+        data: {
+          filmes: iniciais,
+          series: [],
+          maisBemAvaliados: [],
+          pessoas: [],
+        },
+      }) as unknown as ReturnType<typeof useLancamentosSemana>,
+    );
+    mockBuscarPaginaFeed.mockResolvedValueOnce({
+      results: pagina1Completa,
+      page: 1,
+      totalPages: 3,
+    });
+
+    await renderizarBusca();
+
+    expect(screen.getByText('Filme 1')).toBeTruthy();
+    expect(screen.getByText('Filme 10')).toBeTruthy();
+    expect(screen.queryByText('Filme 11')).toBeNull();
+
+    const botaoMais = screen.getByRole('button', {
+      name: 'Ver mais 10 em Lançamentos de filmes',
+    });
+    await fireEvent.press(botaoMais);
+
+    await waitFor(() => {
+      expect(mockBuscarPaginaFeed).toHaveBeenCalledWith('filmes', 1);
+      expect(screen.getByText('Filme 11')).toBeTruthy();
+      expect(screen.getByText('Filme 20')).toBeTruthy();
+    });
+  });
+
+  test('exibe nota do usuário no rodapé do card e 3 ícones de ação rápida no topo', async () => {
+    const mapa = criarMapaEstadosUsuario(
+      [
+        {
+          mediaType: 'movie',
+          tmdbId: 872585,
+          title: 'Oppenheimer',
+          year: 2023,
+          posterPath: null,
+          score: 9,
+          temporadaNota: null,
+          rotuloNota: '9',
+          watchedOn: '2026-12-17',
+        },
+      ],
+      [{ mediaType: 'tv', tmdbId: 60574 }],
+    );
+
+    mockUseEstadoTitulosUsuario.mockReturnValue({
+      mapaEstados: mapa,
+      isLoading: false,
+    });
+    mockUseVistosPorUltimo.mockReturnValue(
+      criarResultadoQuery<ItemBusca[]>({ data: ITENS_VISTOS }) as unknown as ReturnType<
+        typeof useVistosPorUltimo
+      >,
     );
 
     await renderizarBusca();
 
-    const input = screen.getByLabelText('Buscar filmes, séries e pessoas');
-    await fireEvent.changeText(input, 'op');
-
-    expect(screen.getByText('Buscando...')).toBeTruthy();
-    expect(screen.queryByText('Nenhum resultado encontrado')).toBeNull();
-  });
-
-  test('exibe estado vazio de Vistos por último quando usuário ainda não abriu títulos', async () => {
-    await renderizarBusca();
-
-    expect(screen.getByText('Vistos por último')).toBeTruthy();
+    expect(screen.getByText('Sua')).toBeTruthy();
+    expect(screen.getByText('9')).toBeTruthy();
     expect(
-      screen.getByText('Os títulos que você abrir aparecerão aqui.'),
-    ).toBeTruthy();
+      screen.getByRole('button', { name: 'Desmarcar Oppenheimer como assistido' })
+        .props.accessibilityState?.selected,
+    ).toBe(true);
+    expect(
+      screen.getByRole('button', { name: 'Tirar Peaky Blinders de Próximas atrações' })
+        .props.accessibilityState?.selected,
+    ).toBe(true);
   });
 
-  test('com 1 caractere digitado, exibe orientação mínima sem exibir resultados de busca', async () => {
-    mockUseBusca.mockImplementation((_termo: string, _filtro: FiltroBusca) =>
-      criarResultadoQuery<ItemBusca[]>({
-        data: ITENS_BUSCA,
-      }),
-    );
+  test('submete busca por nome pelo botão Buscar, oculta feed e navega nos resultados', async () => {
+    mockUseBuscaPorNomeSubmetida.mockImplementation((termoSubmetido) => {
+      if (termoSubmetido === 'cillian') {
+        return criarResultadoQuery<RespostaBuscaTmdb>({
+          data: { results: ITENS_BUSCA, page: 1, totalPages: 1 },
+        });
+      }
+      return criarResultadoQuery<RespostaBuscaTmdb>();
+    });
 
     await renderizarBusca();
 
     const input = screen.getByLabelText('Buscar filmes, séries e pessoas');
+    const botaoBuscar = screen.getByRole('button', { name: 'Buscar' });
+    expect(botaoBuscar.props.accessibilityState?.disabled).toBe(true);
+
     await fireEvent.changeText(input, 'c');
-
-    expect(screen.getByText('Digite ao menos 2 letras para buscar.')).toBeTruthy();
-    expect(screen.queryByText('Vistos por último')).toBeNull();
-    expect(screen.queryByText('Cillian Murphy')).toBeNull();
-  });
-
-  test('exibe estado de carregamento com ActivityIndicator e "Buscando..." para >= 2 letras', async () => {
-    mockUseBusca.mockReturnValue(
-      criarResultadoQuery<ItemBusca[]>({
-        isLoading: true,
-        isPending: true,
-        isFetching: true,
-      }),
+    expect(screen.getByRole('button', { name: 'Buscar' }).props.accessibilityState?.disabled).toBe(
+      true,
     );
+    expect(screen.getByText('Vistos por último')).toBeTruthy();
 
-    await renderizarBusca();
-
-    const input = screen.getByLabelText('Buscar filmes, séries e pessoas');
-    await fireEvent.changeText(input, 'ci');
-
-    expect(screen.getByText('Buscando...')).toBeTruthy();
-    expect(screen.queryByText('Vistos por último')).toBeNull();
-  });
-
-  test('exibe estado de erro (B5) e aciona refetch ao tocar em "Tentar novamente"', async () => {
-    const mockRefetch = jest.fn();
-    mockUseBusca.mockReturnValue(
-      criarResultadoQuery<ItemBusca[]>({
-        isError: true,
-        error: new Error('Falha na rede'),
-        refetch: mockRefetch,
-      }),
-    );
-
-    await renderizarBusca();
-
-    const input = screen.getByLabelText('Buscar filmes, séries e pessoas');
     await fireEvent.changeText(input, 'cillian');
+    await fireEvent.press(screen.getByRole('button', { name: 'Buscar' }));
 
-    expect(screen.getByText('Não foi possível buscar agora')).toBeTruthy();
-
-    const botaoTentar = screen.getByRole('button', { name: 'Tentar novamente' });
-    await fireEvent.press(botaoTentar);
-
-    expect(mockRefetch).toHaveBeenCalledTimes(1);
-  });
-
-  test('exibe "Nenhum resultado encontrado" quando a busca retorna lista vazia', async () => {
-    mockUseBusca.mockReturnValue(
-      criarResultadoQuery<ItemBusca[]>({
-        data: [],
-      }),
-    );
-
-    await renderizarBusca();
-
-    const input = screen.getByLabelText('Buscar filmes, séries e pessoas');
-    await fireEvent.changeText(input, 'zzzzzz');
-
-    expect(screen.getByText('Nenhum resultado encontrado')).toBeTruthy();
-  });
-
-  test('renderiza resultados de pessoa, filme e série e navega para as rotas corretas ao tocar', async () => {
-    mockUseBusca.mockReturnValue(
-      criarResultadoQuery<ItemBusca[]>({
-        data: ITENS_BUSCA,
-      }),
-    );
-
-    await renderizarBusca();
-
-    const input = screen.getByLabelText('Buscar filmes, séries e pessoas');
-    await fireEvent.changeText(input, 'cillian');
-
-    const botaoLimpar = screen.getByRole('button', { name: 'Limpar busca' });
-    expect(botaoLimpar).toBeTruthy();
-
-    expect(screen.getAllByText('Pessoas').length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText('Filmes e séries')).toBeTruthy();
-
+    expect(screen.queryByText('Vistos por último')).toBeNull();
+    expect(screen.getByText('RESULTADO DA BUSCA')).toBeTruthy();
+    expect(screen.getByText('Resultados para “cillian”')).toBeTruthy();
     expect(screen.getByText('Cillian Murphy')).toBeTruthy();
-    expect(screen.getByText('Ator · Oppenheimer, Peaky Blinders')).toBeTruthy();
-    expect(screen.getByText('Ver filmografia')).toBeTruthy();
-
     expect(screen.getByText('Oppenheimer')).toBeTruthy();
-    expect(screen.getByText('Filme · 2023 · Drama, História')).toBeTruthy();
-
     expect(screen.getByText('Peaky Blinders')).toBeTruthy();
-    expect(screen.getByText('Série · 2013 · Drama, Crime')).toBeTruthy();
 
     await fireEvent.press(screen.getByText('Cillian Murphy'));
     expect(mockPush).toHaveBeenCalledWith('/pessoa/2037');
@@ -358,36 +457,94 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
     await fireEvent.press(screen.getByText('Oppenheimer'));
     expect(mockPush).toHaveBeenCalledWith('/titulo/filme/872585');
 
-    await fireEvent.press(screen.getByText('Peaky Blinders'));
-    expect(mockPush).toHaveBeenCalledWith('/titulo/serie/60574');
+    await fireEvent.press(screen.getByRole('button', { name: 'Fechar busca' }));
+    expect(screen.queryByText('RESULTADO DA BUSCA')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Voltar para Bilheteria' }));
+    expect(screen.getByText('Vistos por último')).toBeTruthy();
   });
 
-  test('ao tocar nos chips de filtro, atualiza seleção e passa o filtro correto para useBusca', async () => {
+  test('abre Modo Busca com filtros, seleciona tipo, gênero e melhores avaliados ao tocar em Buscar', async () => {
+    mockUseBuscaComFiltros.mockImplementation((params) => {
+      if (params) {
+        return criarResultadoQuery<RespostaBuscaTmdb>({
+          data: {
+            results: [
+              {
+                kind: 'movie',
+                id: 170,
+                title: 'Extermínio',
+                year: 2002,
+                posterOrProfilePath: null,
+                genresOrKnownFor: ['Terror'],
+                tmdbVoteAverage: 7.6,
+              },
+            ],
+            page: 1,
+            totalPages: 1,
+          },
+        });
+      }
+      return criarResultadoQuery<RespostaBuscaTmdb>();
+    });
+
     await renderizarBusca();
 
-    const input = screen.getByLabelText('Buscar filmes, séries e pessoas');
-    await fireEvent.changeText(input, 'cillian');
+    await fireEvent.press(screen.getByRole('button', { name: 'Busca com filtros' }));
+
+    expect(
+      screen.getByText('Procure pelo nome ou monte uma busca com filtros.'),
+    ).toBeTruthy();
+    expect(screen.getByText('Busca com filtros')).toBeTruthy();
+    expect(screen.queryByText('Vistos por último')).toBeNull();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Filmes' }));
-    expect(screen.getByRole('button', { name: 'Filmes' }).props.accessibilityState?.selected).toBe(
-      true,
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Selecionar gênero: Todos' }),
     );
-    expect(screen.getByRole('button', { name: 'Tudo' }).props.accessibilityState?.selected).toBe(
-      false,
-    );
-    expect(mockUseBusca).toHaveBeenLastCalledWith('cillian', 'movie');
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Terror' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Romance' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Aplicar' }));
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Séries' }));
-    expect(mockUseBusca).toHaveBeenLastCalledWith('cillian', 'tv');
+    // Tags removíveis exibidas no card de filtros: remove Terror e mantém Romance
+    const tagTerror = screen.getByRole('button', { name: 'Remover gênero Terror' });
+    expect(tagTerror).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Remover gênero Romance' })).toBeTruthy();
+    await fireEvent.press(tagTerror);
+    expect(screen.queryByRole('button', { name: 'Remover gênero Terror' })).toBeNull();
+
+    // Seleciona período Anos 2020
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Selecionar período: Qualquer data' }),
+    );
+    await fireEvent.press(screen.getByRole('radio', { name: 'Anos 2020' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Aplicar' }));
+    expect(screen.getByRole('button', { name: 'Remover período' })).toBeTruthy();
+
+    await fireEvent(screen.getByLabelText('Melhores avaliados'), 'valueChange', true);
+
+    expect(mockUseBuscaComFiltros).toHaveBeenLastCalledWith(null);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Buscar com filtros' }));
+
+    expect(mockUseBuscaComFiltros).toHaveBeenLastCalledWith({
+      filter: 'movie',
+      generosIds: ['romance'],
+      melhoresAvaliados: true,
+      dateFrom: '2020-01-01',
+      dateTo: '2029-12-31',
+      page: 1,
+    });
+    expect(screen.getByText('Filmes · Romance · Anos 2020 · melhores avaliados')).toBeTruthy();
+    expect(screen.getByText('Extermínio')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Pessoas' }));
-    expect(mockUseBusca).toHaveBeenLastCalledWith('cillian', 'person');
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Tudo' }));
-    expect(mockUseBusca).toHaveBeenLastCalledWith('cillian', 'all');
+    expect(
+      screen.getByLabelText('Melhores avaliados').props.disabled,
+    ).toBe(true);
   });
 
-  test('destaca a pílula externa no foco do input e exibe os 3 carrosséis clicáveis da semana', async () => {
+  test('destaca o campo de busca no foco e exibe os carrosséis clicáveis da semana', async () => {
     mockUseLancamentosSemana.mockReturnValue(
       criarResultadoQuery<DestaquesSemana>({
         data: {
@@ -438,13 +595,9 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
     await renderizarBusca();
 
     const campoBusca = screen.getByTestId('campo-busca');
-    const estiloSemFoco = StyleSheet.flatten(campoBusca.props.style);
-    expect(estiloSemFoco.borderColor).toBe(temaNeutro.cor.textoSuave);
+    await fireEvent(screen.getByLabelText('Buscar filmes, séries e pessoas'), 'focus');
 
-    const input = screen.getByLabelText('Buscar filmes, séries e pessoas');
-    await fireEvent(input, 'focus');
-
-    const estiloComFoco = StyleSheet.flatten(screen.getByTestId('campo-busca').props.style);
+    const estiloComFoco = StyleSheet.flatten(campoBusca.props.style);
     expect(estiloComFoco.borderColor).toBe(temaNeutro.cor.destaque);
     expect(estiloComFoco.borderWidth).toBe(2);
 
@@ -460,62 +613,50 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
     expect(mockPush).toHaveBeenCalledWith('/titulo/serie/95396');
   });
 
-  test('exibe badges de estado do usuário nos resultados e em Vistos por último (B3)', async () => {
-    const mapa = criarMapaEstadosUsuario(
-      [
-        {
-          mediaType: 'movie',
-          tmdbId: 872585,
-          title: 'Oppenheimer',
-          year: 2023,
-          posterPath: null,
-          score: 9,
-          temporadaNota: null,
-          rotuloNota: '9',
-          watchedOn: '2026-12-17',
-        },
-      ],
-      [{ mediaType: 'tv', tmdbId: 60574 }],
-    );
+  test('exibe o bloco Em cartaz esta semana na Bilheteria com estado vazio e ranking', async () => {
+    await renderizarBusca();
 
-    mockUseEstadoTitulosUsuario.mockReturnValue({
-      mapaEstados: mapa,
-      isLoading: false,
-    });
-    mockUseBusca.mockReturnValue(
-      criarResultadoQuery<ItemBusca[]>({ data: ITENS_BUSCA }),
+    expect(screen.getByText('Em cartaz esta semana')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ver o ranking' })).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver o ranking' }));
+    expect(mockPush).toHaveBeenCalledWith('/em-cartaz');
+
+    mockUseRankingSelos.mockReturnValue(
+      criarResultadoQuery<ItemRankingSelo[]>({
+        data: [
+          {
+            tipo: 'filme',
+            tmdbId: 693134,
+            temporada: null,
+            title: 'Duna: Parte Dois',
+            year: 2024,
+            posterPath: '/duna2.jpg',
+            total: 4,
+            recomendadores: [],
+          },
+          {
+            tipo: 'temporada',
+            tmdbId: 60574,
+            temporada: 1,
+            title: 'Peaky Blinders',
+            year: 2013,
+            posterPath: '/peaky.jpg',
+            total: 3,
+            recomendadores: [],
+          },
+        ],
+      }) as unknown as ReturnType<typeof useRankingSelos>,
     );
 
     await renderizarBusca();
 
-    await fireEvent.changeText(
-      screen.getByLabelText('Buscar filmes, séries e pessoas'),
-      'cillian',
-    );
+    expect(screen.getByText('Duna: Parte Dois')).toBeTruthy();
+    expect(screen.getByText('4 selos')).toBeTruthy();
+    expect(screen.getByText('Peaky Blinders · Temporada 1')).toBeTruthy();
+    expect(screen.getByText('3 selos')).toBeTruthy();
 
-    expect(screen.getByText('Assistido · sua nota 9')).toBeTruthy();
-    expect(screen.getByText('Em Próximas atrações')).toBeTruthy();
-
-    await fireEvent.changeText(
-      screen.getByLabelText('Buscar filmes, séries e pessoas'),
-      '',
-    );
-
-    // Em Vistos por último (CardPoster), exibe os 3 ícones de ação rápida na parte superior
-    mockUseVistosPorUltimo.mockReturnValue(
-      criarResultadoQuery<ItemBusca[]>({ data: ITENS_VISTOS }) as unknown as ReturnType<
-        typeof useVistosPorUltimo
-      >,
-    );
-    await renderizarBusca();
-
-    const botaoOppenheimerAssistido = screen.getByRole('button', {
-      name: 'Desmarcar Oppenheimer como assistido',
-    });
-    const botaoPeakyLista = screen.getByRole('button', {
-      name: 'Tirar Peaky Blinders de Próximas atrações',
-    });
-    expect(botaoOppenheimerAssistido.props.accessibilityState?.selected).toBe(true);
-    expect(botaoPeakyLista.props.accessibilityState?.selected).toBe(true);
+    await fireEvent.press(screen.getByText('Peaky Blinders · Temporada 1'));
+    expect(mockPush).toHaveBeenCalledWith('/titulo/serie/60574?temporada=1');
   });
 });

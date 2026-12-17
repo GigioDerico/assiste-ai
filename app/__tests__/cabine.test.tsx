@@ -12,6 +12,10 @@ import {
   useTirarAcessoUsuario,
 } from '../../src/dados/consultas/cabine';
 import { usePerfil } from '../../src/dados/consultas/perfil';
+import {
+  useAtualizarStatusReporte,
+  useReportesBeta,
+} from '../../src/dados/consultas/reportes';
 import { ThemeProvider } from '../../src/temas/ThemeProvider';
 import * as responsivo from '../../src/temas/useResponsivo';
 import CabineScreen from '../cabine';
@@ -57,6 +61,11 @@ jest.mock('../../src/dados/consultas/cabine', () => ({
   useLimparCacheTraducoes: jest.fn(),
 }));
 
+jest.mock('../../src/dados/consultas/reportes', () => ({
+  useReportesBeta: jest.fn(),
+  useAtualizarStatusReporte: jest.fn(),
+}));
+
 const mockUsePerfil = usePerfil as jest.MockedFunction<typeof usePerfil>;
 const mockUseCabineOverview = useCabineOverview as jest.MockedFunction<typeof useCabineOverview>;
 const mockUseCriarConvite = useCriarConvite as jest.MockedFunction<typeof useCriarConvite>;
@@ -97,6 +106,28 @@ describe('Cabine de Projeção (app/cabine.tsx)', () => {
       emailSent: false,
     });
     mockLimpar = jest.fn().mockResolvedValue({ ok: true });
+
+    (useReportesBeta as jest.Mock).mockReturnValue({
+      data: [
+        {
+          id: 12,
+          userId: 'u2',
+          screen: 'Bilheteria',
+          description: 'A busca travou ao filtrar por gênero.',
+          errorCode: null,
+          screenshotPath: null,
+          deviceInfo: { tema: 'neutro' },
+          status: 'novo',
+          createdAt: '2026-12-17T10:00:00.000Z',
+          resolvedAt: null,
+        },
+      ],
+      isLoading: false,
+    });
+    (useAtualizarStatusReporte as jest.Mock).mockReturnValue({
+      mutateAsync: jest.fn().mockResolvedValue(undefined),
+      isPending: false,
+    });
 
     mockUsePerfil.mockReturnValue({
       theme: 'neutro',
@@ -232,6 +263,13 @@ describe('Cabine de Projeção (app/cabine.tsx)', () => {
     expect(screen.getByText('TMDB')).toBeTruthy();
     expect(screen.getByText('OMDb')).toBeTruthy();
     expect(screen.getByText('OpenRouter')).toBeTruthy();
+
+    expect(screen.getByText('Reportes do beta')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Novo (1)' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Resolvido (0)' })).toBeTruthy();
+    expect(screen.getByText('#12 · Bilheteria')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Resolvido (0)' }));
+    expect(screen.getByText('Nenhum reporte por aqui.')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Limpar cache' }));
     await waitFor(() => {

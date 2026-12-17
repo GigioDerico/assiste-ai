@@ -8,6 +8,8 @@ export type SearchItem = {
   posterOrProfilePath: string | null;
   genresOrKnownFor: string[];
   knownForDepartment?: string;
+  tmdbVoteAverage?: number | null;
+  imdbRating?: number | null;
 };
 
 export type SearchResponse = {
@@ -68,6 +70,19 @@ export type DetalhesPessoaTmdb = {
   isMock?: boolean;
 };
 
+export type ProvedorStreaming = {
+  id: number;
+  name: string;
+  logoPath: string | null;
+};
+
+export type OndeAssistirBrasil = {
+  link: string | null;
+  flatrate: ProvedorStreaming[];
+  rent: ProvedorStreaming[];
+  buy: ProvedorStreaming[];
+};
+
 export type DetalhesTituloTmdb = {
   mediaType: 'movie' | 'tv';
   tmdbId: number;
@@ -87,6 +102,7 @@ export type DetalhesTituloTmdb = {
   cast: ElencoItem[];
   seasons: TemporadaResumo[];
   reviews: ResenhaTmdb[];
+  watchProviders?: OndeAssistirBrasil | null;
   isMock?: boolean;
 };
 
@@ -295,6 +311,18 @@ const DETALHES_MOCK_ESPECIFICOS: Record<string, DetalhesTituloTmdb> = {
         needsTranslation: true,
       },
     ],
+    watchProviders: {
+      link: 'https://www.themoviedb.org/movie/872585-oppenheimer/watch?locale=BR',
+      flatrate: [{ id: 119, name: 'Prime Video', logoPath: null }],
+      rent: [
+        { id: 2, name: 'Apple TV', logoPath: null },
+        { id: 3, name: 'Google Play Filmes', logoPath: null },
+      ],
+      buy: [
+        { id: 2, name: 'Apple TV', logoPath: null },
+        { id: 3, name: 'Google Play Filmes', logoPath: null },
+      ],
+    },
     isMock: true,
   },
   'tv:60574': {
@@ -359,6 +387,12 @@ const DETALHES_MOCK_ESPECIFICOS: Record<string, DetalhesTituloTmdb> = {
         needsTranslation: true,
       },
     ],
+    watchProviders: {
+      link: 'https://www.themoviedb.org/tv/60574-peaky-blinders/watch?locale=BR',
+      flatrate: [{ id: 8, name: 'Netflix', logoPath: null }],
+      rent: [],
+      buy: [{ id: 2, name: 'Apple TV', logoPath: null }],
+    },
     isMock: true,
   },
 };
@@ -370,6 +404,14 @@ function clonarDetalhesMock(detalhes: DetalhesTituloTmdb): DetalhesTituloTmdb {
     cast: detalhes.cast.map((c) => ({ ...c })),
     seasons: detalhes.seasons.map((s) => ({ ...s })),
     reviews: detalhes.reviews.map((r) => ({ ...r })),
+    watchProviders: detalhes.watchProviders
+      ? {
+          link: detalhes.watchProviders.link,
+          flatrate: detalhes.watchProviders.flatrate.map((p) => ({ ...p })),
+          rent: detalhes.watchProviders.rent.map((p) => ({ ...p })),
+          buy: detalhes.watchProviders.buy.map((p) => ({ ...p })),
+        }
+      : null,
   };
 }
 
@@ -424,6 +466,7 @@ export function buscarDetalhesMockTmdb(
     cast: [],
     seasons,
     reviews: [],
+    watchProviders: null,
     isMock: true,
   };
 }

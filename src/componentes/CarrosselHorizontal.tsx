@@ -1,5 +1,6 @@
 import React, { useRef, useState, type ComponentRef } from 'react';
 import {
+  ActivityIndicator,
   Platform,
   Pressable,
   ScrollView,
@@ -20,6 +21,10 @@ export interface CarrosselHorizontalProps {
   titulo: string;
   estiloTitulo: StyleProp<TextStyle>;
   gap?: number;
+  onCarregarMais?: () => void;
+  carregandoMais?: boolean;
+  temMais?: boolean;
+  rotuloCarregarMais?: string;
   children: React.ReactNode;
 }
 
@@ -42,6 +47,10 @@ export function CarrosselHorizontal({
   titulo,
   estiloTitulo,
   gap = 16,
+  onCarregarMais,
+  carregandoMais = false,
+  temMais = false,
+  rotuloCarregarMais = 'Ver mais 10',
   children,
 }: CarrosselHorizontalProps) {
   const { tema } = useTema();
@@ -131,6 +140,58 @@ export function CarrosselHorizontal({
         contentContainerStyle={[estilos.lista, { gap }]}
       >
         {children}
+
+        {onCarregarMais && temMais ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${rotuloCarregarMais} em ${titulo}`}
+            accessibilityState={{ disabled: carregandoMais, busy: carregandoMais }}
+            disabled={carregandoMais}
+            onPress={onCarregarMais}
+            style={({ pressed }) => [
+              estilos.cartaoCarregarMais,
+              {
+                backgroundColor: tema.cor.superficie,
+                borderColor: tema.cor.borda,
+                borderRadius: tema.raio.pequeno,
+              },
+              pressed && !carregandoMais && estilos.pressionado,
+            ]}
+          >
+            {carregandoMais ? (
+              <ActivityIndicator size="small" color={tema.cor.destaque} />
+            ) : (
+              <View
+                style={[
+                  estilos.circuloMais,
+                  {
+                    backgroundColor: tema.cor.destaque,
+                  },
+                ]}
+              >
+                <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+                  <Path
+                    d="M12 5v14M5 12h14"
+                    stroke={tema.cor.sobreDestaque}
+                    strokeWidth={2.4}
+                    strokeLinecap="round"
+                  />
+                </Svg>
+              </View>
+            )}
+            <Text
+              style={[
+                estilos.textoCarregarMais,
+                {
+                  color: tema.cor.texto,
+                  fontFamily: tema.fonte.textoSemi,
+                },
+              ]}
+            >
+              {carregandoMais ? 'Carregando...' : rotuloCarregarMais}
+            </Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -168,6 +229,30 @@ const estilos = StyleSheet.create({
     paddingBottom: 14,
     paddingRight: 4,
     alignItems: 'stretch',
+  },
+  cartaoCarregarMais: {
+    width: 112,
+    minHeight: 112,
+    alignSelf: 'stretch',
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    paddingHorizontal: 10,
+    paddingVertical: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  circuloMais: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  textoCarregarMais: {
+    fontSize: 13,
+    fontWeight: '600',
+    textAlign: 'center',
   },
   pressionado: {
     opacity: 0.78,

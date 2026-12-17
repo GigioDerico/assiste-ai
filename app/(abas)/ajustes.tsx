@@ -561,6 +561,33 @@ export default function AjustesScreen() {
                   estiloTituloSecao,
                 ]}
               >
+                Beta
+              </Text>
+              <Cartao style={estilos.cartaoLinha}>
+                <Text
+                  style={[
+                    estilos.textoPreferencia,
+                    { color: tema.cor.texto, fontFamily: tema.fonte.texto },
+                  ]}
+                >
+                  Encontrou algo estranho? Conte para a gente.
+                </Text>
+                <Botao
+                  titulo="Reportar um problema"
+                  variante="secundario"
+                  onPress={() => router.push('/reportar?tela=Bastidores' as never)}
+                />
+              </Cartao>
+            </View>
+
+            <View style={estilos.secao}>
+              <Text
+                style={[
+                  estilos.subtituloSecao,
+                  { fontSize: ehDesktop ? 22 : 18 },
+                  estiloTituloSecao,
+                ]}
+              >
                 Leitura
               </Text>
               <Cartao style={estilos.cartaoLinha}>

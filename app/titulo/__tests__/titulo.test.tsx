@@ -59,6 +59,7 @@ jest.mock('../../../src/dados/consultas/titulo', () => {
   const actual = jest.requireActual('../../../src/dados/consultas/titulo');
   return {
     converterTipoRotaParaMedia: actual.converterTipoRotaParaMedia,
+    useAvaliacoesComunidadeTitulo: jest.fn(() => ({ data: [] })),
     useTituloDetalhes: jest.fn(),
     useNotasExternas: jest.fn(),
     useTraduzirTexto: jest.fn(),
@@ -162,6 +163,12 @@ const OPPENHEIMER: DetalhesTitulo = {
       needsTranslation: true,
     },
   ],
+  watchProviders: {
+    link: 'https://www.themoviedb.org/movie/872585/watch?locale=BR',
+    flatrate: [{ id: 119, name: 'Prime Video', logoPath: '/prime.jpg' }],
+    rent: [{ id: 2, name: 'Apple TV', logoPath: '/apple.jpg' }],
+    buy: [{ id: 3, name: 'Google Play Filmes', logoPath: '/gplay.jpg' }],
+  },
 };
 
 const NOTAS_OPPENHEIMER: NotasExternas = {
@@ -421,6 +428,16 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
     expect(screen.getByRole('button', { name: 'Quero assistir' })).toBeTruthy();
     expect(screen.getByText('Já viu esse filme?')).toBeTruthy();
 
+    expect(screen.getByText('Onde assistir')).toBeTruthy();
+    expect(screen.getByText('No Brasil')).toBeTruthy();
+    expect(screen.getByText('ASSINATURA')).toBeTruthy();
+    expect(screen.getByText('Prime Video')).toBeTruthy();
+    expect(screen.getByText('ALUGUEL')).toBeTruthy();
+    expect(screen.getByText('Apple TV')).toBeTruthy();
+    expect(screen.getByText('COMPRA')).toBeTruthy();
+    expect(screen.getByText('Google Play Filmes')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ver todas as opções' })).toBeTruthy();
+
     expect(screen.getByText('Sinopse')).toBeTruthy();
     expect(screen.getByText(OPPENHEIMER.overview)).toBeTruthy();
 
@@ -431,7 +448,9 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
     await fireEvent.press(screen.getByText('Cillian Murphy'));
     expect(mockPush).toHaveBeenCalledWith('/pessoa/2037');
 
-    expect(screen.getByText('Resenhas')).toBeTruthy();
+    expect(screen.getByText('Avaliações e resenhas')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Assiste Aí (0)' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: 'TMDB (1)' }));
     expect(screen.getByText('Resenha de exemplo · nota 9')).toBeTruthy();
     expect(screen.getByText(OPPENHEIMER.reviews[0].content)).toBeTruthy();
 
@@ -482,7 +501,12 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
     expect(screen.getByText('2022 · 6 episódios')).toBeTruthy();
     expect(screen.getAllByText('Dar nota')).toHaveLength(6);
 
-    expect(screen.getByText('Ainda não há resenhas para este título.')).toBeTruthy();
+    expect(screen.getByText('Onde assistir')).toBeTruthy();
+    expect(screen.getByText('Não está em streaming no Brasil agora.')).toBeTruthy();
+
+    expect(screen.getByText('Nenhuma avaliação no Assiste Aí ainda. Seja o primeiro a avaliar!')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: 'TMDB (0)' }));
+    expect(screen.getByText('Ainda não há resenhas do TMDB para este título.')).toBeTruthy();
   });
 
   test('exibe traço nas notas externas quando useNotasExternas retorna null', async () => {
@@ -521,6 +545,7 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
 
     await renderizarTela();
 
+    await fireEvent.press(screen.getByRole('tab', { name: 'TMDB (1)' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Traduzir' }));
 
     await waitFor(() => {
@@ -683,6 +708,7 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
 
     await renderizarTela();
 
+    await fireEvent.press(screen.getByRole('tab', { name: 'TMDB (1)' }));
     expect(screen.getByText(OPPENHEIMER.reviews[0].content)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Traduzir' })).toBeNull();
   });
