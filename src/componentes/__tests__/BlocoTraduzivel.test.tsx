@@ -49,7 +49,8 @@ describe('FaixaDeNotas', () => {
     expect(StyleSheet.flatten(minhaNotaValor.props.style)).toEqual(
       expect.objectContaining({
         color: temaNeutro.cor.destaqueTexto,
-        fontFamily: temaNeutro.fonte.titulo,
+        fontFamily: temaNeutro.fonte.textoNegrito,
+        fontVariant: ['tabular-nums'],
         fontSize: 22,
       }),
     );

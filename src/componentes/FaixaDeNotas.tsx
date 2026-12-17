@@ -99,8 +99,9 @@ export function FaixaDeNotas({
                     item.destacarValor || destacarCard
                       ? tema.cor.destaqueTexto
                       : tema.cor.texto,
-                  fontFamily: tema.fonte.titulo,
-                  fontWeight: tema.fonte.tituloPeso,
+                  fontFamily: tema.fonte.textoNegrito,
+                  fontWeight: '700',
+                  fontVariant: ['tabular-nums'],
                 },
               ]}
             >
@@ -112,6 +113,7 @@ export function FaixaDeNotas({
                 {
                   color: tema.cor.textoSuave,
                   fontFamily: tema.fonte.texto,
+                  fontVariant: ['tabular-nums'],
                 },
               ]}
             >

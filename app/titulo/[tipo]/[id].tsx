@@ -391,7 +391,8 @@ export default function TituloScreen() {
                               estilos.temporadaBadgeTexto,
                               {
                                 color: tema.cor.sobreDestaqueSuave,
-                                fontFamily: tema.fonte.titulo,
+                                fontFamily: tema.fonte.textoNegrito,
+                                fontVariant: ['tabular-nums'],
                               },
                             ]}
                           >
@@ -414,6 +415,7 @@ export default function TituloScreen() {
                                 {
                                   color: tema.cor.textoSuave,
                                   fontFamily: tema.fonte.texto,
+                                  fontVariant: ['tabular-nums'],
                                 },
                               ]}
                             >
@@ -689,7 +691,11 @@ export default function TituloScreen() {
               <Text
                 style={[
                   estilos.detalhesValor,
-                  { color: tema.cor.texto, fontFamily: tema.fonte.texto },
+                  {
+                    color: tema.cor.texto,
+                    fontFamily: tema.fonte.textoMedio,
+                    fontVariant: ['tabular-nums'],
+                  },
                 ]}
               >
                 {linha.valor}
@@ -787,6 +793,7 @@ export default function TituloScreen() {
                         fontSize: ehDesktop ? 16 : 14,
                         color: tema.cor.textoSuave,
                         fontFamily: tema.fonte.texto,
+                        fontVariant: ['tabular-nums'],
                       },
                     ]}
                   >

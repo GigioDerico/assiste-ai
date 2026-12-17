@@ -74,7 +74,7 @@ export default function AbasLayout() {
                 paddingBottom: 10,
               },
           tabBarLabelStyle: {
-            fontFamily: tema.fonte.texto,
+            fontFamily: tema.fonte.textoSemi,
             fontSize: 13,
             fontWeight: '600',
           },

@@ -98,7 +98,7 @@ export function Botao({
           estilos.rotulo,
           {
             color: cores.texto,
-            fontFamily: tema.fonte.texto,
+            fontFamily: tema.fonte.textoSemi,
           },
         ]}
       >

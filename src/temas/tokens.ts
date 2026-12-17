@@ -27,6 +27,9 @@ export interface Tema {
     tituloTransform: 'none' | 'uppercase' | 'lowercase' | 'capitalize';
     tituloEspacamento: number;
     texto: string;
+    textoMedio: string;
+    textoSemi: string;
+    textoNegrito: string;
   };
   raio: {
     cartao: number;

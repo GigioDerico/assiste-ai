@@ -153,7 +153,7 @@ export function ShellWeb({ children, abaAtiva = null }: ShellWebProps) {
                     estilos.itemNavTexto,
                     {
                       color: corItem,
-                      fontFamily: tema.fonte.texto,
+                      fontFamily: ativo ? tema.fonte.textoNegrito : tema.fonte.textoSemi,
                       fontWeight: ativo ? '700' : '600',
                     },
                   ]}
@@ -205,7 +205,7 @@ export function ShellWeb({ children, abaAtiva = null }: ShellWebProps) {
                 estilos.chipTemaTexto,
                 {
                   color: tema.cor.texto,
-                  fontFamily: tema.fonte.texto,
+                  fontFamily: tema.fonte.textoSemi,
                 },
               ]}
             >

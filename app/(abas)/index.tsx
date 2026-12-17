@@ -107,7 +107,7 @@ export default function BuscaScreen() {
       {
         fontSize: ehDesktop ? 16 : 15,
         color: tema.cor.textoSuave,
-        fontFamily: tema.fonte.texto,
+        fontFamily: tema.fonte.textoSemi,
       },
     ],
     [ehDesktop, tema],
@@ -144,7 +144,7 @@ export default function BuscaScreen() {
                 estilos.itemTitulo,
                 {
                   color: tema.cor.texto,
-                  fontFamily: tema.fonte.texto,
+                  fontFamily: tema.fonte.textoSemi,
                 },
               ]}
             >
@@ -158,6 +158,7 @@ export default function BuscaScreen() {
                   {
                     color: tema.cor.textoSuave,
                     fontFamily: tema.fonte.texto,
+                    fontVariant: ['tabular-nums'],
                   },
                 ]}
               >
@@ -169,7 +170,7 @@ export default function BuscaScreen() {
                 estilos.itemAcao,
                 {
                   color: tema.cor.destaqueTexto,
-                  fontFamily: tema.fonte.texto,
+                  fontFamily: tema.fonte.textoSemi,
                 },
               ]}
             >
@@ -223,7 +224,7 @@ export default function BuscaScreen() {
                         estilos.gradeTitulo,
                         {
                           color: tema.cor.texto,
-                          fontFamily: tema.fonte.texto,
+                          fontFamily: tema.fonte.textoNegrito,
                         },
                       ]}
                     >
@@ -237,6 +238,7 @@ export default function BuscaScreen() {
                           {
                             color: tema.cor.textoSuave,
                             fontFamily: tema.fonte.texto,
+                            fontVariant: ['tabular-nums'],
                           },
                         ]}
                       >
@@ -303,7 +305,7 @@ export default function BuscaScreen() {
                     estilos.lancamentoTitulo,
                     {
                       color: tema.cor.texto,
-                      fontFamily: tema.fonte.texto,
+                      fontFamily: tema.fonte.textoNegrito,
                     },
                   ]}
                 >
@@ -316,6 +318,7 @@ export default function BuscaScreen() {
                     {
                       color: tema.cor.textoSuave,
                       fontFamily: tema.fonte.texto,
+                      fontVariant: ['tabular-nums'],
                     },
                   ]}
                 >
@@ -657,7 +660,7 @@ export default function BuscaScreen() {
                     estilos.chipTexto,
                     {
                       color: ativo ? tema.cor.sobreDestaqueSuave : tema.cor.texto,
-                      fontFamily: tema.fonte.texto,
+                      fontFamily: tema.fonte.textoSemi,
                     },
                   ]}
                 >
