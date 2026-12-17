@@ -192,6 +192,10 @@ type TmdbPersonCreditRaw = {
   job?: string;
   poster_path?: string | null;
   popularity?: number;
+  vote_count?: number;
+  genre_ids?: number[];
+  order?: number;
+  episode_count?: number;
 };
 
 type TmdbPessoaDetalhesRaw = {
@@ -279,6 +283,7 @@ function mapearFuncaoEquipe(funcao?: string): string {
 function mapearCreditoPessoa(
   raw: TmdbPersonCreditRaw,
   papel: string,
+  creditType: 'cast' | 'crew',
 ): CreditoPessoaTmdb | null {
   if (raw.media_type !== 'movie' && raw.media_type !== 'tv') {
     return null;
@@ -297,6 +302,19 @@ function mapearCreditoPessoa(
   }
 
   const dataBase = raw.media_type === 'movie' ? raw.release_date : raw.first_air_date;
+  const voteCount =
+    typeof raw.vote_count === 'number' && Number.isFinite(raw.vote_count) && raw.vote_count >= 0
+      ? Math.round(raw.vote_count)
+      : 0;
+  const genreIds = Array.isArray(raw.genre_ids)
+    ? raw.genre_ids.filter((id): id is number => typeof id === 'number' && Number.isFinite(id))
+    : [];
+  const order =
+    typeof raw.order === 'number' && Number.isFinite(raw.order) ? raw.order : null;
+  const episodeCount =
+    typeof raw.episode_count === 'number' && Number.isFinite(raw.episode_count)
+      ? raw.episode_count
+      : null;
 
   return {
     mediaType: raw.media_type,
@@ -309,6 +327,11 @@ function mapearCreditoPessoa(
       typeof raw.popularity === 'number' && Number.isFinite(raw.popularity)
         ? raw.popularity
         : 0,
+    voteCount,
+    genreIds,
+    order,
+    episodeCount,
+    creditType,
   };
 }
 
@@ -916,13 +939,13 @@ export async function buscarDetalhesPessoa(
 
   const creditosElenco = Array.isArray(raw.combined_credits?.cast)
     ? raw.combined_credits.cast
-        .map((c) => mapearCreditoPessoa(c, c.character ?? ''))
+        .map((c) => mapearCreditoPessoa(c, c.character ?? '', 'cast'))
         .filter((c): c is CreditoPessoaTmdb => c !== null)
     : [];
 
   const creditosEquipe = Array.isArray(raw.combined_credits?.crew)
     ? raw.combined_credits.crew
-        .map((c) => mapearCreditoPessoa(c, mapearFuncaoEquipe(c.job)))
+        .map((c) => mapearCreditoPessoa(c, mapearFuncaoEquipe(c.job), 'crew'))
         .filter((c): c is CreditoPessoaTmdb => c !== null)
     : [];
 

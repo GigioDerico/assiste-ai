@@ -754,6 +754,9 @@ Deno.test('buscarDetalhesPessoa usa fallback de biografia em inglês, omite vazi
                 character: 'Kitty Oppenheimer',
                 poster_path: '/opp.jpg',
                 popularity: 95,
+                vote_count: 8900,
+                genre_ids: [18, 36],
+                order: 1,
               },
             ],
             crew: [
@@ -765,6 +768,9 @@ Deno.test('buscarDetalhesPessoa usa fallback de biografia em inglês, omite vazi
                 job: 'Producer',
                 poster_path: '/mini.jpg',
                 popularity: 20,
+                vote_count: 150,
+                genre_ids: [18],
+                episode_count: 6,
               },
             ],
           },
@@ -788,7 +794,13 @@ Deno.test('buscarDetalhesPessoa usa fallback de biografia em inglês, omite vazi
   assertEquals(pessoa.biographyNeedsTranslation, true);
   assertEquals(pessoa.credits.length, 2);
   assertEquals(pessoa.credits[0].role, 'Kitty Oppenheimer');
+  assertEquals(pessoa.credits[0].voteCount, 8900);
+  assertEquals(pessoa.credits[0].genreIds, [18, 36]);
+  assertEquals(pessoa.credits[0].order, 1);
+  assertEquals(pessoa.credits[0].creditType, 'cast');
   assertEquals(pessoa.credits[1].role, 'Produção');
+  assertEquals(pessoa.credits[1].creditType, 'crew');
+  assertEquals(pessoa.credits[1].episodeCount, 6);
 });
 
 Deno.test('buscarDetalhesPessoa trata biografia vazia, personId inválido, sem chave (503) e timeout (504)', async () => {

@@ -48,6 +48,11 @@ export type CreditoPessoaTmdb = {
   role: string;
   posterPath: string | null;
   popularity: number;
+  voteCount?: number;
+  genreIds?: number[];
+  order?: number | null;
+  episodeCount?: number | null;
+  creditType?: 'cast' | 'crew';
 };
 
 export type DetalhesPessoaTmdb = {
