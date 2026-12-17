@@ -3,8 +3,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
+import { useEstadoTitulosUsuario } from '../../../src/dados/consultas/listas';
 import { usePessoa } from '../../../src/dados/consultas/pessoa';
 import { useTraduzirTexto } from '../../../src/dados/consultas/titulo';
+import { criarMapaEstadosUsuario } from '../../../src/dominio/listas';
 import type { DetalhesPessoa } from '../../../src/dominio/pessoa';
 import { ThemeProvider } from '../../../src/temas/ThemeProvider';
 import * as responsivo from '../../../src/temas/useResponsivo';
@@ -45,6 +47,10 @@ jest.mock('../../../src/dados/consultas/pessoa', () => ({
   usePessoa: jest.fn(),
 }));
 
+jest.mock('../../../src/dados/consultas/listas', () => ({
+  useEstadoTitulosUsuario: jest.fn(),
+}));
+
 jest.mock('../../../src/dados/consultas/titulo', () => ({
   useTraduzirTexto: jest.fn(),
   useRegistrarVistoPorUltimo: mockRegistrarVisto,
@@ -52,6 +58,9 @@ jest.mock('../../../src/dados/consultas/titulo', () => ({
 
 const mockUsePessoa = usePessoa as jest.MockedFunction<typeof usePessoa>;
 const mockUseTraduzirTexto = useTraduzirTexto as jest.MockedFunction<typeof useTraduzirTexto>;
+const mockUseEstadoTitulosUsuario = useEstadoTitulosUsuario as jest.MockedFunction<
+  typeof useEstadoTitulosUsuario
+>;
 
 function criarQueryResultado<T>(sobreposicao: Record<string, unknown> = {}) {
   return {
@@ -160,6 +169,10 @@ describe('Tela 4 · Página da pessoa (app/pessoa/[id].tsx)', () => {
     mockUseTraduzirTexto.mockReturnValue({
       mutateAsync: mockMutateAsync,
     } as unknown as ReturnType<typeof useTraduzirTexto>);
+    mockUseEstadoTitulosUsuario.mockReturnValue({
+      mapaEstados: new Map(),
+      isLoading: false,
+    });
   });
 
   afterEach(() => {
@@ -277,5 +290,44 @@ describe('Tela 4 · Página da pessoa (app/pessoa/[id].tsx)', () => {
     expect(screen.getByText('Título')).toBeTruthy();
     expect(screen.getByText('Tipo')).toBeTruthy();
     expect(screen.getByText('Personagem')).toBeTruthy();
+    expect(screen.getByText('Você')).toBeTruthy();
+  });
+
+  test('exibe estado do usuário na Filmografia (Sua nota N e Quero assistir) (P3)', async () => {
+    jest.spyOn(responsivo, 'useResponsivo').mockReturnValue({
+      largura: 1280,
+      altura: 800,
+      ehDesktop: true,
+      ehTelaLarga: true,
+    });
+    mockUsePessoa.mockReturnValue(
+      criarQueryResultado<DetalhesPessoa>({ data: CILLIAN_MURPHY }) as unknown as ReturnType<
+        typeof usePessoa
+      >,
+    );
+    mockUseEstadoTitulosUsuario.mockReturnValue({
+      mapaEstados: criarMapaEstadosUsuario(
+        [
+          {
+            mediaType: 'movie',
+            tmdbId: 872585,
+            title: 'Oppenheimer',
+            year: 2023,
+            posterPath: null,
+            score: 9,
+            temporadaNota: null,
+            rotuloNota: '9',
+            watchedOn: '2026-12-17',
+          },
+        ],
+        [{ mediaType: 'movie', tmdbId: 1219685 }],
+      ),
+      isLoading: false,
+    });
+
+    await renderizarTela();
+
+    expect(screen.getByText('Sua nota 9')).toBeTruthy();
+    expect(screen.getByText('Quero assistir')).toBeTruthy();
   });
 });

@@ -16,8 +16,10 @@ import { Botao } from '../../src/componentes/Botao';
 import { Cartao } from '../../src/componentes/Cartao';
 import { Poster } from '../../src/componentes/Poster';
 import { ShellWeb } from '../../src/componentes/ShellWeb';
+import { useEstadoTitulosUsuario } from '../../src/dados/consultas/listas';
 import { usePessoa } from '../../src/dados/consultas/pessoa';
 import { useTraduzirTexto } from '../../src/dados/consultas/titulo';
+import { resolverEstadoFilmografia } from '../../src/dominio/listas';
 import {
   formatarNascimento,
   organizarFilmografia,
@@ -106,6 +108,7 @@ export default function PessoaScreen() {
   const parametroValido = personId !== null;
 
   const pessoaQuery = usePessoa(personId);
+  const estadoTitulos = useEstadoTitulosUsuario();
   const traduzir = useTraduzirTexto();
   const pessoa = pessoaQuery.data;
 
@@ -423,12 +426,27 @@ export default function PessoaScreen() {
                       >
                         Personagem
                       </Text>
+                      <Text
+                        style={[
+                          estilos.thTexto,
+                          estilos.colVoce,
+                          estilos.textoAlinhadoDireita,
+                          { color: tema.cor.textoSuave, fontFamily: tema.fonte.textoSemi },
+                        ]}
+                      >
+                        Você
+                      </Text>
                     </View>
 
                     {filmografia.map((credito, indice) => {
                       const anoTexto = credito.year !== null ? String(credito.year) : '–';
                       const tipoTexto = rotuloTipoCredito(credito.mediaType);
                       const papelTexto = credito.role || '–';
+                      const estadoUsuario = resolverEstadoFilmografia(
+                        credito.mediaType,
+                        credito.tmdbId,
+                        estadoTitulos.mapaEstados,
+                      );
                       const ehUltima = indice === filmografia.length - 1;
 
                       return (
@@ -489,6 +507,21 @@ export default function PessoaScreen() {
                           >
                             {papelTexto}
                           </Text>
+                          <Text
+                            numberOfLines={1}
+                            style={[
+                              estilos.colVoce,
+                              estilos.celulaVoce,
+                              estilos.textoAlinhadoDireita,
+                              {
+                                color: tema.cor.destaqueTexto,
+                                fontFamily: tema.fonte.textoNegrito,
+                                fontVariant: ['tabular-nums'],
+                              },
+                            ]}
+                          >
+                            {estadoUsuario ?? ''}
+                          </Text>
                         </Pressable>
                       );
                     })}
@@ -499,6 +532,11 @@ export default function PessoaScreen() {
                       const anoTexto = credito.year !== null ? String(credito.year) : '–';
                       const tipoTexto = rotuloTipoCredito(credito.mediaType);
                       const papelTexto = credito.role;
+                      const estadoUsuario = resolverEstadoFilmografia(
+                        credito.mediaType,
+                        credito.tmdbId,
+                        estadoTitulos.mapaEstados,
+                      );
                       const ehUltima = indice === filmografia.length - 1;
 
                       return (
@@ -548,6 +586,21 @@ export default function PessoaScreen() {
                             >
                               {papelTexto ? `${tipoTexto} · ${papelTexto}` : tipoTexto}
                             </Text>
+                            {estadoUsuario ? (
+                              <Text
+                                numberOfLines={1}
+                                style={[
+                                  estilos.estadoLinhaMobile,
+                                  {
+                                    color: tema.cor.destaqueTexto,
+                                    fontFamily: tema.fonte.textoNegrito,
+                                    fontVariant: ['tabular-nums'],
+                                  },
+                                ]}
+                              >
+                                {estadoUsuario}
+                              </Text>
+                            ) : null}
                           </View>
                         </Pressable>
                       );
@@ -689,20 +742,30 @@ const estilos = StyleSheet.create({
     gap: 12,
   },
   colAno: {
-    width: '12%',
-    minWidth: 56,
+    width: '10%',
+    minWidth: 52,
   },
   colTitulo: {
-    width: '36%',
+    width: '32%',
     minWidth: 0,
   },
   colTipo: {
-    width: '14%',
-    minWidth: 64,
+    width: '12%',
+    minWidth: 58,
   },
   colPersonagem: {
-    flex: 1,
+    width: '26%',
     minWidth: 0,
+  },
+  colVoce: {
+    flex: 1,
+    minWidth: 96,
+  },
+  textoAlinhadoDireita: {
+    textAlign: 'right',
+  },
+  celulaVoce: {
+    fontSize: 13,
   },
   celulaAno: {
     fontSize: 15,
@@ -734,6 +797,11 @@ const estilos = StyleSheet.create({
   subtituloLinhaMobile: {
     fontSize: 13,
     lineHeight: 18,
+  },
+  estadoLinhaMobile: {
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 2,
   },
   mensagemSuave: {
     fontSize: 15,

@@ -10,6 +10,8 @@ import {
   useLancamentosSemana,
   useVistosPorUltimo,
 } from '../../../src/dados/consultas/busca';
+import { useEstadoTitulosUsuario } from '../../../src/dados/consultas/listas';
+import { criarMapaEstadosUsuario } from '../../../src/dominio/listas';
 import { ThemeProvider } from '../../../src/temas/ThemeProvider';
 import { temaNeutro } from '../../../src/temas/neutro';
 import BuscaScreen from '../index';
@@ -42,12 +44,19 @@ jest.mock('../../../src/dados/consultas/busca', () => ({
   useVistosPorUltimo: jest.fn(),
 }));
 
+jest.mock('../../../src/dados/consultas/listas', () => ({
+  useEstadoTitulosUsuario: jest.fn(),
+}));
+
 const mockUseBusca = useBusca as jest.MockedFunction<typeof useBusca>;
 const mockUseLancamentosSemana = useLancamentosSemana as jest.MockedFunction<
   typeof useLancamentosSemana
 >;
 const mockUseVistosPorUltimo = useVistosPorUltimo as jest.MockedFunction<
   typeof useVistosPorUltimo
+>;
+const mockUseEstadoTitulosUsuario = useEstadoTitulosUsuario as jest.MockedFunction<
+  typeof useEstadoTitulosUsuario
 >;
 
 function criarResultadoQuery<T>(sobreposicao: Record<string, unknown> = {}) {
@@ -134,6 +143,10 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
         typeof useVistosPorUltimo
       >,
     );
+    mockUseEstadoTitulosUsuario.mockReturnValue({
+      mapaEstados: new Map(),
+      isLoading: false,
+    });
   });
 
   test('renderiza cabeçalho, campo de busca acessível, chips com >= 44px e Vistos por último quando vazio', async () => {
@@ -392,5 +405,42 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
 
     await fireEvent.press(screen.getByText('Ruptura'));
     expect(mockPush).toHaveBeenCalledWith('/titulo/serie/95396');
+  });
+
+  test('exibe badges de estado do usuário nos resultados e em Vistos por último (B3)', async () => {
+    const mapa = criarMapaEstadosUsuario(
+      [
+        {
+          mediaType: 'movie',
+          tmdbId: 872585,
+          title: 'Oppenheimer',
+          year: 2023,
+          posterPath: null,
+          score: 9,
+          temporadaNota: null,
+          rotuloNota: '9',
+          watchedOn: '2026-12-17',
+        },
+      ],
+      [{ mediaType: 'tv', tmdbId: 60574 }],
+    );
+
+    mockUseEstadoTitulosUsuario.mockReturnValue({
+      mapaEstados: mapa,
+      isLoading: false,
+    });
+    mockUseBusca.mockReturnValue(
+      criarResultadoQuery<ItemBusca[]>({ data: ITENS_BUSCA }),
+    );
+
+    await renderizarBusca();
+
+    await fireEvent.changeText(
+      screen.getByLabelText('Buscar filmes, séries e pessoas'),
+      'cillian',
+    );
+
+    expect(screen.getByText('Assistido · sua nota 9')).toBeTruthy();
+    expect(screen.getByText('Na lista Quero assistir')).toBeTruthy();
   });
 });
