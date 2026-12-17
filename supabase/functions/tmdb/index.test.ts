@@ -1,5 +1,6 @@
 import { assertEquals, assertRejects } from 'jsr:@std/assert';
 import {
+  buscarDetalhesPessoa,
   buscarDetalhesTitulo,
   buscarLancamentosSemana,
   buscarNoTmdb,
@@ -695,4 +696,152 @@ Deno.test('buscarLancamentosSemana usa mock fallback e recusa 503 sem chave', as
   );
   assertEquals(err.status, 503);
   assertEquals(err.code, 'missing_api_key');
+});
+
+Deno.test('buscarDetalhesPessoa retorna mock completo de Cillian Murphy (2037) e 404 para id ausente', async () => {
+  const cillian = await buscarDetalhesPessoa(
+    { personId: 2037 },
+    { token: '', allowMock: true },
+  );
+
+  assertEquals(cillian.isMock, true);
+  assertEquals(cillian.id, 2037);
+  assertEquals(cillian.name, 'Cillian Murphy');
+  assertEquals(cillian.department, 'Ator');
+  assertEquals(cillian.birthday, '1976-05-25');
+  assertEquals(cillian.placeOfBirth, 'Douglas, Irlanda');
+  assertEquals(cillian.biographyNeedsTranslation, false);
+  assertEquals(cillian.credits.length, 6);
+
+  const err404 = await assertRejects(
+    () => buscarDetalhesPessoa({ personId: 99999999 }, { token: '', allowMock: true }),
+    ErroFuncao,
+  );
+  assertEquals(err404.status, 404);
+  assertEquals(err404.code, 'not_found');
+});
+
+Deno.test('buscarDetalhesPessoa usa fallback de biografia em inglês, omite vazia e mapeia cast/crew', async () => {
+  let urlChamada = '';
+  const fakeFetch: typeof fetch = (input) => {
+    urlChamada = String(input);
+    return Promise.resolve(
+      new Response(
+        JSON.stringify({
+          id: 5081,
+          name: 'Emily Blunt',
+          gender: 1,
+          known_for_department: 'Acting',
+          birthday: '1983-02-23',
+          place_of_birth: 'London, England, UK',
+          profile_path: '/emily.jpg',
+          biography: '   ',
+          translations: {
+            translations: [
+              {
+                iso_639_1: 'en',
+                data: { biography: 'British-American actress known for Oppenheimer.' },
+              },
+            ],
+          },
+          combined_credits: {
+            cast: [
+              {
+                media_type: 'movie',
+                id: 872585,
+                title: 'Oppenheimer',
+                release_date: '2023-07-21',
+                character: 'Kitty Oppenheimer',
+                poster_path: '/opp.jpg',
+                popularity: 95,
+              },
+            ],
+            crew: [
+              {
+                media_type: 'tv',
+                id: 1234,
+                name: 'Minissérie Teste',
+                first_air_date: '2024-01-10',
+                job: 'Producer',
+                poster_path: '/mini.jpg',
+                popularity: 20,
+              },
+            ],
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+  };
+
+  const pessoa = await buscarDetalhesPessoa(
+    { personId: 5081 },
+    { token: 'tmdb-secret-token', allowMock: false, fetchImpl: fakeFetch },
+  );
+
+  assertEquals(
+    urlChamada.includes('/person/5081?language=pt-BR&append_to_response=combined_credits,translations'),
+    true,
+  );
+  assertEquals(pessoa.department, 'Atriz');
+  assertEquals(pessoa.biography, 'British-American actress known for Oppenheimer.');
+  assertEquals(pessoa.biographyNeedsTranslation, true);
+  assertEquals(pessoa.credits.length, 2);
+  assertEquals(pessoa.credits[0].role, 'Kitty Oppenheimer');
+  assertEquals(pessoa.credits[1].role, 'Produção');
+});
+
+Deno.test('buscarDetalhesPessoa trata biografia vazia, personId inválido, sem chave (503) e timeout (504)', async () => {
+  const err400 = await assertRejects(
+    () => buscarDetalhesPessoa({ personId: -5 }, { token: '', allowMock: true }),
+    ErroFuncao,
+  );
+  assertEquals(err400.status, 400);
+  assertEquals(err400.code, 'invalid_person_id');
+
+  const err503 = await assertRejects(
+    () => buscarDetalhesPessoa({ personId: 2037 }, { token: '', allowMock: false }),
+    ErroFuncao,
+  );
+  assertEquals(err503.status, 503);
+  assertEquals(err503.code, 'missing_api_key');
+
+  const pessoaSemBio = await buscarDetalhesPessoa(
+    { personId: 77 },
+    {
+      token: 'tmdb-secret-token',
+      allowMock: false,
+      fetchImpl: () =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify({
+              id: 77,
+              name: 'Sem Bio',
+              known_for_department: 'Directing',
+              biography: '',
+              translations: { translations: [] },
+              combined_credits: { cast: [], crew: [] },
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } },
+          ),
+        ),
+    },
+  );
+  assertEquals(pessoaSemBio.biography, '');
+  assertEquals(pessoaSemBio.biographyNeedsTranslation, false);
+
+  const err504 = await assertRejects(
+    () =>
+      buscarDetalhesPessoa(
+        { personId: 2037 },
+        {
+          token: 'tmdb-secret-token',
+          allowMock: false,
+          fetchImpl: () => Promise.reject(new DOMException('Tempo esgotado', 'AbortError')),
+        },
+      ),
+    ErroFuncao,
+  );
+  assertEquals(err504.status, 504);
+  assertEquals(err504.code, 'tmdb_timeout');
 });

@@ -40,6 +40,29 @@ export type ResenhaTmdb = {
   needsTranslation: boolean;
 };
 
+export type CreditoPessoaTmdb = {
+  mediaType: 'movie' | 'tv';
+  tmdbId: number;
+  title: string;
+  year: number | null;
+  role: string;
+  posterPath: string | null;
+  popularity: number;
+};
+
+export type DetalhesPessoaTmdb = {
+  id: number;
+  name: string;
+  department: string;
+  birthday: string | null;
+  placeOfBirth: string | null;
+  profilePath: string | null;
+  biography: string;
+  biographyNeedsTranslation: boolean;
+  credits: CreditoPessoaTmdb[];
+  isMock?: boolean;
+};
+
 export type DetalhesTituloTmdb = {
   mediaType: 'movie' | 'tv';
   tmdbId: number;
@@ -429,4 +452,124 @@ export function buscarDestaquesMockTmdb(): {
     .map(({ item }) => clonar(item));
 
   return { filmes, series, maisBemAvaliados };
+}
+
+const CILLIAN_MURPHY_MOCK: DetalhesPessoaTmdb = {
+  id: 2037,
+  name: 'Cillian Murphy',
+  department: 'Ator',
+  birthday: '1976-05-25',
+  placeOfBirth: 'Douglas, Irlanda',
+  profilePath: null,
+  biography:
+    'Irlandês, começou no teatro em Cork. Ficou conhecido como Thomas Shelby em Peaky Blinders e ganhou o Oscar de melhor ator em 2024 por Oppenheimer.',
+  biographyNeedsTranslation: false,
+  credits: [
+    {
+      mediaType: 'movie',
+      tmdbId: 1219685,
+      title: 'Pequenas Coisas Como Estas',
+      year: 2024,
+      role: 'Bill Furlong',
+      posterPath: null,
+      popularity: 68,
+    },
+    {
+      mediaType: 'movie',
+      tmdbId: 872585,
+      title: 'Oppenheimer',
+      year: 2023,
+      role: 'J. Robert Oppenheimer',
+      posterPath: null,
+      popularity: 120,
+    },
+    {
+      mediaType: 'tv',
+      tmdbId: 60574,
+      title: 'Peaky Blinders',
+      year: 2013,
+      role: 'Thomas Shelby',
+      posterPath: null,
+      popularity: 110,
+    },
+    {
+      mediaType: 'movie',
+      tmdbId: 27205,
+      title: 'A Origem',
+      year: 2010,
+      role: 'Robert Fischer',
+      posterPath: null,
+      popularity: 92,
+    },
+    {
+      mediaType: 'movie',
+      tmdbId: 272,
+      title: 'Batman Begins',
+      year: 2005,
+      role: 'Jonathan Crane, o Espantalho',
+      posterPath: null,
+      popularity: 85,
+    },
+    {
+      mediaType: 'movie',
+      tmdbId: 170,
+      title: 'Extermínio',
+      year: 2002,
+      role: 'Jim',
+      posterPath: null,
+      popularity: 98,
+    },
+  ],
+  isMock: true,
+};
+
+/**
+ * Retorna perfil e créditos mockados de uma pessoa quando
+ * `TMDB_READ_TOKEN` está ausente e `ALLOW_MOCK_FALLBACK=true`.
+ */
+export function buscarPessoaMockTmdb(personId: number): DetalhesPessoaTmdb | null {
+  if (personId === CILLIAN_MURPHY_MOCK.id) {
+    return {
+      ...CILLIAN_MURPHY_MOCK,
+      credits: CILLIAN_MURPHY_MOCK.credits.map((c) => ({ ...c })),
+    };
+  }
+
+  const creditosRelacionados: CreditoPessoaTmdb[] = [];
+  let nomeEncontrado: string | null = null;
+  let fotoEncontrada: string | null = null;
+
+  for (const detalhes of Object.values(DETALHES_MOCK_ESPECIFICOS)) {
+    const participacao = detalhes.cast.find((c) => c.id === personId);
+    if (participacao) {
+      nomeEncontrado = participacao.name;
+      fotoEncontrada = participacao.profilePath;
+      creditosRelacionados.push({
+        mediaType: detalhes.mediaType,
+        tmdbId: detalhes.tmdbId,
+        title: detalhes.title,
+        year: detalhes.year,
+        role: participacao.character,
+        posterPath: detalhes.posterPath,
+        popularity: 80,
+      });
+    }
+  }
+
+  if (!nomeEncontrado) {
+    return null;
+  }
+
+  return {
+    id: personId,
+    name: nomeEncontrado,
+    department: 'Atuação',
+    birthday: null,
+    placeOfBirth: null,
+    profilePath: fotoEncontrada,
+    biography: '',
+    biographyNeedsTranslation: false,
+    credits: creditosRelacionados,
+    isMock: true,
+  };
 }
