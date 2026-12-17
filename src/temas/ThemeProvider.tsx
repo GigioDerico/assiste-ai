@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { gravarItem, lerItem } from '../dados/armazenamento';
+import { TEMAS } from './indice';
 import { temaNeutro } from './neutro';
 import type { Tema, TemaId } from './tokens';
 
@@ -9,9 +10,7 @@ const CHAVE_TEMA = 'assisteai.tema';
 /** Mapa opcional de temas disponíveis no provedor. */
 export type MapaTemas = Partial<Record<TemaId, Tema>>;
 
-const TEMAS_PADRAO: MapaTemas = {
-  neutro: temaNeutro,
-};
+const TEMAS_PADRAO: MapaTemas = TEMAS;
 
 /** Valor exposto pelo hook `useTema`. */
 export interface ContextoTema {
