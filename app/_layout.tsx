@@ -8,7 +8,7 @@ import {
   Inter_700Bold,
 } from '@expo-google-fonts/inter';
 import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque';
-import { Slot, useRouter, useSegments } from 'expo-router';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SessionProvider, useSession } from '../src/dados/sessao';
@@ -58,7 +58,16 @@ export default function RootLayout() {
         <ThemeProvider>
           <SessionProvider>
             <GuardaAutenticacao>
-              <Slot />
+              <Stack screenOptions={{ headerShown: false }}>
+                <Stack.Screen name="(abas)" />
+                <Stack.Screen name="entrar" />
+                <Stack.Screen name="titulo/[tipo]/[id]" />
+                <Stack.Screen name="pessoa/[id]" />
+                <Stack.Screen
+                  name="nota/[tipo]/[id]"
+                  options={{ presentation: 'modal' }}
+                />
+              </Stack>
             </GuardaAutenticacao>
           </SessionProvider>
         </ThemeProvider>

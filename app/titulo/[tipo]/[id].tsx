@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -19,6 +19,12 @@ import { FaixaDeNotas } from '../../../src/componentes/FaixaDeNotas';
 import { Poster } from '../../../src/componentes/Poster';
 import { ShellWeb } from '../../../src/componentes/ShellWeb';
 import {
+  useDesmarcarAssistido,
+  useEstadoTitulo,
+  useMarcarAssistido,
+  useToggleQueroAssistir,
+} from '../../../src/dados/consultas/avaliacoes';
+import {
   converterTipoRotaParaMedia,
   useNotasExternas,
   useRegistrarVistoPorUltimo,
@@ -26,6 +32,7 @@ import {
   useTraduzirTexto,
   type DetalhesTitulo,
 } from '../../../src/dados/consultas/titulo';
+import { formatarDataCurtaPtBr } from '../../../src/dominio/avaliacoes';
 import {
   formatarAnosSerie,
   formatarDuracao,
@@ -194,7 +201,7 @@ function BotaoVoltar({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** Tela 3 · Página do título: capa, 5 notas, sinopse, elenco, temporadas, detalhes e resenhas traduzíveis. */
+/** Tela 3 · Página do título: capa, 5 notas, sinopse, elenco, temporadas, detalhes, ações e resenhas traduzíveis. */
 export default function TituloScreen() {
   const { tema } = useTema();
   const { ehDesktop, ehTelaLarga } = useResponsivo();
@@ -211,6 +218,14 @@ export default function TituloScreen() {
   const titulo = tituloQuery.data;
   const notasQuery = useNotasExternas(titulo?.imdbId);
   const traduzir = useTraduzirTexto();
+
+  const estadoTitulo = useEstadoTitulo(mediaType, tmdbId);
+  const marcarAssistido = useMarcarAssistido();
+  const desmarcarAssistido = useDesmarcarAssistido();
+  const toggleQueroAssistir = useToggleQueroAssistir();
+
+  const [confirmandoDesmarcar, setConfirmandoDesmarcar] = useState(false);
+  const [erroAcao, setErroAcao] = useState<string | null>(null);
 
   useRegistrarVistoPorUltimo(
     titulo?.mediaType ?? mediaType,
@@ -245,6 +260,16 @@ export default function TituloScreen() {
     }),
     [ehDesktop],
   );
+
+  const notasPorTemporada = useMemo(() => {
+    const mapa = new Map<number, number | null>();
+    for (const reg of estadoTitulo.registros) {
+      if (typeof reg.season_number === 'number') {
+        mapa.set(reg.season_number, reg.score ?? null);
+      }
+    }
+    return mapa;
+  }, [estadoTitulo.registros]);
 
   if (parametrosValidos && (tituloQuery.isLoading || tituloQuery.isPending)) {
     return (
@@ -305,11 +330,73 @@ export default function TituloScreen() {
     );
   }
 
+  const tipoRota = titulo.mediaType === 'tv' ? 'serie' : 'filme';
+  const registroPrincipal =
+    estadoTitulo.registros.find((r) => (r.season_number ?? null) === null) ?? null;
+
+  async function aoTocarAssistido() {
+    if (!titulo) {
+      return;
+    }
+    setErroAcao(null);
+    try {
+      await marcarAssistido.mutateAsync({
+        mediaType: titulo.mediaType,
+        tmdbId: titulo.tmdbId,
+      });
+      router.push(`/nota/${tipoRota}/${titulo.tmdbId}`);
+    } catch {
+      setErroAcao('Não foi possível registrar como assistido agora.');
+    }
+  }
+
+  async function aoTocarQueroAssistir() {
+    if (!titulo) {
+      return;
+    }
+    setErroAcao(null);
+    try {
+      await toggleQueroAssistir.mutateAsync({
+        mediaType: titulo.mediaType,
+        tmdbId: titulo.tmdbId,
+        naListaAtual: estadoTitulo.naLista,
+      });
+    } catch {
+      setErroAcao('Não foi possível atualizar sua lista agora.');
+    }
+  }
+
+  async function confirmarRemocaoAssistido() {
+    if (!titulo) {
+      return;
+    }
+    setErroAcao(null);
+    try {
+      await desmarcarAssistido.mutateAsync({
+        mediaType: titulo.mediaType,
+        tmdbId: titulo.tmdbId,
+        seasonNumber: null,
+      });
+      setConfirmandoDesmarcar(false);
+    } catch {
+      setErroAcao('Não foi possível remover de Assistidos agora.');
+    }
+  }
+
   const metadados = formatarMetadadosTitulo(titulo);
   const notasExternas = notasQuery.data ?? null;
   const resenhas = titulo.reviews.slice(0, MAX_RESENHAS_EXIBIDAS);
   const linhasDetalhes = montarLinhasDetalhes(titulo);
   const paresTemporadas = agruparEmPares(titulo.seasons);
+
+  const textoDataAssistido = registroPrincipal
+    ? (() => {
+        const dataCurta = formatarDataCurtaPtBr(registroPrincipal.watched_on);
+        return dataCurta === 'hoje'
+          ? 'Assistido hoje'
+          : `Assistido em ${dataCurta}`;
+      })()
+    : null;
 
   const blocoSinopse = (
     <View style={estilos.secao}>
@@ -364,13 +451,20 @@ export default function TituloScreen() {
                     temporada.year,
                     temporada.episodeCount,
                   );
+                  const notaTemporada = notasPorTemporada.get(temporada.seasonNumber) ?? null;
+                  const textoAcao =
+                    notaTemporada !== null ? `Sua nota ${notaTemporada}` : 'Dar nota';
 
                   return (
                     <Pressable
                       key={temporada.seasonNumber}
                       accessibilityRole="button"
                       accessibilityLabel={`Dar nota para Temporada ${temporada.seasonNumber}`}
-                      onPress={() => {}}
+                      onPress={() =>
+                        router.push(
+                          `/nota/serie/${titulo.tmdbId}?temporada=${temporada.seasonNumber}`,
+                        )
+                      }
                       style={({ pressed }) => [
                         estilos.temporadaItemDesktop,
                         pressed && estilos.pressionado,
@@ -428,11 +522,12 @@ export default function TituloScreen() {
                             estilos.temporadaAcao,
                             {
                               color: tema.cor.destaqueTexto,
-                              fontFamily: tema.fonte.texto,
+                              fontFamily: tema.fonte.textoSemi,
+                              fontVariant: ['tabular-nums'],
                             },
                           ]}
                         >
-                          Dar nota
+                          {textoAcao}
                         </Text>
                       </Cartao>
                     </Pressable>
@@ -449,13 +544,20 @@ export default function TituloScreen() {
                 temporada.year,
                 temporada.episodeCount,
               );
+              const notaTemporada = notasPorTemporada.get(temporada.seasonNumber) ?? null;
+              const textoAcao =
+                notaTemporada !== null ? `Sua nota ${notaTemporada}` : 'Dar nota';
 
               return (
                 <Pressable
                   key={temporada.seasonNumber}
                   accessibilityRole="button"
                   accessibilityLabel={`Dar nota para Temporada ${temporada.seasonNumber}`}
-                  onPress={() => {}}
+                  onPress={() =>
+                    router.push(
+                      `/nota/serie/${titulo.tmdbId}?temporada=${temporada.seasonNumber}`,
+                    )
+                  }
                   style={({ pressed }) => [
                     estilos.temporadaPressionavel,
                     pressed && estilos.pressionado,
@@ -478,6 +580,7 @@ export default function TituloScreen() {
                             {
                               color: tema.cor.textoSuave,
                               fontFamily: tema.fonte.texto,
+                              fontVariant: ['tabular-nums'],
                             },
                           ]}
                         >
@@ -490,11 +593,12 @@ export default function TituloScreen() {
                         estilos.temporadaAcao,
                         {
                           color: tema.cor.destaqueTexto,
-                          fontFamily: tema.fonte.texto,
+                          fontFamily: tema.fonte.textoSemi,
+                          fontVariant: ['tabular-nums'],
                         },
                       ]}
                     >
-                      Dar nota
+                      {textoAcao}
                     </Text>
                   </Cartao>
                 </Pressable>
@@ -853,37 +957,146 @@ export default function TituloScreen() {
               rottenTomatoes={notasExternas?.rottenTomatoes ?? null}
               metacritic={notasExternas?.metacritic ?? null}
               tmdbVoteAverage={titulo.tmdbVoteAverage}
-              minhaNota={null}
+              minhaNota={registroPrincipal?.score ?? null}
             />
 
             <View style={estilos.blocoAcoes}>
-              <View style={ehDesktop ? estilos.linhaBotoesDesktop : estilos.linhaBotoes}>
-                <View style={ehDesktop ? undefined : estilos.colunaBotao}>
-                  <Botao
-                    titulo="Assistido"
-                    variante="primario"
-                    icone={<IconeCheck cor={tema.cor.sobreDestaque} />}
-                    onPress={() => {}}
-                  />
-                </View>
-                <View style={ehDesktop ? undefined : estilos.colunaBotao}>
-                  <Botao
-                    titulo="Incluir na lista"
-                    variante="secundario"
-                    icone={<IconeMais cor={tema.cor.destaqueTexto} />}
-                    onPress={() => {}}
-                  />
-                </View>
-              </View>
-              <Text
-                style={[
-                  estilos.ajudaAcoes,
-                  { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
-                ]}
-              >
-                Assistido abre a tela de nota. Incluir na lista guarda o título em Quero
-                assistir.
-              </Text>
+              {registroPrincipal ? (
+                <>
+                  <View style={ehDesktop ? estilos.linhaBotoesDesktop : estilos.linhaBotoes}>
+                    <View style={ehDesktop ? undefined : estilos.colunaBotao}>
+                      <Botao
+                        titulo={registroPrincipal.score !== null ? 'Editar nota' : 'Dar nota'}
+                        variante="primario"
+                        onPress={() => router.push(`/nota/${tipoRota}/${titulo.tmdbId}`)}
+                      />
+                    </View>
+                    <View style={ehDesktop ? undefined : estilos.colunaBotao}>
+                      <Botao
+                        titulo="Desmarcar"
+                        variante="secundario"
+                        onPress={() => setConfirmandoDesmarcar(true)}
+                        desabilitado={desmarcarAssistido.isPending}
+                      />
+                    </View>
+                  </View>
+
+                  {textoDataAssistido ? (
+                    <Text
+                      style={[
+                        estilos.ajudaAcoes,
+                        {
+                          color: tema.cor.destaqueTexto,
+                          fontFamily: tema.fonte.textoSemi,
+                          fontVariant: ['tabular-nums'],
+                        },
+                      ]}
+                    >
+                      {registroPrincipal.score !== null
+                        ? `${textoDataAssistido} · Sua nota ${registroPrincipal.score}`
+                        : textoDataAssistido}
+                    </Text>
+                  ) : null}
+
+                  {registroPrincipal.comment ? (
+                    <Cartao style={estilos.cartaoComentarioPessoal}>
+                      <Text
+                        style={[
+                          estilos.comentarioPessoalTexto,
+                          { color: tema.cor.texto, fontFamily: tema.fonte.texto },
+                        ]}
+                      >
+                        {registroPrincipal.comment}
+                      </Text>
+                    </Cartao>
+                  ) : null}
+
+                  {confirmandoDesmarcar ? (
+                    <Cartao style={estilos.cartaoConfirmacao}>
+                      <Text
+                        style={[
+                          estilos.confirmacaoTitulo,
+                          { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
+                        ]}
+                      >
+                        Remover de Assistidos?
+                      </Text>
+                      <View style={estilos.confirmacaoBotoes}>
+                        <Botao
+                          titulo="Cancelar"
+                          variante="secundario"
+                          onPress={() => setConfirmandoDesmarcar(false)}
+                          desabilitado={desmarcarAssistido.isPending}
+                        />
+                        <Botao
+                          titulo="Confirmar"
+                          variante="primario"
+                          onPress={() => {
+                            void confirmarRemocaoAssistido();
+                          }}
+                          carregando={desmarcarAssistido.isPending}
+                        />
+                      </View>
+                    </Cartao>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <View style={ehDesktop ? estilos.linhaBotoesDesktop : estilos.linhaBotoes}>
+                    <View style={ehDesktop ? undefined : estilos.colunaBotao}>
+                      <Botao
+                        titulo="Assistido"
+                        variante="primario"
+                        icone={<IconeCheck cor={tema.cor.sobreDestaque} />}
+                        onPress={() => {
+                          void aoTocarAssistido();
+                        }}
+                        carregando={marcarAssistido.isPending}
+                      />
+                    </View>
+                    <View style={ehDesktop ? undefined : estilos.colunaBotao}>
+                      <Botao
+                        titulo={
+                          estadoTitulo.naLista
+                            ? 'Na lista Quero assistir'
+                            : 'Incluir na lista'
+                        }
+                        variante="secundario"
+                        icone={
+                          estadoTitulo.naLista ? undefined : (
+                            <IconeMais cor={tema.cor.destaqueTexto} />
+                          )
+                        }
+                        onPress={() => {
+                          void aoTocarQueroAssistir();
+                        }}
+                        carregando={toggleQueroAssistir.isPending}
+                      />
+                    </View>
+                  </View>
+                  <Text
+                    style={[
+                      estilos.ajudaAcoes,
+                      { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                    ]}
+                  >
+                    Assistido abre a tela de nota. Incluir na lista guarda o título em Quero
+                    assistir.
+                  </Text>
+                </>
+              )}
+
+              {erroAcao ? (
+                <Text
+                  accessibilityRole="alert"
+                  style={[
+                    estilos.ajudaAcoes,
+                    { color: tema.cor.destaqueTexto, fontFamily: tema.fonte.textoSemi },
+                  ]}
+                >
+                  {erroAcao}
+                </Text>
+              ) : null}
             </View>
 
             <View style={ehTelaLarga ? estilos.colunasDesktop : estilos.colunasEmpilhadas}>
@@ -1002,7 +1215,7 @@ const estilos = StyleSheet.create({
     fontWeight: '600',
   },
   blocoAcoes: {
-    gap: 8,
+    gap: 10,
   },
   linhaBotoes: {
     flexDirection: 'row',
@@ -1019,6 +1232,24 @@ const estilos = StyleSheet.create({
   ajudaAcoes: {
     fontSize: 13,
     lineHeight: 18,
+  },
+  cartaoComentarioPessoal: {
+    padding: 14,
+  },
+  comentarioPessoalTexto: {
+    fontSize: 15,
+    lineHeight: 22,
+  },
+  cartaoConfirmacao: {
+    padding: 16,
+    gap: 12,
+  },
+  confirmacaoTitulo: {
+    fontSize: 15,
+  },
+  confirmacaoBotoes: {
+    flexDirection: 'row',
+    gap: 10,
   },
   colunasDesktop: {
     flexDirection: 'row',
