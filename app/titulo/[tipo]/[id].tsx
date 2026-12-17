@@ -17,6 +17,7 @@ import { Botao } from '../../../src/componentes/Botao';
 import { Cartao } from '../../../src/componentes/Cartao';
 import { FaixaDeNotas } from '../../../src/componentes/FaixaDeNotas';
 import { Poster } from '../../../src/componentes/Poster';
+import { ShellWeb } from '../../../src/componentes/ShellWeb';
 import {
   converterTipoRotaParaMedia,
   useNotasExternas,
@@ -31,9 +32,15 @@ import {
   formatarInteiroNota,
 } from '../../../src/dominio/notas';
 import { useTema } from '../../../src/temas/ThemeProvider';
+import { useResponsivo } from '../../../src/temas/useResponsivo';
 
 const BASE_URL_BACKDROP_TMDB = 'https://image.tmdb.org/t/p/w780';
 const MAX_RESENHAS_EXIBIDAS = 3;
+
+interface LinhaDetalhe {
+  rotulo: string;
+  valor: string;
+}
 
 function normalizarParametro(valor: string | string[] | undefined): string | undefined {
   return Array.isArray(valor) ? valor[0] : valor;
@@ -69,9 +76,60 @@ function formatarSubtituloTemporada(year: number | null, episodeCount: number): 
   return [year ? String(year) : '', episodios].filter(Boolean).join(' · ');
 }
 
+function montarLinhasDetalhes(titulo: DetalhesTitulo): LinhaDetalhe[] {
+  const linhas: LinhaDetalhe[] = [];
+
+  if (titulo.mediaType === 'movie') {
+    linhas.push({ rotulo: 'Tipo', valor: 'Filme' });
+    if (titulo.year) {
+      linhas.push({ rotulo: 'Lançamento', valor: String(titulo.year) });
+    }
+    const duracao = formatarDuracao(titulo.runtimeMinutes);
+    if (duracao) {
+      linhas.push({ rotulo: 'Duração', valor: duracao });
+    }
+    if (titulo.directorOrCreator) {
+      linhas.push({ rotulo: 'Direção', valor: titulo.directorOrCreator });
+    }
+  } else {
+    linhas.push({ rotulo: 'Tipo', valor: 'Série' });
+    if (titulo.year && titulo.endYear && titulo.endYear !== titulo.year) {
+      linhas.push({ rotulo: 'Exibição', valor: `${titulo.year} a ${titulo.endYear}` });
+    } else if (titulo.year) {
+      linhas.push({ rotulo: 'Exibição', valor: String(titulo.year) });
+    }
+    if (titulo.seasonCount && titulo.seasonCount > 0) {
+      linhas.push({
+        rotulo: 'Temporadas',
+        valor:
+          titulo.seasonCount === 1
+            ? '1 temporada'
+            : `${titulo.seasonCount} temporadas`,
+      });
+    }
+    if (titulo.directorOrCreator) {
+      linhas.push({ rotulo: 'Criação', valor: titulo.directorOrCreator });
+    }
+  }
+
+  if (titulo.genres.length > 0) {
+    linhas.push({ rotulo: 'Gêneros', valor: titulo.genres.join(', ') });
+  }
+
+  return linhas;
+}
+
+function agruparEmPares<T>(itens: readonly T[]): T[][] {
+  const pares: T[][] = [];
+  for (let i = 0; i < itens.length; i += 2) {
+    pares.push(itens.slice(i, i + 2));
+  }
+  return pares;
+}
+
 function IconeVoltar({ cor }: { cor: string }) {
   return (
-    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+    <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
       <Path
         d="M15 5l-7 7 7 7"
         stroke={cor}
@@ -124,13 +182,22 @@ function BotaoVoltar({ onPress }: { onPress: () => void }) {
       ]}
     >
       <IconeVoltar cor={tema.cor.texto} />
+      <Text
+        style={[
+          estilos.textoVoltar,
+          { color: tema.cor.texto, fontFamily: tema.fonte.texto },
+        ]}
+      >
+        Voltar
+      </Text>
     </Pressable>
   );
 }
 
-/** Tela 3 · Página do título: capa, 5 notas, sinopse, elenco, temporadas e resenhas traduzíveis. */
+/** Tela 3 · Página do título: capa, 5 notas, sinopse, elenco, temporadas, detalhes e resenhas traduzíveis. */
 export default function TituloScreen() {
   const { tema } = useTema();
+  const { ehDesktop, ehTelaLarga } = useResponsivo();
   const router = useRouter();
   const params = useLocalSearchParams<{ tipo?: string; id?: string }>();
 
@@ -170,278 +237,129 @@ export default function TituloScreen() {
     [tema],
   );
 
+  const estiloContainerResponsivo = useMemo(
+    () => ({
+      paddingHorizontal: ehDesktop ? 48 : 16,
+      paddingTop: ehDesktop ? 36 : 18,
+      gap: ehDesktop ? 28 : 18,
+    }),
+    [ehDesktop],
+  );
+
   if (parametrosValidos && (tituloQuery.isLoading || tituloQuery.isPending)) {
     return (
-      <SafeAreaView
-        edges={['top', 'bottom']}
-        style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}
-      >
-        <View style={estilos.containerEstado}>
-          <BotaoVoltar onPress={voltar} />
-          <View style={estilos.estadoCentral}>
-            <ActivityIndicator size="large" color={tema.cor.destaque} />
-            <Text
-              style={[
-                estilos.mensagemSuave,
-                { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
-              ]}
-            >
-              Carregando título...
-            </Text>
+      <ShellWeb abaAtiva="buscar">
+        <SafeAreaView
+          edges={['top', 'bottom']}
+          style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}
+        >
+          <View style={[estilos.containerEstado, estiloContainerResponsivo]}>
+            <BotaoVoltar onPress={voltar} />
+            <View style={estilos.estadoCentral}>
+              <ActivityIndicator size="large" color={tema.cor.destaque} />
+              <Text
+                style={[
+                  estilos.mensagemSuave,
+                  { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                ]}
+              >
+                Carregando título...
+              </Text>
+            </View>
           </View>
-        </View>
-      </SafeAreaView>
+        </SafeAreaView>
+      </ShellWeb>
     );
   }
 
   if (!parametrosValidos || tituloQuery.isError || !titulo) {
     return (
-      <SafeAreaView
-        edges={['top', 'bottom']}
-        style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}
-      >
-        <View style={estilos.containerEstado}>
-          <BotaoVoltar onPress={voltar} />
-          <View style={estilos.estadoCentral}>
-            <Text
-              style={[
-                estilos.mensagemErro,
-                { color: tema.cor.texto, fontFamily: tema.fonte.texto },
-              ]}
-            >
-              Não foi possível carregar este título
-            </Text>
-            {parametrosValidos ? (
-              <Botao
-                titulo="Tentar novamente"
-                onPress={() => {
-                  void tituloQuery.refetch();
-                }}
-              />
-            ) : null}
+      <ShellWeb abaAtiva="buscar">
+        <SafeAreaView
+          edges={['top', 'bottom']}
+          style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}
+        >
+          <View style={[estilos.containerEstado, estiloContainerResponsivo]}>
+            <BotaoVoltar onPress={voltar} />
+            <View style={estilos.estadoCentral}>
+              <Text
+                style={[
+                  estilos.mensagemErro,
+                  { color: tema.cor.texto, fontFamily: tema.fonte.texto },
+                ]}
+              >
+                Não foi possível carregar este título
+              </Text>
+              {parametrosValidos ? (
+                <Botao
+                  titulo="Tentar novamente"
+                  onPress={() => {
+                    void tituloQuery.refetch();
+                  }}
+                />
+              ) : null}
+            </View>
           </View>
-        </View>
-      </SafeAreaView>
+        </SafeAreaView>
+      </ShellWeb>
     );
   }
 
   const metadados = formatarMetadadosTitulo(titulo);
   const notasExternas = notasQuery.data ?? null;
   const resenhas = titulo.reviews.slice(0, MAX_RESENHAS_EXIBIDAS);
+  const linhasDetalhes = montarLinhasDetalhes(titulo);
+  const paresTemporadas = agruparEmPares(titulo.seasons);
 
-  return (
-    <SafeAreaView
-      edges={['top', 'bottom']}
-      style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}
-    >
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={estilos.conteudoScroll}
+  const blocoSinopse = (
+    <View style={estilos.secao}>
+      <Text
+        style={[
+          estilos.subtituloSecao,
+          { fontSize: ehDesktop ? 22 : 18 },
+          estiloTituloSecao,
+        ]}
       >
-        <View style={estilos.container}>
-          {titulo.backdropPath ? (
-            <View
-              style={[
-                estilos.cabecalhoBackdrop,
-                {
-                  borderRadius: tema.raio.cartao,
-                  backgroundColor: tema.cor.rebaixada,
-                },
-              ]}
-            >
-              <Image
-                source={{ uri: `${BASE_URL_BACKDROP_TMDB}${titulo.backdropPath}` }}
-                contentFit="cover"
-                accessibilityIgnoresInvertColors
-                style={estilos.imagemBackdrop}
-              />
-              <BotaoVoltar onPress={voltar} />
-            </View>
-          ) : (
-            <BotaoVoltar onPress={voltar} />
-          )}
+        Sinopse
+      </Text>
+      {titulo.overview ? (
+        <BlocoTraduzivel
+          textoOriginal={titulo.overview}
+          precisaTraduzir={titulo.overviewNeedsTranslation}
+          aoTraduzir={(texto) => traduzir.mutateAsync(texto)}
+          estiloTexto={{ color: tema.cor.textoSuave }}
+        />
+      ) : (
+        <Text
+          style={[
+            estilos.textoVazio,
+            { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+          ]}
+        >
+          Sinopse indisponível para este título.
+        </Text>
+      )}
+    </View>
+  );
 
-          <View style={estilos.hero}>
-            <Poster
-              caminho={titulo.posterPath}
-              largura={112}
-              altura={168}
-              textoAlternativo={`Capa de ${titulo.title}`}
-            />
-            <View style={estilos.heroInfo}>
-              <Text style={[estilos.tituloPrincipal, estiloTituloSecao]}>
-                {titulo.title}
-              </Text>
-              {metadados ? (
-                <Text
-                  style={[
-                    estilos.metadado,
-                    { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
-                  ]}
-                >
-                  {metadados}
-                </Text>
-              ) : null}
-              {titulo.directorOrCreator ? (
-                <Text
-                  style={[
-                    estilos.metadado,
-                    { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
-                  ]}
-                >
-                  {titulo.mediaType === 'movie'
-                    ? `Direção de ${titulo.directorOrCreator}`
-                    : `Criação de ${titulo.directorOrCreator}`}
-                </Text>
-              ) : null}
-              {titulo.genres.length > 0 ? (
-                <View style={estilos.generos}>
-                  {titulo.genres.map((genero) => (
-                    <View
-                      key={genero}
-                      style={[
-                        estilos.pilulaGenero,
-                        {
-                          backgroundColor: tema.cor.destaqueSuave,
-                          borderRadius: tema.raio.botao,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          estilos.textoGenero,
-                          {
-                            color: tema.cor.sobreDestaqueSuave,
-                            fontFamily: tema.fonte.texto,
-                          },
-                        ]}
-                      >
-                        {genero}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              ) : null}
-            </View>
-          </View>
+  const blocoTemporadas =
+    titulo.mediaType === 'tv' && titulo.seasons.length > 0 ? (
+      <View style={estilos.secao}>
+        <Text
+          style={[
+            estilos.subtituloSecao,
+            { fontSize: ehDesktop ? 22 : 18 },
+            estiloTituloSecao,
+          ]}
+        >
+          Temporadas
+        </Text>
 
-          <FaixaDeNotas
-            imdbRating={notasExternas?.imdbRating ?? null}
-            imdbVotes={notasExternas?.imdbVotes ?? null}
-            rottenTomatoes={notasExternas?.rottenTomatoes ?? null}
-            metacritic={notasExternas?.metacritic ?? null}
-            tmdbVoteAverage={titulo.tmdbVoteAverage}
-            minhaNota={null}
-          />
-
-          <View style={estilos.blocoAcoes}>
-            <View style={estilos.linhaBotoes}>
-              <View style={estilos.colunaBotao}>
-                <Botao
-                  titulo="Assistido"
-                  variante="primario"
-                  icone={<IconeCheck cor={tema.cor.sobreDestaque} />}
-                  onPress={() => {}}
-                />
-              </View>
-              <View style={estilos.colunaBotao}>
-                <Botao
-                  titulo="Incluir na lista"
-                  variante="secundario"
-                  icone={<IconeMais cor={tema.cor.destaqueTexto} />}
-                  onPress={() => {}}
-                />
-              </View>
-            </View>
-            <Text
-              style={[
-                estilos.ajudaAcoes,
-                { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
-              ]}
-            >
-              Assistido abre a tela de nota. Incluir na lista guarda o título em Quero
-              assistir.
-            </Text>
-          </View>
-
-          <View style={estilos.secao}>
-            <Text style={[estilos.subtituloSecao, estiloTituloSecao]}>Sinopse</Text>
-            {titulo.overview ? (
-              <BlocoTraduzivel
-                textoOriginal={titulo.overview}
-                precisaTraduzir={titulo.overviewNeedsTranslation}
-                aoTraduzir={(texto) => traduzir.mutateAsync(texto)}
-                estiloTexto={{ color: tema.cor.textoSuave }}
-              />
-            ) : (
-              <Text
-                style={[
-                  estilos.textoVazio,
-                  { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
-                ]}
-              >
-                Sinopse indisponível para este título.
-              </Text>
-            )}
-          </View>
-
-          {titulo.cast.length > 0 ? (
-            <View style={estilos.secao}>
-              <Text style={[estilos.subtituloSecao, estiloTituloSecao]}>Elenco</Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={estilos.elencoLista}
-              >
-                {titulo.cast.map((ator) => (
-                  <Pressable
-                    key={ator.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Ver filmografia de ${ator.name}`}
-                    onPress={() => router.push(`/pessoa/${ator.id}`)}
-                    style={({ pressed }) => [
-                      estilos.elencoItem,
-                      pressed && estilos.pressionado,
-                    ]}
-                  >
-                    <Poster
-                      caminho={ator.profilePath}
-                      largura={60}
-                      altura={60}
-                      circular
-                      textoAlternativo={`Foto de ${ator.name}`}
-                    />
-                    <Text
-                      numberOfLines={2}
-                      style={[
-                        estilos.elencoNome,
-                        { color: tema.cor.texto, fontFamily: tema.fonte.texto },
-                      ]}
-                    >
-                      {ator.name}
-                    </Text>
-                    {ator.character ? (
-                      <Text
-                        numberOfLines={2}
-                        style={[
-                          estilos.elencoPersonagem,
-                          { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
-                        ]}
-                      >
-                        {ator.character}
-                      </Text>
-                    ) : null}
-                  </Pressable>
-                ))}
-              </ScrollView>
-            </View>
-          ) : null}
-
-          {titulo.mediaType === 'tv' && titulo.seasons.length > 0 ? (
-            <View style={estilos.secao}>
-              <Text style={[estilos.subtituloSecao, estiloTituloSecao]}>Temporadas</Text>
-              <View style={estilos.listaVertical}>
-                {titulo.seasons.map((temporada) => {
+        {ehDesktop ? (
+          <View style={estilos.listaVertical}>
+            {paresTemporadas.map((par, indicePar) => (
+              <View key={`par-${indicePar}`} style={estilos.temporadasLinhaDesktop}>
+                {par.map((temporada) => {
                   const subtituloTemporada = formatarSubtituloTemporada(
                     temporada.year,
                     temporada.episodeCount,
@@ -454,11 +372,32 @@ export default function TituloScreen() {
                       accessibilityLabel={`Dar nota para Temporada ${temporada.seasonNumber}`}
                       onPress={() => {}}
                       style={({ pressed }) => [
-                        estilos.temporadaPressionavel,
+                        estilos.temporadaItemDesktop,
                         pressed && estilos.pressionado,
                       ]}
                     >
                       <Cartao style={estilos.temporadaCartao}>
+                        <View
+                          style={[
+                            estilos.temporadaBadge,
+                            {
+                              backgroundColor: tema.cor.destaqueSuave,
+                              borderRadius: tema.raio.pequeno,
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              estilos.temporadaBadgeTexto,
+                              {
+                                color: tema.cor.sobreDestaqueSuave,
+                                fontFamily: tema.fonte.titulo,
+                              },
+                            ]}
+                          >
+                            {`T${temporada.seasonNumber}`}
+                          </Text>
+                        </View>
                         <View style={estilos.temporadaTexto}>
                           <Text
                             style={[
@@ -497,53 +436,476 @@ export default function TituloScreen() {
                     </Pressable>
                   );
                 })}
+                {par.length === 1 ? <View style={estilos.temporadaItemDesktop} /> : null}
               </View>
-            </View>
-          ) : null}
+            ))}
+          </View>
+        ) : (
+          <View style={estilos.listaVertical}>
+            {titulo.seasons.map((temporada) => {
+              const subtituloTemporada = formatarSubtituloTemporada(
+                temporada.year,
+                temporada.episodeCount,
+              );
 
-          <View style={estilos.secao}>
-            <Text style={[estilos.subtituloSecao, estiloTituloSecao]}>Resenhas</Text>
-            {resenhas.length === 0 ? (
-              <Text
-                style={[
-                  estilos.textoVazio,
-                  { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
-                ]}
-              >
-                Ainda não há resenhas para este título.
-              </Text>
-            ) : (
-              <View style={estilos.listaVertical}>
-                {resenhas.map((resenha) => {
-                  const cabecalhoResenha =
-                    resenha.rating !== null
-                      ? `${resenha.author} · nota ${formatarInteiroNota(resenha.rating)}`
-                      : resenha.author;
-
-                  return (
-                    <Cartao key={resenha.id} style={estilos.resenhaCartao}>
+              return (
+                <Pressable
+                  key={temporada.seasonNumber}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Dar nota para Temporada ${temporada.seasonNumber}`}
+                  onPress={() => {}}
+                  style={({ pressed }) => [
+                    estilos.temporadaPressionavel,
+                    pressed && estilos.pressionado,
+                  ]}
+                >
+                  <Cartao style={estilos.temporadaCartao}>
+                    <View style={estilos.temporadaTexto}>
                       <Text
                         style={[
-                          estilos.resenhaAutor,
+                          estilos.temporadaTitulo,
                           { color: tema.cor.texto, fontFamily: tema.fonte.texto },
                         ]}
                       >
-                        {cabecalhoResenha}
+                        {`Temporada ${temporada.seasonNumber}`}
                       </Text>
-                      <BlocoTraduzivel
-                        textoOriginal={resenha.content}
-                        precisaTraduzir={resenha.needsTranslation}
-                        aoTraduzir={(texto) => traduzir.mutateAsync(texto)}
-                      />
-                    </Cartao>
-                  );
-                })}
-              </View>
-            )}
+                      {subtituloTemporada ? (
+                        <Text
+                          style={[
+                            estilos.temporadaSubtitulo,
+                            {
+                              color: tema.cor.textoSuave,
+                              fontFamily: tema.fonte.texto,
+                            },
+                          ]}
+                        >
+                          {subtituloTemporada}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <Text
+                      style={[
+                        estilos.temporadaAcao,
+                        {
+                          color: tema.cor.destaqueTexto,
+                          fontFamily: tema.fonte.texto,
+                        },
+                      ]}
+                    >
+                      Dar nota
+                    </Text>
+                  </Cartao>
+                </Pressable>
+              );
+            })}
           </View>
+        )}
+      </View>
+    ) : null;
+
+  const blocoElenco =
+    titulo.cast.length > 0 ? (
+      <View style={estilos.secao}>
+        <Text
+          style={[
+            estilos.subtituloSecao,
+            { fontSize: ehDesktop ? 22 : 18 },
+            estiloTituloSecao,
+          ]}
+        >
+          Elenco
+        </Text>
+
+        {ehDesktop ? (
+          <View style={estilos.elencoGradeDesktop}>
+            {titulo.cast.map((ator) => (
+              <Pressable
+                key={ator.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Ver filmografia de ${ator.name}`}
+                onPress={() => router.push(`/pessoa/${ator.id}`)}
+                style={({ pressed }) => [
+                  estilos.elencoItemDesktop,
+                  pressed && estilos.pressionado,
+                ]}
+              >
+                <Poster
+                  caminho={ator.profilePath}
+                  largura={88}
+                  altura={88}
+                  circular
+                  textoAlternativo={`Foto de ${ator.name}`}
+                />
+                <Text
+                  numberOfLines={2}
+                  style={[
+                    estilos.elencoNomeDesktop,
+                    { color: tema.cor.texto, fontFamily: tema.fonte.texto },
+                  ]}
+                >
+                  {ator.name}
+                </Text>
+                {ator.character ? (
+                  <Text
+                    numberOfLines={2}
+                    style={[
+                      estilos.elencoPersonagemDesktop,
+                      { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                    ]}
+                  >
+                    {ator.character}
+                  </Text>
+                ) : null}
+              </Pressable>
+            ))}
+          </View>
+        ) : (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={estilos.elencoLista}
+          >
+            {titulo.cast.map((ator) => (
+              <Pressable
+                key={ator.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Ver filmografia de ${ator.name}`}
+                onPress={() => router.push(`/pessoa/${ator.id}`)}
+                style={({ pressed }) => [
+                  estilos.elencoItem,
+                  pressed && estilos.pressionado,
+                ]}
+              >
+                <Poster
+                  caminho={ator.profilePath}
+                  largura={60}
+                  altura={60}
+                  circular
+                  textoAlternativo={`Foto de ${ator.name}`}
+                />
+                <Text
+                  numberOfLines={2}
+                  style={[
+                    estilos.elencoNome,
+                    { color: tema.cor.texto, fontFamily: tema.fonte.texto },
+                  ]}
+                >
+                  {ator.name}
+                </Text>
+                {ator.character ? (
+                  <Text
+                    numberOfLines={2}
+                    style={[
+                      estilos.elencoPersonagem,
+                      { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                    ]}
+                  >
+                    {ator.character}
+                  </Text>
+                ) : null}
+              </Pressable>
+            ))}
+          </ScrollView>
+        )}
+      </View>
+    ) : null;
+
+  const blocoResenhas = (
+    <View style={estilos.secao}>
+      <Text
+        style={[
+          estilos.subtituloSecao,
+          { fontSize: ehDesktop ? 22 : 18 },
+          estiloTituloSecao,
+        ]}
+      >
+        Resenhas
+      </Text>
+      {resenhas.length === 0 ? (
+        <Text
+          style={[
+            estilos.textoVazio,
+            { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+          ]}
+        >
+          Ainda não há resenhas para este título.
+        </Text>
+      ) : (
+        <View style={estilos.listaVertical}>
+          {resenhas.map((resenha) => {
+            const cabecalhoResenha =
+              resenha.rating !== null
+                ? `${resenha.author} · nota ${formatarInteiroNota(resenha.rating)}`
+                : resenha.author;
+
+            return (
+              <Cartao key={resenha.id} style={estilos.resenhaCartao}>
+                <Text
+                  style={[
+                    estilos.resenhaAutor,
+                    { color: tema.cor.texto, fontFamily: tema.fonte.texto },
+                  ]}
+                >
+                  {cabecalhoResenha}
+                </Text>
+                <BlocoTraduzivel
+                  textoOriginal={resenha.content}
+                  precisaTraduzir={resenha.needsTranslation}
+                  aoTraduzir={(texto) => traduzir.mutateAsync(texto)}
+                />
+              </Cartao>
+            );
+          })}
         </View>
-      </ScrollView>
-    </SafeAreaView>
+      )}
+    </View>
+  );
+
+  const blocoDetalhes = (
+    <Cartao style={estilos.detalhesCartao}>
+      <Text style={[estilos.detalhesTitulo, estiloTituloSecao]}>Detalhes</Text>
+      <View style={estilos.detalhesLista}>
+        {linhasDetalhes.map((linha, indice) => {
+          const ehUltima = indice === linhasDetalhes.length - 1;
+          return (
+            <View
+              key={linha.rotulo}
+              style={[
+                estilos.detalhesLinha,
+                !ehUltima && {
+                  borderBottomWidth: 1,
+                  borderBottomColor: tema.cor.borda,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  estilos.detalhesRotulo,
+                  { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                ]}
+              >
+                {linha.rotulo}
+              </Text>
+              <Text
+                style={[
+                  estilos.detalhesValor,
+                  { color: tema.cor.texto, fontFamily: tema.fonte.texto },
+                ]}
+              >
+                {linha.valor}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+    </Cartao>
+  );
+
+  return (
+    <ShellWeb abaAtiva="buscar">
+      <SafeAreaView
+        edges={['top', 'bottom']}
+        style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}
+      >
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={estilos.conteudoScroll}
+        >
+          <View style={[estilos.container, estiloContainerResponsivo]}>
+            <BotaoVoltar onPress={voltar} />
+
+            {titulo.backdropPath ? (
+              <View
+                style={[
+                  estilos.cabecalhoBackdrop,
+                  {
+                    height: ehDesktop ? 300 : 180,
+                    borderRadius: tema.raio.cartao,
+                    backgroundColor: tema.cor.rebaixada,
+                  },
+                ]}
+              >
+                <Image
+                  source={{ uri: `${BASE_URL_BACKDROP_TMDB}${titulo.backdropPath}` }}
+                  contentFit="cover"
+                  accessibilityIgnoresInvertColors
+                  style={estilos.imagemBackdrop}
+                />
+              </View>
+            ) : null}
+
+            <View
+              style={[
+                estilos.hero,
+                {
+                  gap: ehDesktop ? 32 : 16,
+                  alignItems: ehDesktop ? 'flex-end' : 'flex-start',
+                },
+                titulo.backdropPath
+                  ? {
+                      marginTop: ehDesktop ? -120 : -56,
+                      paddingHorizontal: ehDesktop ? 28 : 12,
+                    }
+                  : null,
+              ]}
+            >
+              <View
+                style={[
+                  estilos.molduraPoster,
+                  {
+                    borderColor: tema.cor.fundo,
+                    backgroundColor: tema.cor.fundo,
+                    borderRadius: tema.raio.pequeno + 4,
+                  },
+                ]}
+              >
+                <Poster
+                  caminho={titulo.posterPath}
+                  largura={ehDesktop ? 200 : 112}
+                  altura={ehDesktop ? 300 : 168}
+                  textoAlternativo={`Capa de ${titulo.title}`}
+                />
+              </View>
+              <View style={estilos.heroInfo}>
+                <Text
+                  style={[
+                    estilos.tituloPrincipal,
+                    {
+                      fontSize: ehDesktop ? 48 : 28,
+                      lineHeight: ehDesktop ? 52 : 32,
+                    },
+                    estiloTituloSecao,
+                  ]}
+                >
+                  {titulo.title}
+                </Text>
+                {metadados ? (
+                  <Text
+                    style={[
+                      estilos.metadado,
+                      {
+                        fontSize: ehDesktop ? 16 : 14,
+                        color: tema.cor.textoSuave,
+                        fontFamily: tema.fonte.texto,
+                      },
+                    ]}
+                  >
+                    {metadados}
+                  </Text>
+                ) : null}
+                {titulo.directorOrCreator ? (
+                  <Text
+                    style={[
+                      estilos.metadado,
+                      {
+                        fontSize: ehDesktop ? 16 : 14,
+                        color: tema.cor.textoSuave,
+                        fontFamily: tema.fonte.texto,
+                      },
+                    ]}
+                  >
+                    {titulo.mediaType === 'movie'
+                      ? `Direção de ${titulo.directorOrCreator}`
+                      : `Criação de ${titulo.directorOrCreator}`}
+                  </Text>
+                ) : null}
+                {titulo.genres.length > 0 ? (
+                  <View style={estilos.generos}>
+                    {titulo.genres.map((genero) => (
+                      <View
+                        key={genero}
+                        style={[
+                          estilos.pilulaGenero,
+                          {
+                            backgroundColor: tema.cor.destaqueSuave,
+                            borderRadius: tema.raio.botao,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            estilos.textoGenero,
+                            {
+                              color: tema.cor.sobreDestaqueSuave,
+                              fontFamily: tema.fonte.texto,
+                            },
+                          ]}
+                        >
+                          {genero}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            </View>
+
+            <FaixaDeNotas
+              imdbRating={notasExternas?.imdbRating ?? null}
+              imdbVotes={notasExternas?.imdbVotes ?? null}
+              rottenTomatoes={notasExternas?.rottenTomatoes ?? null}
+              metacritic={notasExternas?.metacritic ?? null}
+              tmdbVoteAverage={titulo.tmdbVoteAverage}
+              minhaNota={null}
+            />
+
+            <View style={estilos.blocoAcoes}>
+              <View style={ehDesktop ? estilos.linhaBotoesDesktop : estilos.linhaBotoes}>
+                <View style={ehDesktop ? undefined : estilos.colunaBotao}>
+                  <Botao
+                    titulo="Assistido"
+                    variante="primario"
+                    icone={<IconeCheck cor={tema.cor.sobreDestaque} />}
+                    onPress={() => {}}
+                  />
+                </View>
+                <View style={ehDesktop ? undefined : estilos.colunaBotao}>
+                  <Botao
+                    titulo="Incluir na lista"
+                    variante="secundario"
+                    icone={<IconeMais cor={tema.cor.destaqueTexto} />}
+                    onPress={() => {}}
+                  />
+                </View>
+              </View>
+              <Text
+                style={[
+                  estilos.ajudaAcoes,
+                  { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                ]}
+              >
+                Assistido abre a tela de nota. Incluir na lista guarda o título em Quero
+                assistir.
+              </Text>
+            </View>
+
+            <View style={ehTelaLarga ? estilos.colunasDesktop : estilos.colunasEmpilhadas}>
+              <View
+                style={[
+                  estilos.colunaPrincipal,
+                  ehTelaLarga ? estilos.colunaPrincipalLarga : null,
+                ]}
+              >
+                {blocoSinopse}
+                {blocoTemporadas}
+                {blocoElenco}
+                {blocoResenhas}
+              </View>
+
+              <View
+                style={
+                  ehTelaLarga
+                    ? estilos.colunaDetalhesLarga
+                    : estilos.colunaDetalhesEmpilhada
+                }
+              >
+                {blocoDetalhes}
+              </View>
+            </View>
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    </ShellWeb>
   );
 }
 
@@ -552,24 +914,18 @@ const estilos = StyleSheet.create({
     flex: 1,
   },
   conteudoScroll: {
-    paddingBottom: 32,
+    paddingBottom: 56,
   },
   container: {
     width: '100%',
-    maxWidth: 720,
+    maxWidth: 1160,
     alignSelf: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 18,
-    gap: 18,
   },
   containerEstado: {
     flex: 1,
     width: '100%',
-    maxWidth: 720,
+    maxWidth: 1160,
     alignSelf: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 18,
-    gap: 18,
   },
   estadoCentral: {
     flex: 1,
@@ -578,36 +934,42 @@ const estilos = StyleSheet.create({
     gap: 14,
   },
   cabecalhoBackdrop: {
-    height: 120,
+    width: '100%',
     overflow: 'hidden',
-    padding: 12,
-    justifyContent: 'flex-start',
-    alignItems: 'flex-start',
   },
   imagemBackdrop: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    opacity: 0.28,
+    width: '100%',
+    height: '100%',
+    opacity: 0.45,
   },
   botaoVoltar: {
-    width: 44,
-    height: 44,
+    minWidth: 44,
+    minHeight: 44,
+    alignSelf: 'flex-start',
     borderWidth: 1,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
+  },
+  textoVoltar: {
+    fontSize: 15,
+    fontWeight: '600',
   },
   pressionado: {
     opacity: 0.85,
   },
   hero: {
     flexDirection: 'row',
-    gap: 16,
+  },
+  molduraPoster: {
+    borderWidth: 4,
+    overflow: 'hidden',
   },
   heroInfo: {
     flex: 1,
+    minWidth: 0,
     gap: 8,
   },
   tituloPrincipal: {
@@ -616,16 +978,17 @@ const estilos = StyleSheet.create({
   },
   metadado: {
     fontSize: 14,
-    lineHeight: 20,
+    lineHeight: 22,
   },
   generos: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
+    gap: 8,
+    marginTop: 4,
   },
   pilulaGenero: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
   },
   textoGenero: {
     fontSize: 13,
@@ -638,6 +1001,11 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
   },
+  linhaBotoesDesktop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
   colunaBotao: {
     flex: 1,
   },
@@ -645,8 +1013,30 @@ const estilos = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
+  colunasDesktop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 40,
+  },
+  colunasEmpilhadas: {
+    flexDirection: 'column',
+    gap: 24,
+  },
+  colunaPrincipal: {
+    gap: 32,
+  },
+  colunaPrincipalLarga: {
+    flex: 1,
+    minWidth: 0,
+  },
+  colunaDetalhesLarga: {
+    width: 320,
+  },
+  colunaDetalhesEmpilhada: {
+    width: '100%',
+  },
   secao: {
-    gap: 10,
+    gap: 12,
   },
   subtituloSecao: {
     fontSize: 18,
@@ -675,19 +1065,61 @@ const estilos = StyleSheet.create({
     lineHeight: 14,
     textAlign: 'center',
   },
+  elencoGradeDesktop: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 20,
+  },
+  elencoItemDesktop: {
+    width: 112,
+    minHeight: 44,
+    alignItems: 'center',
+    gap: 8,
+  },
+  elencoNomeDesktop: {
+    fontSize: 14,
+    fontWeight: '600',
+    lineHeight: 18,
+    textAlign: 'center',
+  },
+  elencoPersonagemDesktop: {
+    fontSize: 13,
+    lineHeight: 17,
+    textAlign: 'center',
+  },
   listaVertical: {
-    gap: 10,
+    gap: 12,
+  },
+  temporadasLinhaDesktop: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  temporadaItemDesktop: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 44,
   },
   temporadaPressionavel: {
     minHeight: 44,
   },
   temporadaCartao: {
-    paddingVertical: 12,
-    paddingHorizontal: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
+  },
+  temporadaBadge: {
+    minWidth: 40,
+    height: 40,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  temporadaBadgeTexto: {
+    fontSize: 14,
+    fontWeight: '700',
   },
   temporadaTexto: {
     flex: 1,
@@ -705,12 +1137,37 @@ const estilos = StyleSheet.create({
     fontWeight: '600',
   },
   resenhaCartao: {
-    padding: 14,
+    padding: 16,
     gap: 10,
   },
   resenhaAutor: {
     fontSize: 14,
     fontWeight: '600',
+  },
+  detalhesCartao: {
+    padding: 20,
+    gap: 14,
+  },
+  detalhesTitulo: {
+    fontSize: 20,
+  },
+  detalhesLista: {
+    gap: 0,
+  },
+  detalhesLinha: {
+    paddingVertical: 10,
+    gap: 2,
+  },
+  detalhesRotulo: {
+    fontSize: 12,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  detalhesValor: {
+    fontSize: 15,
+    lineHeight: 21,
+    fontWeight: '500',
   },
   mensagemSuave: {
     fontSize: 15,

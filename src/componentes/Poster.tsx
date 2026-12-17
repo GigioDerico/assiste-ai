@@ -13,6 +13,7 @@ export interface PosterProps {
   largura: number;
   altura: number;
   circular?: boolean;
+  preencher?: boolean;
   textoAlternativo: string;
 }
 
@@ -22,11 +23,19 @@ export function Poster({
   largura,
   altura,
   circular = false,
+  preencher = false,
   textoAlternativo,
 }: PosterProps) {
   const { tema } = useTema();
-  const raio = circular ? Math.min(largura, altura) / 2 : tema.raio.pequeno;
+  const raio = circular
+    ? preencher
+      ? 999
+      : Math.min(largura, altura) / 2
+    : tema.raio.pequeno;
   const tamanhoIcone = Math.max(20, Math.round(Math.min(largura, altura) * 0.36));
+  const estiloDimensoes = preencher
+    ? { width: '100%' as const, aspectRatio: circular ? 1 : 2 / 3 }
+    : { width: largura, height: altura };
 
   if (caminho) {
     return (
@@ -36,9 +45,8 @@ export function Poster({
         accessibilityLabel={textoAlternativo}
         style={[
           estilos.imagem,
+          estiloDimensoes,
           {
-            width: largura,
-            height: altura,
             borderRadius: raio,
             backgroundColor: tema.cor.rebaixada,
           },
@@ -54,9 +62,8 @@ export function Poster({
       accessibilityLabel={textoAlternativo}
       style={[
         estilos.placeholder,
+        estiloDimensoes,
         {
-          width: largura,
-          height: altura,
           borderRadius: raio,
           backgroundColor: tema.cor.rebaixada,
           borderColor: tema.cor.borda,

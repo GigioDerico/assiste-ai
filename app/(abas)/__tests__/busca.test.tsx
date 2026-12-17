@@ -167,7 +167,7 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
     const estiloTudo = StyleSheet.flatten(
       screen.getByRole('button', { name: 'Tudo' }).props.style,
     );
-    expect(estiloTudo.backgroundColor).toBe(temaNeutro.cor.destaque);
+    expect(estiloTudo.backgroundColor).toBe(temaNeutro.cor.destaqueSuave);
 
     await fireEvent.press(screen.getByText('Oppenheimer'));
     expect(mockPush).toHaveBeenCalledWith('/titulo/filme/872585');
@@ -283,6 +283,9 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
 
     const input = screen.getByLabelText('Buscar filmes, séries e pessoas');
     await fireEvent.changeText(input, 'cillian');
+
+    expect(screen.getAllByText('Pessoas').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('Filmes e séries')).toBeTruthy();
 
     expect(screen.getByText('Cillian Murphy')).toBeTruthy();
     expect(screen.getByText('Ator · Oppenheimer, Peaky Blinders')).toBeTruthy();

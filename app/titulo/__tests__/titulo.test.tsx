@@ -12,6 +12,7 @@ import {
   type NotasExternas,
 } from '../../../src/dados/consultas/titulo';
 import { ThemeProvider } from '../../../src/temas/ThemeProvider';
+import * as responsivo from '../../../src/temas/useResponsivo';
 import TituloScreen from '../[tipo]/[id]';
 
 const mockBack = jest.fn();
@@ -175,6 +176,12 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
   beforeEach(async () => {
     await AsyncStorage.clear();
     jest.clearAllMocks();
+    jest.spyOn(responsivo, 'useResponsivo').mockReturnValue({
+      largura: 390,
+      altura: 844,
+      ehDesktop: false,
+      ehTelaLarga: false,
+    });
 
     mockCanGoBack.mockReturnValue(true);
     mockUseLocalSearchParams.mockReturnValue({ tipo: 'filme', id: '872585' });
@@ -183,6 +190,10 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
     mockUseTraduzirTexto.mockReturnValue({
       mutateAsync: mockMutateAsync,
     } as unknown as ReturnType<typeof useTraduzirTexto>);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   test('exibe carregamento e botão Voltar >= 44px antes de concluir busca do título', async () => {
@@ -200,8 +211,8 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
     expect(screen.getByText('Carregando título...')).toBeTruthy();
     const botaoVoltar = screen.getByRole('button', { name: 'Voltar' });
     const estiloVoltar = StyleSheet.flatten(botaoVoltar.props.style);
-    expect(estiloVoltar.width).toBeGreaterThanOrEqual(44);
-    expect(estiloVoltar.height).toBeGreaterThanOrEqual(44);
+    expect(estiloVoltar.minWidth ?? estiloVoltar.width).toBeGreaterThanOrEqual(44);
+    expect(estiloVoltar.minHeight ?? estiloVoltar.height).toBeGreaterThanOrEqual(44);
     expect(mockUseRegistrarVistoPorUltimo).toHaveBeenCalledWith('movie', 872585, false);
   });
 
@@ -326,7 +337,7 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
     expect(screen.getByText('Série · 2013 a 2022 · 6 temporadas')).toBeTruthy();
     expect(screen.getByText('Criação de Steven Knight')).toBeTruthy();
 
-    expect(screen.getByText('Temporadas')).toBeTruthy();
+    expect(screen.getAllByText('Temporadas').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('Temporada 1')).toBeTruthy();
     expect(screen.getByText('Temporada 6')).toBeTruthy();
     expect(screen.getByText('2013 · 6 episódios')).toBeTruthy();
@@ -378,5 +389,31 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
       expect(screen.getByText('Não foi possível traduzir agora.')).toBeTruthy();
     });
     expect(screen.getByText(OPPENHEIMER.reviews[0].content)).toBeTruthy();
+  });
+
+  test('no desktop (> 1080px) exibe barra lateral e cartão Detalhes na segunda coluna', async () => {
+    jest.spyOn(responsivo, 'useResponsivo').mockReturnValue({
+      largura: 1280,
+      altura: 800,
+      ehDesktop: true,
+      ehTelaLarga: true,
+    });
+    mockUseTituloDetalhes.mockReturnValue(
+      criarQueryResultado<DetalhesTitulo>({ data: OPPENHEIMER }) as unknown as ReturnType<
+        typeof useTituloDetalhes
+      >,
+    );
+    mockUseNotasExternas.mockReturnValue(
+      criarQueryResultado<NotasExternas | null>({
+        data: NOTAS_OPPENHEIMER,
+      }) as unknown as ReturnType<typeof useNotasExternas>,
+    );
+
+    await renderizarTela();
+
+    expect(screen.getByTestId('sidebar-desktop')).toBeTruthy();
+    expect(screen.getByText('Detalhes')).toBeTruthy();
+    expect(screen.getByText('Christopher Nolan')).toBeTruthy();
+    expect(screen.getByText('Drama, História')).toBeTruthy();
   });
 });

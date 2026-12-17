@@ -8,6 +8,7 @@ import {
   formatarVotosImdb,
 } from '../dominio/notas';
 import { useTema } from '../temas/ThemeProvider';
+import { useResponsivo } from '../temas/useResponsivo';
 
 /** Propriedades aceitas pelo componente `FaixaDeNotas`. */
 export interface FaixaDeNotasProps {
@@ -23,7 +24,8 @@ interface ItemNota {
   chave: string;
   valor: string;
   rotulo: string;
-  destacar?: boolean;
+  ehMinhaNota?: boolean;
+  destacarValor?: boolean;
 }
 
 /** Grade de 5 cards com notas externas e a nota pessoal do usuário. */
@@ -36,6 +38,7 @@ export function FaixaDeNotas({
   minhaNota,
 }: FaixaDeNotasProps) {
   const { tema } = useTema();
+  const { ehDesktop } = useResponsivo();
 
   const itens: ItemNota[] = [
     {
@@ -62,50 +65,61 @@ export function FaixaDeNotas({
       chave: 'minha-nota',
       valor: formatarInteiroNota(minhaNota),
       rotulo: 'Sua nota',
-      destacar: minhaNota !== null && Number.isFinite(minhaNota),
+      ehMinhaNota: true,
+      destacarValor: minhaNota !== null && Number.isFinite(minhaNota),
     },
   ];
 
   return (
-    <View style={estilos.grade}>
-      {itens.map((item) => (
-        <View
-          key={item.chave}
-          testID="cartao-nota"
-          style={[
-            estilos.cartao,
-            {
-              backgroundColor: tema.cor.superficie,
-              borderColor: tema.cor.borda,
-              borderRadius: tema.raio.pequeno,
-            },
-          ]}
-        >
-          <Text
+    <View style={[estilos.grade, ehDesktop ? estilos.gradeDesktop : estilos.gradeMobile]}>
+      {itens.map((item) => {
+        const destacarCard = Boolean(item.ehMinhaNota);
+
+        return (
+          <View
+            key={item.chave}
+            testID="cartao-nota"
             style={[
-              estilos.valor,
+              estilos.cartao,
+              ehDesktop ? estilos.cartaoDesktop : estilos.cartaoMobile,
               {
-                color: item.destacar ? tema.cor.destaqueTexto : tema.cor.texto,
-                fontFamily: tema.fonte.titulo,
-                fontWeight: tema.fonte.tituloPeso,
+                backgroundColor: tema.cor.superficie,
+                borderColor: destacarCard ? tema.cor.destaqueTexto : tema.cor.borda,
+                borderWidth: destacarCard ? 2 : 1,
+                borderRadius: tema.raio.pequeno,
               },
             ]}
           >
-            {item.valor}
-          </Text>
-          <Text
-            style={[
-              estilos.rotulo,
-              {
-                color: tema.cor.textoSuave,
-                fontFamily: tema.fonte.texto,
-              },
-            ]}
-          >
-            {item.rotulo}
-          </Text>
-        </View>
-      ))}
+            <Text
+              style={[
+                estilos.valor,
+                {
+                  fontSize: ehDesktop ? 28 : 22,
+                  color:
+                    item.destacarValor || destacarCard
+                      ? tema.cor.destaqueTexto
+                      : tema.cor.texto,
+                  fontFamily: tema.fonte.titulo,
+                  fontWeight: tema.fonte.tituloPeso,
+                },
+              ]}
+            >
+              {item.valor}
+            </Text>
+            <Text
+              style={[
+                estilos.rotulo,
+                {
+                  color: tema.cor.textoSuave,
+                  fontFamily: tema.fonte.texto,
+                },
+              ]}
+            >
+              {item.rotulo}
+            </Text>
+          </View>
+        );
+      })}
     </View>
   );
 }
@@ -113,16 +127,29 @@ export function FaixaDeNotas({
 const estilos = StyleSheet.create({
   grade: {
     flexDirection: 'row',
+  },
+  gradeDesktop: {
+    flexWrap: 'nowrap',
+    gap: 12,
+  },
+  gradeMobile: {
     flexWrap: 'wrap',
     gap: 8,
   },
   cartao: {
+    gap: 2,
+  },
+  cartaoDesktop: {
+    flex: 1,
+    minWidth: 0,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+  },
+  cartaoMobile: {
     flexBasis: '47%',
     flexGrow: 1,
-    borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    gap: 2,
   },
   valor: {
     fontSize: 22,

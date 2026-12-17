@@ -1,7 +1,6 @@
-import React, { useCallback, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  FlatList,
   Platform,
   Pressable,
   ScrollView,
@@ -29,6 +28,7 @@ import {
   type ItemBusca,
 } from '../../src/dominio/busca';
 import { useTema } from '../../src/temas/ThemeProvider';
+import { useResponsivo } from '../../src/temas/useResponsivo';
 
 const FILTROS: ReadonlyArray<{ id: FiltroBusca; rotulo: string }> = [
   { id: 'all', rotulo: 'Tudo' },
@@ -52,8 +52,12 @@ function textoAlternativoItem(item: ItemBusca): string {
   return item.kind === 'person' ? `Foto de ${item.title}` : `Capa de ${item.title}`;
 }
 
-function dicaAcaoItem(item: ItemBusca): string {
-  return item.kind === 'person' ? 'Ver filmografia' : 'Abrir página';
+function agruparEmLinhas<T>(itens: readonly T[], colunas: number): T[][] {
+  const linhas: T[][] = [];
+  for (let i = 0; i < itens.length; i += colunas) {
+    linhas.push(itens.slice(i, i + colunas));
+  }
+  return linhas;
 }
 
 function IconeLupa({ cor }: { cor: string }) {
@@ -78,9 +82,10 @@ function IconeLimpar({ cor }: { cor: string }) {
   );
 }
 
-/** Tela 2 · Busca: campo com debounce, filtros de tipo, resultados e vistos por último (B1, B2, B4, B5). */
+/** Tela 2 · Busca: campo com debounce, filtros de tipo, resultados em grade/pessoas e vistos por último (B1, B2, B4, B5). */
 export default function BuscaScreen() {
   const { tema } = useTema();
+  const { largura, ehDesktop, ehTelaLarga } = useResponsivo();
   const router = useRouter();
   const [termo, setTermo] = useState('');
   const [filtro, setFiltro] = useState<FiltroBusca>('all');
@@ -91,75 +96,166 @@ export default function BuscaScreen() {
   const lancamentosQuery = useLancamentosSemana(filtro);
   const vistosQuery = useVistosPorUltimo();
 
-  const renderizarItem = useCallback(
-    ({ item }: { item: ItemBusca }) => {
-      const subtitulo = formatarSubtituloBusca(item);
-      const acao = dicaAcaoItem(item);
-      const ehPessoa = item.kind === 'person';
+  const colunas = ehTelaLarga ? 5 : ehDesktop ? 4 : largura > 480 ? 3 : 2;
+  const gapGrade = ehDesktop ? 20 : 12;
+  const larguraCarrossel = ehDesktop ? 156 : 120;
+  const alturaCarrossel = ehDesktop ? 234 : 180;
 
-      return (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={subtitulo ? `${item.title}. ${subtitulo}. ${acao}` : item.title}
-          onPress={() => router.push(rotaParaItem(item))}
-          style={({ pressed }) => [
-            estilos.cartaoPressionavel,
-            pressed && estilos.cartaoPressionado,
-          ]}
-        >
-          <Cartao style={estilos.cartao}>
-            <Poster
-              caminho={item.posterOrProfilePath}
-              largura={52}
-              altura={ehPessoa ? 52 : 78}
-              circular={ehPessoa}
-              textoAlternativo={textoAlternativoItem(item)}
-            />
-            <View style={estilos.cartaoTexto}>
+  const estiloTituloSecao = useMemo(
+    () => [
+      estilos.secaoTitulo,
+      {
+        fontSize: ehDesktop ? 16 : 15,
+        color: tema.cor.textoSuave,
+        fontFamily: tema.fonte.texto,
+      },
+    ],
+    [ehDesktop, tema],
+  );
+
+  function renderizarCartaoPessoa(item: ItemBusca) {
+    const subtitulo = formatarSubtituloBusca(item);
+
+    return (
+      <Pressable
+        key={`person-${item.id}`}
+        accessibilityRole="button"
+        accessibilityLabel={
+          subtitulo ? `${item.title}. ${subtitulo}. Ver filmografia` : item.title
+        }
+        onPress={() => router.push(rotaParaItem(item))}
+        style={({ pressed }) => [
+          ehDesktop ? estilos.pessoaPressionavelDesktop : estilos.pessoaPressionavelMobile,
+          pressed && estilos.cartaoPressionado,
+        ]}
+      >
+        <Cartao style={estilos.pessoaCartao}>
+          <Poster
+            caminho={item.posterOrProfilePath}
+            largura={72}
+            altura={72}
+            circular
+            textoAlternativo={textoAlternativoItem(item)}
+          />
+          <View style={estilos.pessoaTexto}>
+            <Text
+              numberOfLines={2}
+              style={[
+                estilos.itemTitulo,
+                {
+                  color: tema.cor.texto,
+                  fontFamily: tema.fonte.texto,
+                },
+              ]}
+            >
+              {item.title}
+            </Text>
+            {subtitulo ? (
               <Text
                 numberOfLines={2}
                 style={[
-                  estilos.itemTitulo,
+                  estilos.itemSubtitulo,
                   {
-                    color: tema.cor.texto,
+                    color: tema.cor.textoSuave,
                     fontFamily: tema.fonte.texto,
                   },
                 ]}
               >
-                {item.title}
+                {subtitulo}
               </Text>
-              {subtitulo ? (
-                <Text
-                  numberOfLines={2}
-                  style={[
-                    estilos.itemSubtitulo,
-                    {
-                      color: tema.cor.textoSuave,
-                      fontFamily: tema.fonte.texto,
-                    },
-                  ]}
-                >
-                  {subtitulo}
-                </Text>
-              ) : null}
-              <Text
-                style={[
-                  estilos.itemAcao,
-                  {
-                    color: tema.cor.destaqueTexto,
-                    fontFamily: tema.fonte.texto,
-                  },
-                ]}
-              >
-                {acao}
-              </Text>
+            ) : null}
+            <Text
+              style={[
+                estilos.itemAcao,
+                {
+                  color: tema.cor.destaqueTexto,
+                  fontFamily: tema.fonte.texto,
+                },
+              ]}
+            >
+              Ver filmografia
+            </Text>
+          </View>
+        </Cartao>
+      </Pressable>
+    );
+  }
+
+  function renderizarGradePosteres(itens: ItemBusca[], chavePrefixo: string) {
+    const linhas = agruparEmLinhas(itens, colunas);
+
+    return (
+      <View style={[estilos.grade, { gap: gapGrade }]}>
+        {linhas.map((linha, indiceLinha) => {
+          const espacosVazios = colunas - linha.length;
+
+          return (
+            <View
+              key={`${chavePrefixo}-linha-${indiceLinha}`}
+              style={[estilos.gradeLinha, { gap: gapGrade }]}
+            >
+              {linha.map((item) => {
+                const subtitulo = formatarSubtituloBusca(item);
+
+                return (
+                  <Pressable
+                    key={`${chavePrefixo}-${item.kind}-${item.id}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      subtitulo ? `${item.title}. ${subtitulo}. Abrir página` : item.title
+                    }
+                    onPress={() => router.push(rotaParaItem(item))}
+                    style={({ pressed }) => [
+                      estilos.gradeItem,
+                      pressed && estilos.cartaoPressionado,
+                    ]}
+                  >
+                    <Poster
+                      caminho={item.posterOrProfilePath}
+                      largura={180}
+                      altura={270}
+                      preencher
+                      textoAlternativo={textoAlternativoItem(item)}
+                    />
+                    <Text
+                      numberOfLines={2}
+                      style={[
+                        estilos.gradeTitulo,
+                        {
+                          color: tema.cor.texto,
+                          fontFamily: tema.fonte.texto,
+                        },
+                      ]}
+                    >
+                      {item.title}
+                    </Text>
+                    {subtitulo ? (
+                      <Text
+                        numberOfLines={2}
+                        style={[
+                          estilos.gradeSubtitulo,
+                          {
+                            color: tema.cor.textoSuave,
+                            fontFamily: tema.fonte.texto,
+                          },
+                        ]}
+                      >
+                        {subtitulo}
+                      </Text>
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+
+              {Array.from({ length: espacosVazios }, (_, indiceVazio) => (
+                <View key={`vazio-${indiceVazio}`} style={estilos.gradeItem} />
+              ))}
             </View>
-          </Cartao>
-        </Pressable>
-      );
-    },
-    [router, tema],
-  );
+          );
+        })}
+      </View>
+    );
+  }
 
   function renderizarCarrossel(tituloSecao: string, itens: ItemBusca[], chavePrefixo: string) {
     if (itens.length === 0) {
@@ -168,23 +264,16 @@ export default function BuscaScreen() {
 
     return (
       <View style={estilos.blocoLancamentos}>
-        <Text
-          style={[
-            estilos.secaoTitulo,
-            {
-              color: tema.cor.textoSuave,
-              fontFamily: tema.fonte.texto,
-            },
-          ]}
-        >
-          {tituloSecao}
-        </Text>
+        <Text style={estiloTituloSecao}>{tituloSecao}</Text>
 
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={estilos.lancamentosLista}
+          contentContainerStyle={[
+            estilos.lancamentosLista,
+            { gap: ehDesktop ? 16 : 12 },
+          ]}
         >
           {itens.map((item) => {
             const tipoRotulo = item.kind === 'tv' ? 'Série' : 'Filme';
@@ -198,13 +287,14 @@ export default function BuscaScreen() {
                 onPress={() => router.push(rotaParaItem(item))}
                 style={({ pressed }) => [
                   estilos.lancamentoCard,
+                  { width: larguraCarrossel },
                   pressed && estilos.cartaoPressionado,
                 ]}
               >
                 <Poster
                   caminho={item.posterOrProfilePath}
-                  largura={112}
-                  altura={168}
+                  largura={larguraCarrossel}
+                  altura={alturaCarrossel}
                   textoAlternativo={textoAlternativoItem(item)}
                 />
                 <Text
@@ -277,36 +367,21 @@ export default function BuscaScreen() {
     );
   }
 
-  function renderizarCabecalhoInicial() {
-    return (
-      <View style={estilos.cabecalhoInicial}>
-        {renderizarLancamentosSemana()}
-        <Text
-          style={[
-            estilos.secaoTitulo,
-            {
-              color: tema.cor.textoSuave,
-              fontFamily: tema.fonte.texto,
-            },
-          ]}
-        >
-          Vistos por último
-        </Text>
-      </View>
-    );
-  }
-
   function renderizarVistosPorUltimo() {
     const itensVistos = vistosQuery.data ?? [];
 
     return (
-      <FlatList
-        data={itensVistos}
-        keyExtractor={(item) => `${item.kind}-${item.id}`}
-        renderItem={renderizarItem}
-        ListHeaderComponent={renderizarCabecalhoInicial}
-        ListEmptyComponent={
-          vistosQuery.isLoading ? (
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={estilos.listaConteudo}
+      >
+        {renderizarLancamentosSemana()}
+
+        <View style={estilos.blocoSecao}>
+          <Text style={estiloTituloSecao}>Vistos por último</Text>
+
+          {vistosQuery.isLoading ? (
             <View style={estilos.estadoCentral}>
               <ActivityIndicator size="small" color={tema.cor.destaque} />
               <Text
@@ -342,7 +417,7 @@ export default function BuscaScreen() {
                 }}
               />
             </View>
-          ) : (
+          ) : itensVistos.length === 0 ? (
             <Text
               style={[
                 estilos.mensagemSuave,
@@ -354,12 +429,11 @@ export default function BuscaScreen() {
             >
               Os títulos que você abrir aparecerão aqui.
             </Text>
-          )
-        }
-        contentContainerStyle={estilos.listaConteudo}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      />
+          ) : (
+            renderizarGradePosteres(itensVistos, 'visto')
+          )}
+        </View>
+      </ScrollView>
     );
   }
 
@@ -449,15 +523,31 @@ export default function BuscaScreen() {
       );
     }
 
+    const pessoas = resultados.filter((item) => item.kind === 'person');
+    const titulos = resultados.filter((item) => item.kind !== 'person');
+
     return (
-      <FlatList
-        data={resultados}
-        keyExtractor={(item) => `${item.kind}-${item.id}`}
-        renderItem={renderizarItem}
-        contentContainerStyle={estilos.listaConteudo}
-        keyboardShouldPersistTaps="handled"
+      <ScrollView
         showsVerticalScrollIndicator={false}
-      />
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={estilos.listaConteudo}
+      >
+        {pessoas.length > 0 ? (
+          <View style={estilos.blocoSecao}>
+            <Text style={estiloTituloSecao}>Pessoas</Text>
+            <View style={estilos.listaPessoas}>
+              {pessoas.map((pessoa) => renderizarCartaoPessoa(pessoa))}
+            </View>
+          </View>
+        ) : null}
+
+        {titulos.length > 0 ? (
+          <View style={estilos.blocoSecao}>
+            <Text style={estiloTituloSecao}>Filmes e séries</Text>
+            {renderizarGradePosteres(titulos, 'resultado')}
+          </View>
+        ) : null}
+      </ScrollView>
     );
   }
 
@@ -466,11 +556,21 @@ export default function BuscaScreen() {
       edges={['top']}
       style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}
     >
-      <View style={estilos.container}>
+      <View
+        style={[
+          estilos.container,
+          {
+            paddingHorizontal: ehDesktop ? 48 : 16,
+            paddingTop: ehDesktop ? 36 : 20,
+            gap: ehDesktop ? 24 : 16,
+          },
+        ]}
+      >
         <Text
           style={[
             estilos.titulo,
             {
+              fontSize: ehDesktop ? 40 : 30,
               color: tema.cor.texto,
               fontFamily: tema.fonte.titulo,
               fontWeight: tema.fonte.tituloPeso,
@@ -487,6 +587,7 @@ export default function BuscaScreen() {
           style={[
             estilos.campoBusca,
             {
+              minHeight: ehDesktop ? 58 : 52,
               backgroundColor: tema.cor.superficie,
               borderColor: buscaFocada ? tema.cor.destaque : tema.cor.borda,
               borderWidth: buscaFocada ? 2 : 1,
@@ -522,7 +623,10 @@ export default function BuscaScreen() {
               accessibilityRole="button"
               accessibilityLabel="Limpar busca"
               onPress={() => setTermo('')}
-              style={estilos.botaoLimpar}
+              style={[
+                estilos.botaoLimpar,
+                { backgroundColor: tema.cor.rebaixada },
+              ]}
             >
               <IconeLimpar cor={tema.cor.textoSuave} />
             </Pressable>
@@ -543,8 +647,8 @@ export default function BuscaScreen() {
                   estilos.chip,
                   {
                     borderRadius: tema.raio.botao,
-                    backgroundColor: ativo ? tema.cor.destaque : tema.cor.superficie,
-                    borderColor: ativo ? tema.cor.destaque : tema.cor.borda,
+                    backgroundColor: ativo ? tema.cor.destaqueSuave : tema.cor.superficie,
+                    borderColor: ativo ? 'transparent' : tema.cor.borda,
                   },
                 ]}
               >
@@ -552,7 +656,7 @@ export default function BuscaScreen() {
                   style={[
                     estilos.chipTexto,
                     {
-                      color: ativo ? tema.cor.sobreDestaque : tema.cor.texto,
+                      color: ativo ? tema.cor.sobreDestaqueSuave : tema.cor.texto,
                       fontFamily: tema.fonte.texto,
                     },
                   ]}
@@ -577,23 +681,21 @@ const estilos = StyleSheet.create({
   container: {
     flex: 1,
     width: '100%',
-    maxWidth: 720,
+    maxWidth: 1160,
     alignSelf: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    gap: 16,
   },
   titulo: {
     fontSize: 30,
   },
   campoBusca: {
-    minHeight: 52,
+    width: '100%',
+    maxWidth: 760,
     borderWidth: 1,
-    paddingLeft: 16,
+    paddingLeft: 18,
     paddingRight: 8,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
   },
   entradaBusca: {
     flex: 1,
@@ -602,8 +704,9 @@ const estilos = StyleSheet.create({
     fontSize: 16,
   },
   botaoLimpar: {
-    minWidth: 44,
-    minHeight: 44,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -614,7 +717,7 @@ const estilos = StyleSheet.create({
   },
   chip: {
     minHeight: 44,
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -626,16 +729,15 @@ const estilos = StyleSheet.create({
   corpo: {
     flex: 1,
   },
-  secao: {
-    flex: 1,
-    gap: 12,
+  listaConteudo: {
+    gap: 24,
+    paddingBottom: 48,
   },
-  cabecalhoInicial: {
+  blocoSecao: {
     gap: 14,
-    marginBottom: 4,
   },
   blocoLancamentos: {
-    gap: 10,
+    gap: 12,
   },
   lancamentosCarregando: {
     flexDirection: 'row',
@@ -644,45 +746,72 @@ const estilos = StyleSheet.create({
     paddingVertical: 12,
   },
   lancamentosLista: {
-    gap: 12,
     paddingRight: 4,
   },
   lancamentoCard: {
-    width: 112,
     minHeight: 44,
-    gap: 6,
+    gap: 8,
   },
   lancamentoTitulo: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
     lineHeight: 18,
   },
   lancamentoSubtitulo: {
     fontSize: 12,
   },
   secaoTitulo: {
-    fontSize: 15,
     fontWeight: '600',
   },
-  listaConteudo: {
-    gap: 10,
-    paddingBottom: 24,
+  listaPessoas: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 14,
   },
-  cartaoPressionavel: {
+  pessoaPressionavelDesktop: {
+    minWidth: 320,
+    maxWidth: 460,
+    flexGrow: 1,
     minHeight: 44,
+  },
+  pessoaPressionavelMobile: {
+    width: '100%',
+    minHeight: 44,
+  },
+  pessoaCartao: {
+    padding: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  pessoaTexto: {
+    flex: 1,
+    gap: 4,
+  },
+  grade: {
+    width: '100%',
+  },
+  gradeLinha: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  gradeItem: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 44,
+    gap: 8,
+  },
+  gradeTitulo: {
+    fontSize: 15,
+    fontWeight: '700',
+    lineHeight: 20,
+  },
+  gradeSubtitulo: {
+    fontSize: 13,
+    lineHeight: 18,
   },
   cartaoPressionado: {
     opacity: 0.85,
-  },
-  cartao: {
-    padding: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-  },
-  cartaoTexto: {
-    flex: 1,
-    gap: 4,
   },
   itemTitulo: {
     fontSize: 16,
