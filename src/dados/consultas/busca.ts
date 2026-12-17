@@ -33,9 +33,14 @@ export interface DestaquesSemana {
   filmes: ItemBusca[];
   series: ItemBusca[];
   maisBemAvaliados: ItemBusca[];
+  pessoas: ItemBusca[];
 }
 
-interface RespostaLancamentosTmdb extends DestaquesSemana {
+interface RespostaLancamentosTmdb {
+  filmes: ItemBusca[];
+  series: ItemBusca[];
+  maisBemAvaliados: ItemBusca[];
+  pessoas?: ItemBusca[];
   isMock?: boolean;
 }
 
@@ -183,11 +188,13 @@ export function useLancamentosSemana(filtro: FiltroBusca) {
 
   const selecionarLancamentos = useCallback(
     (dados: RespostaLancamentosTmdb): DestaquesSemana => {
+      const pessoas = dados.pessoas ?? [];
       if (filtro === 'movie') {
         return {
           filmes: dados.filmes,
           series: [],
           maisBemAvaliados: filtrarResultadosBusca(dados.maisBemAvaliados, 'movie'),
+          pessoas: [],
         };
       }
       if (filtro === 'tv') {
@@ -195,12 +202,22 @@ export function useLancamentosSemana(filtro: FiltroBusca) {
           filmes: [],
           series: dados.series,
           maisBemAvaliados: filtrarResultadosBusca(dados.maisBemAvaliados, 'tv'),
+          pessoas: [],
+        };
+      }
+      if (filtro === 'person') {
+        return {
+          filmes: [],
+          series: [],
+          maisBemAvaliados: [],
+          pessoas,
         };
       }
       return {
         filmes: dados.filmes,
         series: dados.series,
         maisBemAvaliados: dados.maisBemAvaliados,
+        pessoas,
       };
     },
     [filtro],

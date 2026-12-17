@@ -135,7 +135,7 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
     mockUseBusca.mockReturnValue(criarResultadoQuery<ItemBusca[]>());
     mockUseLancamentosSemana.mockReturnValue(
       criarResultadoQuery<DestaquesSemana>({
-        data: { filmes: [], series: [], maisBemAvaliados: [] },
+        data: { filmes: [], series: [], maisBemAvaliados: [], pessoas: [] },
       }) as unknown as ReturnType<typeof useLancamentosSemana>,
     );
     mockUseVistosPorUltimo.mockReturnValue(
@@ -379,6 +379,16 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
               genresOrKnownFor: ['Drama'],
             },
           ],
+          pessoas: [
+            {
+              kind: 'person',
+              id: 2037,
+              title: 'Cillian Murphy',
+              year: null,
+              posterOrProfilePath: '/cillian.jpg',
+              genresOrKnownFor: ['Oppenheimer'],
+            },
+          ],
         },
       }) as unknown as ReturnType<typeof useLancamentosSemana>,
     );
@@ -387,7 +397,7 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
 
     const campoBusca = screen.getByTestId('campo-busca');
     const estiloSemFoco = StyleSheet.flatten(campoBusca.props.style);
-    expect(estiloSemFoco.borderColor).toBe(temaNeutro.cor.borda);
+    expect(estiloSemFoco.borderColor).toBe(temaNeutro.cor.textoSuave);
 
     const input = screen.getByLabelText('Buscar filmes, séries e pessoas');
     await fireEvent(input, 'focus');
@@ -396,6 +406,7 @@ describe('Tela 2 · Busca (app/(abas)/index.tsx)', () => {
     expect(estiloComFoco.borderColor).toBe(temaNeutro.cor.destaque);
     expect(estiloComFoco.borderWidth).toBe(2);
 
+    expect(screen.getByText('Pessoas em destaque')).toBeTruthy();
     expect(screen.getByText('Lançamentos de filmes')).toBeTruthy();
     expect(screen.getByText('Lançamentos de séries')).toBeTruthy();
     expect(screen.getByText('Mais bem avaliados da semana')).toBeTruthy();

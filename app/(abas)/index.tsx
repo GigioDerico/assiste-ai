@@ -376,51 +376,31 @@ export default function BuscaScreen() {
           {itens.map((item) => {
             const tipoRotulo = item.kind === 'tv' ? 'Série' : 'Filme';
             const subtituloCurto = item.year ? `${tipoRotulo} · ${item.year}` : tipoRotulo;
+            const estadoUsuario = resolverEstadoTitulo(
+              item.kind,
+              item.id,
+              estadoTitulos.mapaEstados,
+            );
+            const statusAssistido = Boolean(
+              estadoUsuario && estadoUsuario !== 'Na lista Quero assistir',
+            );
 
             return (
-              <Pressable
+              <View
                 key={`${chavePrefixo}-${item.kind}-${item.id}`}
-                accessibilityRole="button"
-                accessibilityLabel={`${item.title}. ${subtituloCurto}`}
-                onPress={() => router.push(rotaParaItem(item))}
-                style={({ pressed }) => [
-                  estilos.lancamentoCard,
-                  { width: larguraCarrossel },
-                  pressed && estilos.cartaoPressionado,
-                ]}
+                style={{ width: larguraCarrossel }}
               >
-                <Poster
-                  caminho={item.posterOrProfilePath}
-                  largura={larguraCarrossel}
-                  altura={alturaCarrossel}
-                  textoAlternativo={textoAlternativoItem(item)}
+                <CardPoster
+                  titulo={item.title}
+                  subtitulo={subtituloCurto}
+                  posterPath={item.posterOrProfilePath}
+                  statusTexto={estadoUsuario}
+                  statusAssistido={statusAssistido}
+                  statusDestacado={Boolean(estadoUsuario)}
+                  accessibilityLabel={`${item.title}. ${subtituloCurto}`}
+                  onPress={() => router.push(rotaParaItem(item))}
                 />
-                <Text
-                  numberOfLines={2}
-                  style={[
-                    estilos.lancamentoTitulo,
-                    {
-                      color: tema.cor.texto,
-                      fontFamily: tema.fonte.textoNegrito,
-                    },
-                  ]}
-                >
-                  {item.title}
-                </Text>
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    estilos.lancamentoSubtitulo,
-                    {
-                      color: tema.cor.textoSuave,
-                      fontFamily: tema.fonte.texto,
-                      fontVariant: ['tabular-nums'],
-                    },
-                  ]}
-                >
-                  {subtituloCurto}
-                </Text>
-              </Pressable>
+              </View>
             );
           })}
         </ScrollView>
@@ -455,6 +435,26 @@ export default function BuscaScreen() {
 
     return (
       <>
+        {destaques.pessoas && destaques.pessoas.length > 0 ? (
+          <View style={estilos.blocoLancamentos}>
+            <Text style={estiloTituloSecao}>Pessoas em destaque</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={[
+                estilos.lancamentosLista,
+                { gap: ehDesktop ? 16 : 12 },
+              ]}
+            >
+              {destaques.pessoas.map((pessoa) => (
+                <View key={`destaque-pessoa-${pessoa.id}`} style={estilos.destaquePessoaCard}>
+                  {renderizarCartaoPessoa(pessoa)}
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
         {renderizarCarrossel('Lançamentos de filmes', destaques.filmes, 'filmes')}
         {renderizarCarrossel('Lançamentos de séries', destaques.series, 'series')}
         {renderizarCarrossel(
@@ -701,13 +701,14 @@ export default function BuscaScreen() {
             {
               minHeight: ehDesktop ? 58 : 52,
               backgroundColor: tema.cor.superficie,
-              borderColor: buscaFocada ? tema.cor.destaque : tema.cor.borda,
+              borderColor: buscaFocada ? tema.cor.destaque : tema.cor.textoSuave,
               borderWidth: buscaFocada ? 2 : 1,
               borderRadius: tema.raio.botao,
+              shadowColor: tema.extras.sombraCor,
             },
           ]}
         >
-          <IconeLupa cor={buscaFocada ? tema.cor.destaqueTexto : tema.cor.textoSuave} />
+          <IconeLupa cor={buscaFocada ? tema.cor.destaqueTexto : tema.cor.texto} />
           <TextInput
             value={termo}
             onChangeText={setTermo}
@@ -725,6 +726,7 @@ export default function BuscaScreen() {
                 ? ({ outlineWidth: 0, outlineStyle: 'none' } as unknown as TextStyle)
                 : undefined,
               {
+                fontSize: ehDesktop ? 18 : 16,
                 color: tema.cor.texto,
                 fontFamily: tema.fonte.texto,
               },
@@ -735,12 +737,13 @@ export default function BuscaScreen() {
               accessibilityRole="button"
               accessibilityLabel="Limpar busca"
               onPress={() => setTermo('')}
-              style={[
+              style={({ pressed }) => [
                 estilos.botaoLimpar,
                 { backgroundColor: tema.cor.rebaixada },
+                pressed && estilos.cartaoPressionado,
               ]}
             >
-              <IconeLimpar cor={tema.cor.textoSuave} />
+              <IconeLimpar cor={tema.cor.texto} />
             </Pressable>
           ) : null}
         </View>
@@ -808,6 +811,13 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.16,
+    shadowRadius: 10,
+    elevation: 3,
+  },
+  destaquePessoaCard: {
+    width: 310,
   },
   entradaBusca: {
     flex: 1,

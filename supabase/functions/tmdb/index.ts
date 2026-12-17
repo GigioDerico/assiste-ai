@@ -817,6 +817,7 @@ export type RespostaLancamentosSemana = {
   filmes: SearchItem[];
   series: SearchItem[];
   maisBemAvaliados: SearchItem[];
+  pessoas: SearchItem[];
   isMock?: boolean;
 };
 
@@ -842,7 +843,7 @@ export async function buscarLancamentosSemana(opcoes?: {
   }
 
   const fetchFn = opcoes?.fetchImpl ?? fetch;
-  const [rawFilmes, rawSeries, rawTrending] = await Promise.all([
+  const [rawFilmes, rawSeries, rawTrending, rawPessoas] = await Promise.all([
     buscarJsonTmdb<TmdbSearchRawResponse>(
       `${TMDB_BASE_URL}/movie/now_playing?language=pt-BR&region=BR&page=1`,
       token,
@@ -855,6 +856,11 @@ export async function buscarLancamentosSemana(opcoes?: {
     ),
     buscarJsonTmdb<TmdbSearchRawResponse>(
       `${TMDB_BASE_URL}/trending/all/week?language=pt-BR`,
+      token,
+      fetchFn,
+    ),
+    buscarJsonTmdb<TmdbSearchRawResponse>(
+      `${TMDB_BASE_URL}/trending/person/week?language=pt-BR`,
       token,
       fetchFn,
     ),
@@ -881,7 +887,12 @@ export async function buscarLancamentosSemana(opcoes?: {
     .filter((item): item is SearchItem => item !== null)
     .slice(0, MAX_LANCAMENTOS_SEMANA);
 
-  return { filmes, series, maisBemAvaliados };
+  const pessoas = (rawPessoas.results ?? [])
+    .map((item) => mapearItemTmdb(item, 'person'))
+    .filter((item): item is SearchItem => item !== null)
+    .slice(0, MAX_LANCAMENTOS_SEMANA);
+
+  return { filmes, series, maisBemAvaliados, pessoas };
 }
 
 /**

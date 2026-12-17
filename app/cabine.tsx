@@ -760,6 +760,136 @@ export default function CabineScreen() {
                   estiloTituloSecao,
                 ]}
               >
+                APIs este mês
+              </Text>
+
+              <View style={ehDesktop ? estilos.gradeApisDesktop : estilos.listaApisMobile}>
+                {[
+                  {
+                    nome: 'TMDB',
+                    descricao: 'Busca, pôsteres, elenco e temporadas',
+                    metrica: 'Chamadas ativas',
+                    limite: 'sem custo',
+                    progresso: '12%',
+                    rodape: 'Respostas guardadas por 24 horas.',
+                  },
+                  {
+                    nome: 'OMDb',
+                    descricao: 'Notas do IMDb, Rotten Tomatoes e Metacritic',
+                    metrica: 'Até 1.000/dia',
+                    limite: 'plano grátis',
+                    progresso: '18%',
+                    rodape: 'O limite volta à meia-noite.',
+                  },
+                  {
+                    nome: 'OpenRouter',
+                    descricao: 'Tradução das resenhas',
+                    metrica: `${metricas.traducoesEmCache} em cache`,
+                    limite: 'uso sob demanda',
+                    progresso: '8%',
+                    rodape: `${metricas.traducoesEmCache} traduções reutilizáveis guardadas.`,
+                  },
+                ].map((api) => (
+                  <View
+                    key={api.nome}
+                    style={[
+                      estilos.cardApi,
+                      ehDesktop && estilos.cardApiDesktop,
+                      {
+                        backgroundColor: tema.cor.cartao,
+                        borderColor: tema.cor.borda,
+                        borderRadius: tema.raio.cartao,
+                      },
+                    ]}
+                  >
+                    <View style={estilos.cardApiTopo}>
+                      <View style={estilos.cardApiHeader}>
+                        <Text
+                          style={[
+                            estilos.apiNome,
+                            { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+                          ]}
+                        >
+                          {api.nome}
+                        </Text>
+                        <Text
+                          style={[
+                            estilos.apiStatus,
+                            { color: tema.cor.destaqueTexto, fontFamily: tema.fonte.textoSemi },
+                          ]}
+                        >
+                          ● Funcionando
+                        </Text>
+                      </View>
+                      <Text
+                        style={[
+                          estilos.apiDesc,
+                          { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                        ]}
+                      >
+                        {api.descricao}
+                      </Text>
+                    </View>
+
+                    <PicoteHorizontal tamanhoCorte={18} />
+
+                    <View style={estilos.cardApiBase}>
+                      <View style={estilos.apiMetricasLinha}>
+                        <Text
+                          style={[
+                            estilos.apiMetrica,
+                            { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+                          ]}
+                        >
+                          {api.metrica}
+                        </Text>
+                        <Text
+                          style={[
+                            estilos.apiLimite,
+                            { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                          ]}
+                        >
+                          {api.limite}
+                        </Text>
+                      </View>
+                      <View
+                        style={[
+                          estilos.barraFundo,
+                          { backgroundColor: tema.cor.rebaixada },
+                        ]}
+                      >
+                        <View
+                          style={[
+                            estilos.barraPreenchimento,
+                            {
+                              width: api.progresso as `${number}%`,
+                              backgroundColor: tema.cor.destaque,
+                            },
+                          ]}
+                        />
+                      </View>
+                      <Text
+                        style={[
+                          estilos.apiRodape,
+                          { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                        ]}
+                      >
+                        {api.rodape}
+                      </Text>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            </View>
+
+            <View style={estilos.secao}>
+              <Text
+                style={[
+                  estilos.subtituloSecao,
+                  { fontSize: ehDesktop ? 22 : 18 },
+                  estiloTituloSecao,
+                ]}
+              >
                 Cache de traduções
               </Text>
               <Cartao style={estilos.cardCache}>
@@ -807,21 +937,73 @@ export default function CabineScreen() {
               >
                 {ehDesktop ? 'Próximas seções' : 'Em breve'}
               </Text>
-              <View
-                style={[
-                  estilos.caixaEmBreve,
-                  { borderColor: tema.cor.borda, borderRadius: tema.raio.pequeno },
-                ]}
-              >
-                <Text
+              {ehDesktop ? (
+                <View style={estilos.gradeEmBreveDesktop}>
+                  {[
+                    {
+                      titulo: 'Erros recentes',
+                      desc: 'Falhas nas chamadas das APIs e no login, com data e hora.',
+                    },
+                    {
+                      titulo: 'Importações do IMDb',
+                      desc: 'Quem importou, quantas notas entraram e o que deu errado.',
+                    },
+                    {
+                      titulo: 'Cópia dos dados',
+                      desc: 'Baixar todas as notas e listas num arquivo.',
+                    },
+                  ].map((item) => (
+                    <View
+                      key={item.titulo}
+                      style={[
+                        estilos.cardEmBreve,
+                        { borderColor: tema.cor.borda, borderRadius: tema.raio.cartao },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          estilos.emBreveTag,
+                          { color: tema.cor.textoSuave, fontFamily: tema.fonte.textoNegrito },
+                        ]}
+                      >
+                        EM BREVE
+                      </Text>
+                      <Text
+                        style={[
+                          estilos.emBreveTitulo,
+                          { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+                        ]}
+                      >
+                        {item.titulo}
+                      </Text>
+                      <Text
+                        style={[
+                          estilos.textoSuave,
+                          { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                        ]}
+                      >
+                        {item.desc}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              ) : (
+                <View
                   style={[
-                    estilos.textoSuave,
-                    { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                    estilos.caixaEmBreve,
+                    { borderColor: tema.cor.borda, borderRadius: tema.raio.pequeno },
                   ]}
                 >
-                  Erros recentes, importações do IMDb e cópia dos dados.
-                </Text>
-              </View>
+                  <Text
+                    style={[
+                      estilos.textoSuave,
+                      { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                    ]}
+                  >
+                    Erros recentes, importações do IMDb e cópia dos dados.
+                  </Text>
+                </View>
+              )}
             </View>
           </View>
         </ScrollView>
@@ -1243,6 +1425,43 @@ const estilos = StyleSheet.create({
   },
   cacheNumeroBloco: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
   cacheValor: { fontSize: 28, fontWeight: '700' },
+  gradeApisDesktop: { flexDirection: 'row', gap: 16 },
+  listaApisMobile: { gap: 12 },
+  cardApi: { borderWidth: 1, overflow: 'hidden' },
+  cardApiDesktop: { flex: 1, minWidth: 0 },
+  cardApiTopo: { paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10, gap: 4 },
+  cardApiHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  apiNome: { fontSize: 16, fontWeight: '700' },
+  apiStatus: { fontSize: 12, fontWeight: '600' },
+  apiDesc: { fontSize: 13, lineHeight: 18 },
+  cardApiBase: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 16, gap: 8 },
+  apiMetricasLinha: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  apiMetrica: { fontSize: 15, fontWeight: '700' },
+  apiLimite: { fontSize: 13 },
+  barraFundo: { width: '100%', height: 6, borderRadius: 3, overflow: 'hidden' },
+  barraPreenchimento: { height: '100%', borderRadius: 3 },
+  apiRodape: { fontSize: 12, lineHeight: 17 },
+  gradeEmBreveDesktop: { flexDirection: 'row', gap: 16 },
+  cardEmBreve: {
+    flex: 1,
+    minWidth: 0,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    padding: 16,
+    gap: 4,
+  },
+  emBreveTag: { fontSize: 10, fontWeight: '700', letterSpacing: 0.8 },
+  emBreveTitulo: { fontSize: 15, fontWeight: '700' },
   caixaEmBreve: { borderWidth: 2, borderStyle: 'dashed', padding: 16 },
   feedbackSucesso: { fontSize: 14, fontWeight: '600' },
   feedbackErro: { fontSize: 14, fontWeight: '600' },

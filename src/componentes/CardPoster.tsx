@@ -14,6 +14,8 @@ export interface CardPosterProps {
   onPress: () => void;
   /** Nota (1 a 10) ou texto compacto (ex: "T2 · 8") para o badge circular no canto do pôster. */
   badgeNota?: string | number | null;
+  /** Botão ou ação sobreposta no canto superior direito do pôster (ex: botão lixeira). */
+  acaoTopoDireito?: React.ReactNode;
   /** Texto de status abaixo do subtítulo (ex: "Sua nota 9", "Na lista Quero assistir"). */
   statusTexto?: string | null;
   /** Exibe ícone de olho antes de `statusTexto` quando o título já foi assistido. */
@@ -34,6 +36,7 @@ export function CardPoster({
   accessibilityLabel,
   onPress,
   badgeNota = null,
+  acaoTopoDireito = null,
   statusTexto = null,
   statusAssistido = false,
   statusDestacado = false,
@@ -92,10 +95,12 @@ export function CardPoster({
               {String(badgeNota)}
             </Text>
           </View>
+        ) : acaoTopoDireito ? (
+          <View style={estilos.acaoTopoDireito}>{acaoTopoDireito}</View>
         ) : null}
       </View>
 
-      <PicoteHorizontal corFundoCorte={corFundoCorte} tamanhoCorte={14} />
+      <PicoteHorizontal corFundoCorte={corFundoCorte} tamanhoCorte={18} />
 
       <View style={estilos.corpo}>
         <Text
@@ -189,6 +194,12 @@ const estilos = StyleSheet.create({
   badgeNotaTexto: {
     fontSize: 16,
     fontWeight: '700',
+  },
+  acaoTopoDireito: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    zIndex: 3,
   },
   corpo: {
     paddingHorizontal: 12,

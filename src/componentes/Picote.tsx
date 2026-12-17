@@ -7,14 +7,14 @@ import { useTema } from '../temas/ThemeProvider';
 export interface PicoteProps {
   /** Cor usada nos recortes semicirculares externos para simular o fundo atrás do ingresso. */
   corFundoCorte?: string;
-  /** Tamanho do recorte semicircular nas extremidades (padrão 16 px). */
+  /** Tamanho do recorte semicircular nas extremidades (padrão 20 px, raio 10 px). */
   tamanhoCorte?: number;
 }
 
-/** Linha picotada horizontal com recortes laterais de ingresso/bilhete. */
+/** Linha picotada horizontal com recortes laterais em meia-lua de ingresso. */
 export function PicoteHorizontal({
   corFundoCorte,
-  tamanhoCorte = 16,
+  tamanhoCorte = 20,
 }: PicoteProps) {
   const { tema } = useTema();
   const corCorte = corFundoCorte ?? tema.cor.fundo;
@@ -25,7 +25,11 @@ export function PicoteHorizontal({
       <View
         style={[
           estilos.linhaHorizontal,
-          { top: Math.max(0, (tamanhoCorte - 2) / 2) },
+          {
+            top: Math.max(0, (tamanhoCorte - 2) / 2),
+            left: raio + 2,
+            right: raio + 2,
+          },
         ]}
       >
         <Svg width={1200} height={2}>
@@ -49,7 +53,7 @@ export function PicoteHorizontal({
             borderRadius: raio,
             backgroundColor: corCorte,
             borderColor: tema.cor.borda,
-            left: -raio - 1,
+            left: -raio,
             top: 0,
           },
         ]}
@@ -63,7 +67,7 @@ export function PicoteHorizontal({
             borderRadius: raio,
             backgroundColor: corCorte,
             borderColor: tema.cor.borda,
-            right: -raio - 1,
+            right: -raio,
             top: 0,
           },
         ]}
@@ -72,10 +76,10 @@ export function PicoteHorizontal({
   );
 }
 
-/** Linha picotada vertical com recortes superior e inferior de ingresso/bilhete. */
+/** Linha picotada vertical com recortes superior e inferior em meia-lua de ingresso. */
 export function PicoteVertical({
   corFundoCorte,
-  tamanhoCorte = 16,
+  tamanhoCorte = 20,
 }: PicoteProps) {
   const { tema } = useTema();
   const corCorte = corFundoCorte ?? tema.cor.fundo;
@@ -86,7 +90,11 @@ export function PicoteVertical({
       <View
         style={[
           estilos.linhaVertical,
-          { left: Math.max(0, (tamanhoCorte - 2) / 2) },
+          {
+            left: Math.max(0, (tamanhoCorte - 2) / 2),
+            top: raio + 2,
+            bottom: raio + 2,
+          },
         ]}
       >
         <Svg width={2} height={400}>
@@ -110,7 +118,7 @@ export function PicoteVertical({
             borderRadius: raio,
             backgroundColor: corCorte,
             borderColor: tema.cor.borda,
-            top: -raio - 1,
+            top: -raio,
             left: 0,
           },
         ]}
@@ -124,7 +132,7 @@ export function PicoteVertical({
             borderRadius: raio,
             backgroundColor: corCorte,
             borderColor: tema.cor.borda,
-            bottom: -raio - 1,
+            bottom: -raio,
             left: 0,
           },
         ]}
@@ -137,31 +145,26 @@ const estilos = StyleSheet.create({
   horizontal: {
     width: '100%',
     position: 'relative',
-    overflow: 'hidden',
     zIndex: 2,
   },
   linhaHorizontal: {
     position: 'absolute',
-    left: 10,
-    right: 10,
     height: 2,
     overflow: 'hidden',
   },
   vertical: {
     alignSelf: 'stretch',
     position: 'relative',
-    overflow: 'hidden',
     zIndex: 2,
   },
   linhaVertical: {
     position: 'absolute',
-    top: 8,
-    bottom: 8,
     width: 2,
     overflow: 'hidden',
   },
   recorte: {
     position: 'absolute',
     borderWidth: 1,
+    zIndex: 3,
   },
 });

@@ -656,6 +656,27 @@ Deno.test('buscarLancamentosSemana busca 10 filmes, 10 séries e 10 mais bem ava
         }),
       );
     }
+    if (url.includes('/trending/person/week')) {
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            results: [
+              {
+                id: 2037,
+                name: 'Cillian Murphy',
+                known_for_department: 'Acting',
+                profile_path: '/cillian.jpg',
+                known_for: [{ title: 'Oppenheimer' }],
+              },
+            ],
+          }),
+          {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          },
+        ),
+      );
+    }
     return Promise.resolve(
       new Response(JSON.stringify({ results: trendingMock }), {
         status: 200,
@@ -673,10 +694,13 @@ Deno.test('buscarLancamentosSemana busca 10 filmes, 10 séries e 10 mais bem ava
   assertEquals(urlsChamadas.some((u) => u.includes('/movie/now_playing?language=pt-BR&region=BR&page=1')), true);
   assertEquals(urlsChamadas.some((u) => u.includes('/tv/on_the_air?language=pt-BR&page=1')), true);
   assertEquals(urlsChamadas.some((u) => u.includes('/trending/all/week?language=pt-BR')), true);
+  assertEquals(urlsChamadas.some((u) => u.includes('/trending/person/week?language=pt-BR')), true);
 
   assertEquals(res.filmes.length, 10);
   assertEquals(res.series.length, 10);
   assertEquals(res.maisBemAvaliados.length, 10);
+  assertEquals(res.pessoas.length, 1);
+  assertEquals(res.pessoas[0].kind, 'person');
   assertEquals(res.maisBemAvaliados.some((item) => item.kind === 'person'), false);
   // Maior vote_average (idx 11 -> id 311) deve vir em primeiro
   assertEquals(res.maisBemAvaliados[0].id, 311);
@@ -688,6 +712,7 @@ Deno.test('buscarLancamentosSemana usa mock fallback e recusa 503 sem chave', as
   assertEquals(mock.filmes.length > 0, true);
   assertEquals(mock.series.length > 0, true);
   assertEquals(mock.maisBemAvaliados.length > 0, true);
+  assertEquals(mock.pessoas.length > 0, true);
   assertEquals(mock.maisBemAvaliados.some((item) => item.kind === 'person'), false);
 
   const err = await assertRejects(

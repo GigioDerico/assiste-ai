@@ -12,7 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Botao } from '../../src/componentes/Botao';
 import { CardPoster } from '../../src/componentes/CardPoster';
-import { IconeOlho } from '../../src/componentes/Icones';
+import { IconeLixeira, IconeOlho } from '../../src/componentes/Icones';
 import { PicoteVertical } from '../../src/componentes/Picote';
 import { Poster } from '../../src/componentes/Poster';
 import { useToggleQueroAssistir } from '../../src/dados/consultas/avaliacoes';
@@ -353,64 +353,64 @@ export default function ListasScreen() {
             const subtitulo = formatarSubtituloQueroAssistir(item);
 
             return (
-              <View key={`${item.mediaType}-${item.tmdbId}`} style={estilos.itemQueroMobile}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`${item.title}. ${subtitulo}. Abrir página`}
-                  onPress={() => router.push(rotaTitulo(item.mediaType, item.tmdbId))}
-                  style={({ pressed }) => [
-                    estilos.ingressoMobile,
-                    {
-                      backgroundColor: tema.cor.cartao,
-                      borderColor: tema.cor.borda,
-                      borderRadius: tema.raio.cartao,
-                      shadowColor: tema.extras.sombraCor,
-                    },
-                    pressed && estilos.pressionado,
-                  ]}
-                >
-                  <View style={estilos.ingressoPosterMobile}>
-                    <Poster
-                      caminho={item.posterPath}
-                      largura={44}
-                      altura={66}
-                      raio={8}
-                      textoAlternativo={`Capa de ${item.title}`}
-                    />
-                  </View>
+              <Pressable
+                key={`${item.mediaType}-${item.tmdbId}`}
+                accessibilityRole="button"
+                accessibilityLabel={`${item.title}. ${subtitulo}. Abrir página`}
+                onPress={() => router.push(rotaTitulo(item.mediaType, item.tmdbId))}
+                style={({ pressed }) => [
+                  estilos.ingressoMobile,
+                  {
+                    backgroundColor: tema.cor.cartao,
+                    borderColor: tema.cor.borda,
+                    borderRadius: tema.raio.cartao,
+                    shadowColor: tema.extras.sombraCor,
+                  },
+                  pressed && estilos.pressionado,
+                ]}
+              >
+                <View style={estilos.ingressoPosterMobile}>
+                  <Poster
+                    caminho={item.posterPath}
+                    largura={44}
+                    altura={66}
+                    raio={8}
+                    textoAlternativo={`Capa de ${item.title}`}
+                  />
+                </View>
 
-                  <PicoteVertical tamanhoCorte={14} />
+                <PicoteVertical tamanhoCorte={14} />
 
-                  <View style={estilos.ingressoCorpoMobile}>
-                    <Text
-                      numberOfLines={2}
-                      style={[
-                        estilos.cardTitulo,
-                        { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
-                      ]}
-                    >
-                      {item.title}
-                    </Text>
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        estilos.cardSubtitulo,
-                        {
-                          color: tema.cor.textoSuave,
-                          fontFamily: tema.fonte.texto,
-                          fontVariant: ['tabular-nums'],
-                        },
-                      ]}
-                    >
-                      {subtitulo}
-                    </Text>
-                  </View>
-                </Pressable>
+                <View style={estilos.ingressoCorpoMobile}>
+                  <Text
+                    numberOfLines={2}
+                    style={[
+                      estilos.cardTitulo,
+                      { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+                    ]}
+                  >
+                    {item.title}
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      estilos.cardSubtitulo,
+                      {
+                        color: tema.cor.textoSuave,
+                        fontFamily: tema.fonte.texto,
+                        fontVariant: ['tabular-nums'],
+                      },
+                    ]}
+                  >
+                    {subtitulo}
+                  </Text>
+                </View>
 
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Tirar ${item.title} da lista`}
-                  onPress={() => {
+                  onPress={(evento) => {
+                    evento?.stopPropagation?.();
                     void toggleQueroAssistir.mutateAsync({
                       mediaType: item.mediaType,
                       tmdbId: item.tmdbId,
@@ -419,25 +419,17 @@ export default function ListasScreen() {
                   }}
                   disabled={toggleQueroAssistir.isPending}
                   style={({ pressed }) => [
-                    estilos.botaoRemover,
+                    estilos.botaoLixeira,
                     {
                       backgroundColor: tema.cor.superficie,
                       borderColor: tema.cor.borda,
-                      borderRadius: tema.raio.botao,
                     },
                     pressed && estilos.pressionado,
                   ]}
                 >
-                  <Text
-                    style={[
-                      estilos.botaoRemoverTexto,
-                      { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
-                    ]}
-                  >
-                    Tirar da lista
-                  </Text>
+                  <IconeLixeira cor={tema.cor.destaqueTexto} tamanho={18} />
                 </Pressable>
-              </View>
+              </Pressable>
             );
           })}
         </View>
@@ -470,38 +462,33 @@ export default function ListasScreen() {
                       posterPath={item.posterPath}
                       accessibilityLabel={`${item.title}. ${subtitulo}. Abrir página`}
                       onPress={() => router.push(rotaTitulo(item.mediaType, item.tmdbId))}
+                      acaoTopoDireito={
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Tirar ${item.title} da lista`}
+                          onPress={(evento) => {
+                            evento?.stopPropagation?.();
+                            void toggleQueroAssistir.mutateAsync({
+                              mediaType: item.mediaType,
+                              tmdbId: item.tmdbId,
+                              naListaAtual: true,
+                            });
+                          }}
+                          disabled={toggleQueroAssistir.isPending}
+                          style={({ pressed }) => [
+                            estilos.botaoLixeira,
+                            {
+                              backgroundColor: tema.cor.superficie,
+                              borderColor: tema.cor.borda,
+                              shadowColor: tema.extras.sombraCor,
+                            },
+                            pressed && estilos.pressionado,
+                          ]}
+                        >
+                          <IconeLixeira cor={tema.cor.destaqueTexto} tamanho={18} />
+                        </Pressable>
+                      }
                     />
-
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Tirar ${item.title} da lista`}
-                      onPress={() => {
-                        void toggleQueroAssistir.mutateAsync({
-                          mediaType: item.mediaType,
-                          tmdbId: item.tmdbId,
-                          naListaAtual: true,
-                        });
-                      }}
-                      disabled={toggleQueroAssistir.isPending}
-                      style={({ pressed }) => [
-                        estilos.botaoRemover,
-                        {
-                          backgroundColor: tema.cor.superficie,
-                          borderColor: tema.cor.borda,
-                          borderRadius: tema.raio.botao,
-                        },
-                        pressed && estilos.pressionado,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          estilos.botaoRemoverTexto,
-                          { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
-                        ]}
-                      >
-                        Tirar da lista
-                      </Text>
-                    </Pressable>
                   </View>
                 );
               })}
@@ -742,16 +729,19 @@ const estilos = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
-  botaoRemover: {
+  botaoLixeira: {
+    width: 44,
+    height: 44,
+    minWidth: 44,
     minHeight: 44,
-    alignSelf: 'flex-start',
-    paddingHorizontal: 14,
+    borderRadius: 22,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  botaoRemoverTexto: {
-    fontSize: 14,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 3,
   },
   pressionado: {
     opacity: 0.85,

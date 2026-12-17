@@ -455,7 +455,7 @@ function LancamentosHarness({ filtro }: { filtro: FiltroBusca }) {
     <View>
       <Text testID="lanc-fetch-status">{q.fetchStatus}</Text>
       <Text testID="lanc-dados">
-        {JSON.stringify(q.data ?? { filmes: [], series: [], maisBemAvaliados: [] })}
+        {JSON.stringify(q.data ?? { filmes: [], series: [], maisBemAvaliados: [], pessoas: [] })}
       </Text>
     </View>
   );
@@ -540,6 +540,16 @@ describe('useLancamentosSemana', () => {
           genresOrKnownFor: ['Crime'],
         },
       ],
+      pessoas: [
+        {
+          kind: 'person',
+          id: 2037,
+          title: 'Cillian Murphy',
+          year: null,
+          posterOrProfilePath: '/c.jpg',
+          genresOrKnownFor: ['Oppenheimer'],
+        },
+      ],
     });
 
     const { rerender } = await render(
@@ -553,6 +563,7 @@ describe('useLancamentosSemana', () => {
       expect(dados.filmes).toHaveLength(1);
       expect(dados.series).toHaveLength(1);
       expect(dados.maisBemAvaliados).toHaveLength(2);
+      expect(dados.pessoas).toHaveLength(1);
     });
     expect(mockChamarFuncao).toHaveBeenCalledWith('tmdb', { action: 'trending' });
 

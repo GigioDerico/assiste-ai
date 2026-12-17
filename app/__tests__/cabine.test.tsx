@@ -228,6 +228,10 @@ describe('Cabine de Projeção (app/cabine.tsx)', () => {
     expect(screen.getByTestId('selo-diretor')).toBeTruthy();
     expect(screen.getByText('Giorgio')).toBeTruthy();
     expect(screen.getByText('Ana')).toBeTruthy();
+    expect(screen.getByText('APIs este mês')).toBeTruthy();
+    expect(screen.getByText('TMDB')).toBeTruthy();
+    expect(screen.getByText('OMDb')).toBeTruthy();
+    expect(screen.getByText('OpenRouter')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Limpar cache' }));
     await waitFor(() => {

@@ -436,6 +436,7 @@ export function buscarDestaquesMockTmdb(): {
   filmes: SearchItem[];
   series: SearchItem[];
   maisBemAvaliados: SearchItem[];
+  pessoas: SearchItem[];
 } {
   const clonar = (item: SearchItem): SearchItem => ({
     ...item,
@@ -456,7 +457,11 @@ export function buscarDestaquesMockTmdb(): {
     .slice(0, 10)
     .map(({ item }) => clonar(item));
 
-  return { filmes, series, maisBemAvaliados };
+  const pessoas = FIXTURES_BUSCA.filter(({ item }) => item.kind === 'person')
+    .slice(0, 10)
+    .map(({ item }) => clonar(item));
+
+  return { filmes, series, maisBemAvaliados, pessoas };
 }
 
 const CILLIAN_MURPHY_MOCK: DetalhesPessoaTmdb = {

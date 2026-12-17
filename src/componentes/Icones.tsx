@@ -260,3 +260,24 @@ export function IconeEnvelope({ cor, tamanho = 18 }: IconeProps) {
     </Svg>
   );
 }
+
+/** Ícone de lixeira usado para remover itens de uma lista. */
+export function IconeLixeira({ cor, tamanho = 18 }: IconeProps) {
+  return (
+    <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M7 7l1 12a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1l1-12"
+        stroke={cor}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M10 11v5M14 11v5"
+        stroke={cor}
+        strokeWidth={2}
+        strokeLinecap="round"
+      />
+    </Svg>
+  );
+}
