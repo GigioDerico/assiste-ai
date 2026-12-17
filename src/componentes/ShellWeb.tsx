@@ -13,7 +13,7 @@ import { LISTA_TEMAS } from '../temas/indice';
 import { useTema } from '../temas/ThemeProvider';
 import { useResponsivo } from '../temas/useResponsivo';
 import { AvatarUsuario } from './AvatarUsuario';
-import { IconeSair } from './Icones';
+import { IconeSair, IconeTema } from './Icones';
 import { Logo } from './Logo';
 import { PicoteVertical } from './Picote';
 
@@ -134,9 +134,9 @@ function BlocoIdentidadeComPerfil({
         ]}
       >
         <View style={estilos.avatarEnvoltorio}>
-          <AvatarUsuario nome={nome} avatarUrl={perfil.avatarUrl} tamanho={40} />
+          <AvatarUsuario nome={nome} avatarUrl={perfil.avatarUrl} tamanho={34} />
         </View>
-        <PicoteVertical corFundoCorte={tema.cor.superficie} tamanhoCorte={12} />
+        <PicoteVertical corFundoCorte={tema.cor.fundo} tamanhoCorte={12} />
         <View style={estilos.dadosUsuario}>
           <Text
             numberOfLines={1}
@@ -233,9 +233,9 @@ function BlocoIdentidadeSomenteSessao({
         ]}
       >
         <View style={estilos.avatarEnvoltorio}>
-          <AvatarUsuario nome={nome} tamanho={40} />
+          <AvatarUsuario nome={nome} tamanho={34} />
         </View>
-        <PicoteVertical corFundoCorte={tema.cor.superficie} tamanhoCorte={12} />
+        <PicoteVertical corFundoCorte={tema.cor.fundo} tamanhoCorte={12} />
         <View style={estilos.dadosUsuario}>
           <Text
             numberOfLines={1}
@@ -408,19 +408,25 @@ export function ShellWeb({ children, abaAtiva = null }: ShellWebProps) {
                     style={({ pressed }) => [
                       estilos.botaoTemaRapido,
                       {
-                        backgroundColor: itemTema.cor.fundo,
+                        backgroundColor: tema.cor.superficie,
                         borderColor: ativo ? tema.cor.destaqueTexto : tema.cor.borda,
-                        borderWidth: ativo ? 3 : 1.5,
+                        borderWidth: ativo ? 3 : 2.5,
                       },
                       pressed && estilos.pressionado,
                     ]}
                   >
                     <View
                       style={[
-                        estilos.pontoTemaRapido,
-                        { backgroundColor: itemTema.cor.destaque },
+                        estilos.circuloTemaInterno,
+                        { backgroundColor: itemTema.cor.fundo },
                       ]}
-                    />
+                    >
+                      <IconeTema
+                        temaId={itemTema.id}
+                        cor={itemTema.cor.destaqueTexto}
+                        tamanho={20}
+                      />
+                    </View>
                   </Pressable>
                 );
               })}
@@ -503,19 +509,22 @@ const estilos = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
+    padding: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pontoTemaRapido: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
+  circuloTemaInterno: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   mebox: {
     gap: 6,
   },
   cartaoUsuario: {
-    minHeight: 56,
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     overflow: 'hidden',
@@ -523,17 +532,17 @@ const estilos = StyleSheet.create({
   avatarEnvoltorio: {
     paddingLeft: 8,
     paddingRight: 2,
-    paddingVertical: 8,
+    paddingVertical: 6,
   },
   dadosUsuario: {
     flex: 1,
     minWidth: 0,
     paddingRight: 10,
-    paddingVertical: 8,
+    paddingVertical: 6,
     gap: 1,
   },
   nomeUsuario: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '600',
   },
   emailUsuario: {

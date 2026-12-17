@@ -2,6 +2,8 @@ import React from 'react';
 import type { ColorValue } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
+import type { TemaId } from '../temas/tokens';
+
 export interface IconeProps {
   cor: ColorValue;
   tamanho?: number;
@@ -112,4 +114,67 @@ export function IconeFoto({ cor, tamanho = 18 }: IconeProps) {
       />
     </Svg>
   );
+}
+
+/** Ícone temático exibido nos seletores rápidos de tema da sidebar. */
+export function IconeTema({
+  temaId,
+  cor,
+  tamanho = 20,
+}: {
+  temaId: TemaId;
+  cor: ColorValue;
+  tamanho?: number;
+}) {
+  switch (temaId) {
+    case 'romance':
+      return (
+        <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
+          <Path
+            d="M12 20.5s-7-4.5-9.2-8.7C1.2 8.7 2.8 5 6.4 5c2.1 0 3.7 1.1 4.6 2.5h2C13.9 6.1 15.5 5 17.6 5c3.6 0 5.2 3.7 3.6 6.8-2.2 4.2-9.2 8.7-9.2 8.7z"
+            fill={cor}
+          />
+        </Svg>
+      );
+    case 'suspense':
+      return (
+        <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
+          <Path
+            d="M6 19.5v-8a6 6 0 0 1 12 0v8l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5z"
+            stroke={cor}
+            strokeWidth={2}
+            strokeLinejoin="round"
+          />
+          <Circle cx={10} cy={11} r={1.2} fill={cor} />
+          <Circle cx={14} cy={11} r={1.2} fill={cor} />
+        </Svg>
+      );
+    case 'dica_streaming':
+      return (
+        <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
+          <Rect x={3} y={4} width={18} height={13} rx={3} stroke={cor} strokeWidth={2} />
+          <Path d="M10.5 8.5 15 10.5l-4.5 2V8.5z" fill={cor} />
+          <Path d="M8.5 20h7" stroke={cor} strokeWidth={2} strokeLinecap="round" />
+        </Svg>
+      );
+    case 'neutro':
+    default:
+      return (
+        <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
+          <Path
+            d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"
+            stroke={cor}
+            strokeWidth={2}
+            strokeLinecap="round"
+          />
+          <Path
+            d="M3.5 12.5A1.5 1.5 0 0 1 5 11h1a1.5 1.5 0 0 1 1.5 1.5V14h9v-1.5A1.5 1.5 0 0 1 18 11h1a1.5 1.5 0 0 1 1.5 1.5V17a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17v-4.5z"
+            stroke={cor}
+            strokeWidth={2}
+            strokeLinejoin="round"
+          />
+          <Path d="M6.5 18.5v2M17.5 18.5v2" stroke={cor} strokeWidth={2} strokeLinecap="round" />
+        </Svg>
+      );
+  }
 }
