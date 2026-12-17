@@ -65,7 +65,7 @@ describe('ThemeProvider', () => {
 
   test('usa o temaNeutro (#FBF8F4) por padrão quando não há tema salvo', async () => {
     await render(
-      <ThemeProvider>
+      <ThemeProvider temas={{ neutro: temaNeutro }}>
         <ConsumidorTema />
       </ThemeProvider>,
     );
@@ -95,7 +95,7 @@ describe('ThemeProvider', () => {
     await AsyncStorage.setItem('assisteai.tema', 'suspense');
 
     await render(
-      <ThemeProvider>
+      <ThemeProvider temas={{ neutro: temaNeutro }}>
         <ConsumidorTema />
       </ThemeProvider>,
     );

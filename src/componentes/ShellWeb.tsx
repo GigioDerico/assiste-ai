@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import { LISTA_TEMAS } from '../temas/indice';
 import { useTema } from '../temas/ThemeProvider';
 import { useResponsivo } from '../temas/useResponsivo';
 import { Logo } from './Logo';
@@ -79,7 +80,7 @@ const ITENS_NAVEGACAO: ReadonlyArray<ItemNavegacao> = [
 
 /** Layout responsivo que exibe barra lateral fixa no desktop (> 760 px) e apenas o conteúdo no mobile. */
 export function ShellWeb({ children, abaAtiva = null }: ShellWebProps) {
-  const { tema } = useTema();
+  const { tema, temaId, definirTema } = useTema();
   const { ehDesktop } = useResponsivo();
   const router = useRouter();
 
@@ -175,43 +176,41 @@ export function ShellWeb({ children, abaAtiva = null }: ShellWebProps) {
               },
             ]}
           >
-            Tema
+            {`Tema · ${tema.rotulo}`}
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Tema ativo: ${tema.rotulo}. Ir para Ajustes`}
-            onPress={() => router.push('/ajustes')}
-            style={({ pressed }) => [
-              estilos.chipTema,
-              {
-                backgroundColor: tema.cor.rebaixada,
-                borderColor: tema.cor.borda,
-                borderRadius: tema.raio.botao,
-              },
-              pressed && estilos.pressionado,
-            ]}
-          >
-            <View
-              style={[
-                estilos.amostraTema,
-                {
-                  backgroundColor: tema.cor.destaque,
-                  borderColor: tema.cor.superficie,
-                },
-              ]}
-            />
-            <Text
-              style={[
-                estilos.chipTemaTexto,
-                {
-                  color: tema.cor.texto,
-                  fontFamily: tema.fonte.textoSemi,
-                },
-              ]}
-            >
-              {tema.rotulo}
-            </Text>
-          </Pressable>
+          <View style={estilos.grupoTemasRapidos}>
+            {LISTA_TEMAS.map((itemTema) => {
+              const ativo = itemTema.id === temaId;
+
+              return (
+                <Pressable
+                  key={itemTema.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Alternar para tema ${itemTema.rotulo}`}
+                  accessibilityState={{ selected: ativo }}
+                  onPress={() => {
+                    void definirTema(itemTema.id);
+                  }}
+                  style={({ pressed }) => [
+                    estilos.botaoTemaRapido,
+                    {
+                      backgroundColor: itemTema.cor.fundo,
+                      borderColor: ativo ? tema.cor.destaqueTexto : tema.cor.borda,
+                      borderWidth: ativo ? 3 : 1.5,
+                    },
+                    pressed && estilos.pressionado,
+                  ]}
+                >
+                  <View
+                    style={[
+                      estilos.pontoTemaRapido,
+                      { backgroundColor: itemTema.cor.destaque },
+                    ]}
+                  />
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
       </View>
 
@@ -268,23 +267,21 @@ const estilos = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
-  chipTema: {
-    minHeight: 44,
-    borderWidth: 1,
-    paddingHorizontal: 12,
+  grupoTemasRapidos: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
+    gap: 8,
   },
-  amostraTema: {
+  botaoTemaRapido: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pontoTemaRapido: {
     width: 18,
     height: 18,
     borderRadius: 9,
-    borderWidth: 2,
-  },
-  chipTemaTexto: {
-    fontSize: 14,
-    fontWeight: '600',
   },
   areaPrincipal: {
     flex: 1,

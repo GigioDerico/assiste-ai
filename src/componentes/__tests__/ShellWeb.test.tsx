@@ -87,8 +87,14 @@ describe('ShellWeb', () => {
     expect(StyleSheet.flatten(botaoListas.props.style).minHeight).toBeGreaterThanOrEqual(44);
     expect(StyleSheet.flatten(botaoAjustes.props.style).minHeight).toBeGreaterThanOrEqual(44);
 
-    expect(screen.getByText('Tema')).toBeTruthy();
-    expect(screen.getByText('Neutro')).toBeTruthy();
+    expect(screen.getByText('Tema · Neutro')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Alternar para tema Romance' })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Alternar para tema Suspense e terror' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Alternar para tema Dica Streaming' }),
+    ).toBeTruthy();
 
     await fireEvent.press(botaoListas);
     expect(mockPush).toHaveBeenCalledWith('/listas');

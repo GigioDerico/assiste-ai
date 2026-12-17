@@ -9,6 +9,7 @@ import {
   useMarcarAssistido,
   useToggleQueroAssistir,
 } from '../../../src/dados/consultas/avaliacoes';
+import { usePerfil } from '../../../src/dados/consultas/perfil';
 import {
   useNotasExternas,
   useRegistrarVistoPorUltimo,
@@ -69,6 +70,10 @@ jest.mock('../../../src/dados/consultas/avaliacoes', () => ({
   useToggleQueroAssistir: jest.fn(),
 }));
 
+jest.mock('../../../src/dados/consultas/perfil', () => ({
+  usePerfil: jest.fn(),
+}));
+
 const mockUseTituloDetalhes = useTituloDetalhes as jest.MockedFunction<typeof useTituloDetalhes>;
 const mockUseNotasExternas = useNotasExternas as jest.MockedFunction<typeof useNotasExternas>;
 const mockUseTraduzirTexto = useTraduzirTexto as jest.MockedFunction<typeof useTraduzirTexto>;
@@ -83,6 +88,7 @@ const mockUseDesmarcarAssistido = useDesmarcarAssistido as jest.MockedFunction<
 const mockUseToggleQueroAssistir = useToggleQueroAssistir as jest.MockedFunction<
   typeof useToggleQueroAssistir
 >;
+const mockUsePerfil = usePerfil as jest.MockedFunction<typeof usePerfil>;
 
 function criarQueryResultado<T>(sobreposicao: Record<string, unknown> = {}) {
   return {
@@ -237,6 +243,14 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
       mutateAsync: mockToggleQueroAssistir,
       isPending: false,
     } as unknown as ReturnType<typeof useToggleQueroAssistir>);
+    mockUsePerfil.mockReturnValue({
+      theme: 'neutro',
+      showTranslate: true,
+      carregado: true,
+      isLoading: false,
+      isError: false,
+      refetch: jest.fn(),
+    });
   });
 
   afterEach(() => {
@@ -555,5 +569,31 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
         seasonNumber: null,
       });
     });
+  });
+
+  test('oculta botão Traduzir nas resenhas quando showTranslate do perfil é false (A2)', async () => {
+    mockUsePerfil.mockReturnValue({
+      theme: 'neutro',
+      showTranslate: false,
+      carregado: true,
+      isLoading: false,
+      isError: false,
+      refetch: jest.fn(),
+    });
+    mockUseTituloDetalhes.mockReturnValue(
+      criarQueryResultado<DetalhesTitulo>({ data: OPPENHEIMER }) as unknown as ReturnType<
+        typeof useTituloDetalhes
+      >,
+    );
+    mockUseNotasExternas.mockReturnValue(
+      criarQueryResultado<NotasExternas | null>({ data: null }) as unknown as ReturnType<
+        typeof useNotasExternas
+      >,
+    );
+
+    await renderizarTela();
+
+    expect(screen.getByText(OPPENHEIMER.reviews[0].content)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Traduzir' })).toBeNull();
   });
 });
