@@ -134,7 +134,7 @@ function BlocoIdentidadeComPerfil({
         ]}
       >
         <View style={estilos.avatarEnvoltorio}>
-          <AvatarUsuario nome={nome} avatarUrl={perfil.avatarUrl} tamanho={34} />
+          <AvatarUsuario nome={nome} avatarUrl={perfil.avatarUrl} tamanho={36} />
         </View>
         <PicoteVertical corFundoCorte={tema.cor.fundo} tamanhoCorte={12} />
         <View style={estilos.dadosUsuario}>
@@ -233,7 +233,7 @@ function BlocoIdentidadeSomenteSessao({
         ]}
       >
         <View style={estilos.avatarEnvoltorio}>
-          <AvatarUsuario nome={nome} tamanho={34} />
+          <AvatarUsuario nome={nome} tamanho={36} />
         </View>
         <PicoteVertical corFundoCorte={tema.cor.fundo} tamanhoCorte={12} />
         <View style={estilos.dadosUsuario}>
@@ -536,10 +536,10 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
   },
   sidebar: {
-    width: 248,
+    width: 272,
     borderRightWidth: 1,
     paddingVertical: 28,
-    paddingHorizontal: 20,
+    paddingHorizontal: 18,
     gap: 28,
   },
   marcaBotao: {
@@ -599,7 +599,7 @@ const estilos = StyleSheet.create({
     gap: 6,
   },
   cartaoUsuario: {
-    minHeight: 48,
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     overflow: 'hidden',
@@ -621,7 +621,7 @@ const estilos = StyleSheet.create({
     fontWeight: '600',
   },
   emailUsuario: {
-    fontSize: 12,
+    fontSize: 11,
   },
   botaoSairSidebar: {
     minHeight: 44,

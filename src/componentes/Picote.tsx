@@ -22,12 +22,17 @@ export function PicoteHorizontal({
 
   return (
     <View style={[estilos.horizontal, { height: tamanhoCorte }]} pointerEvents="none">
-      <View style={estilos.linhaHorizontal}>
-        <Svg width="100%" height={2}>
+      <View
+        style={[
+          estilos.linhaHorizontal,
+          { top: Math.max(0, (tamanhoCorte - 2) / 2) },
+        ]}
+      >
+        <Svg width={1200} height={2}>
           <Line
             x1="0"
             y1="1"
-            x2="100%"
+            x2="1200"
             y2="1"
             stroke={tema.cor.borda}
             strokeWidth={2}
@@ -78,13 +83,18 @@ export function PicoteVertical({
 
   return (
     <View style={[estilos.vertical, { width: tamanhoCorte }]} pointerEvents="none">
-      <View style={estilos.linhaVertical}>
-        <Svg width={2} height="100%">
+      <View
+        style={[
+          estilos.linhaVertical,
+          { left: Math.max(0, (tamanhoCorte - 2) / 2) },
+        ]}
+      >
+        <Svg width={2} height={400}>
           <Line
             x1="1"
             y1="0"
             x2="1"
-            y2="100%"
+            y2="400"
             stroke={tema.cor.borda}
             strokeWidth={2}
             strokeDasharray="5 5"
@@ -126,24 +136,29 @@ export function PicoteVertical({
 const estilos = StyleSheet.create({
   horizontal: {
     width: '100%',
-    justifyContent: 'center',
     position: 'relative',
+    overflow: 'hidden',
     zIndex: 2,
   },
   linhaHorizontal: {
-    width: '100%',
-    paddingHorizontal: 10,
+    position: 'absolute',
+    left: 10,
+    right: 10,
+    height: 2,
+    overflow: 'hidden',
   },
   vertical: {
     alignSelf: 'stretch',
-    alignItems: 'center',
-    justifyContent: 'center',
     position: 'relative',
+    overflow: 'hidden',
     zIndex: 2,
   },
   linhaVertical: {
-    height: '100%',
-    paddingVertical: 10,
+    position: 'absolute',
+    top: 8,
+    bottom: 8,
+    width: 2,
+    overflow: 'hidden',
   },
   recorte: {
     position: 'absolute',
