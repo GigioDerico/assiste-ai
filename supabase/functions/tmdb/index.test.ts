@@ -901,8 +901,11 @@ Deno.test('filtra filmes pornográficos e atores adultos na busca, destaques, de
             results: [
               { id: 1, media_type: 'movie', title: 'Filme Normal', release_date: '2025-01-01', genre_ids: [18] },
               { id: 2, media_type: 'movie', adult: true, title: 'Conteúdo Adulto', release_date: '2025-01-01' },
+              { id: 5, media_type: 'movie', adult: false, title: '24살윤율의섹시한젖가슴', release_date: '2021-01-01' },
               { id: 3, media_type: 'person', name: 'Atriz Comum', known_for_department: 'Acting', known_for: [{ title: 'Drama' }] },
               { id: 4, media_type: 'person', name: 'Ator Adulto', known_for_department: 'Acting', known_for: [{ adult: true, title: 'XXX Movie' }] },
+              { id: 6, media_type: 'person', adult: false, name: '윤율', known_for_department: 'Acting', known_for: [{ title: '24살윤율의섹시한젖가슴' }] },
+              { id: 7, media_type: 'person', adult: false, name: 'Chae Seung-ha', known_for_department: 'Acting', known_for: [{ title: '18금 아이돌 승하의 섹스' }] },
             ],
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } },

@@ -86,13 +86,17 @@ export function BlocoTraduzivel({
       if (!montadoRef.current || textoAtualRef.current !== textoSolicitado) {
         return;
       }
+      if (!traduzido || !traduzido.trim()) {
+        setErro('Tradução offline no momento.');
+        return;
+      }
       setTraducaoCache({ origem: textoSolicitado, texto: traduzido });
       setMostrandoTraducao(true);
     } catch {
       if (!montadoRef.current || textoAtualRef.current !== textoSolicitado) {
         return;
       }
-      setErro('Não foi possível traduzir agora.');
+      setErro('Tradução offline no momento.');
     } finally {
       if (montadoRef.current && textoAtualRef.current === textoSolicitado) {
         setTraduzindo(false);
@@ -136,17 +140,29 @@ export function BlocoTraduzivel({
       ) : null}
 
       {erro ? (
-        <Text
+        <View
+          accessibilityRole="alert"
           style={[
-            estilos.erro,
+            estilos.erroCaixa,
             {
-              color: tema.cor.destaqueTexto,
-              fontFamily: tema.fonte.texto,
+              backgroundColor: tema.cor.cartao,
+              borderColor: tema.cor.destaqueTexto,
+              borderRadius: tema.raio.pequeno,
             },
           ]}
         >
-          {erro}
-        </Text>
+          <Text
+            style={[
+              estilos.erro,
+              {
+                color: tema.cor.destaqueTexto,
+                fontFamily: tema.fonte.textoSemi,
+              },
+            ]}
+          >
+            {erro}
+          </Text>
+        </View>
       ) : null}
 
       {podeTraduzir ? (
@@ -217,8 +233,15 @@ const estilos = StyleSheet.create({
   marcaTraducao: {
     fontSize: 12,
   },
+  erroCaixa: {
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
   erro: {
     fontSize: 13,
+    fontWeight: '600',
   },
   botao: {
     alignSelf: 'flex-start',

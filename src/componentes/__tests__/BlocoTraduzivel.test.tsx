@@ -209,7 +209,7 @@ describe('BlocoTraduzivel', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Traduzir' }));
 
     await waitFor(() => {
-      expect(screen.getByText('Não foi possível traduzir agora.')).toBeTruthy();
+      expect(screen.getByText('Tradução offline no momento.')).toBeTruthy();
     });
     expect(screen.getByText('Original text on error.')).toBeTruthy();
 
@@ -218,7 +218,7 @@ describe('BlocoTraduzivel', () => {
     await waitFor(() => {
       expect(screen.getByText('Texto traduzido na segunda tentativa.')).toBeTruthy();
     });
-    expect(screen.queryByText('Não foi possível traduzir agora.')).toBeNull();
+    expect(screen.queryByText('Tradução offline no momento.')).toBeNull();
     expect(aoTraduzir).toHaveBeenCalledTimes(2);
   });
 });

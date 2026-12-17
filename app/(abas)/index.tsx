@@ -17,6 +17,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { Botao } from '../../src/componentes/Botao';
 import { CardPoster } from '../../src/componentes/CardPoster';
+import { CarrosselHorizontal } from '../../src/componentes/CarrosselHorizontal';
 import {
   FaixaEmCartaz,
   MOSTRAR_FAIXA_EM_CARTAZ,
@@ -394,50 +395,42 @@ export default function BuscaScreen() {
     }
 
     return (
-      <View style={estilos.blocoLancamentos}>
-        <Text style={estiloTituloSecao}>{tituloSecao}</Text>
+      <CarrosselHorizontal
+        titulo={tituloSecao}
+        estiloTitulo={estiloTituloSecao}
+        gap={ehDesktop ? 16 : 12}
+      >
+        {itens.map((item) => {
+          const tipoRotulo = item.kind === 'tv' ? 'Série' : 'Filme';
+          const subtituloCurto = item.year ? `${tipoRotulo} · ${item.year}` : tipoRotulo;
+          const acoesItem =
+            item.kind === 'movie' || item.kind === 'tv'
+              ? acoesCard.construirAcoesCard({
+                  mediaType: item.kind,
+                  tmdbId: item.id,
+                  title: item.title,
+                  year: item.year,
+                  posterPath: item.posterOrProfilePath,
+                })
+              : null;
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[
-            estilos.lancamentosLista,
-            { gap: ehDesktop ? 16 : 12 },
-          ]}
-        >
-          {itens.map((item) => {
-            const tipoRotulo = item.kind === 'tv' ? 'Série' : 'Filme';
-            const subtituloCurto = item.year ? `${tipoRotulo} · ${item.year}` : tipoRotulo;
-            const acoesItem =
-              item.kind === 'movie' || item.kind === 'tv'
-                ? acoesCard.construirAcoesCard({
-                    mediaType: item.kind,
-                    tmdbId: item.id,
-                    title: item.title,
-                    year: item.year,
-                    posterPath: item.posterOrProfilePath,
-                  })
-                : null;
-
-            return (
-              <View
-                key={`${chavePrefixo}-${item.kind}-${item.id}`}
-                style={{ width: larguraCarrossel, alignSelf: 'stretch' }}
-              >
-                <CardPoster
-                  titulo={item.title}
-                  subtitulo={subtituloCurto}
-                  posterPath={item.posterOrProfilePath}
-                  acoesCard={acoesItem}
-                  accessibilityLabel={`${item.title}. ${subtituloCurto}`}
-                  onPress={() => router.push(rotaParaItem(item))}
-                />
-              </View>
-            );
-          })}
-        </ScrollView>
-      </View>
+          return (
+            <View
+              key={`${chavePrefixo}-${item.kind}-${item.id}`}
+              style={{ width: larguraCarrossel, alignSelf: 'stretch' }}
+            >
+              <CardPoster
+                titulo={item.title}
+                subtitulo={subtituloCurto}
+                posterPath={item.posterOrProfilePath}
+                acoesCard={acoesItem}
+                accessibilityLabel={`${item.title}. ${subtituloCurto}`}
+                onPress={() => router.push(rotaParaItem(item))}
+              />
+            </View>
+          );
+        })}
+      </CarrosselHorizontal>
     );
   }
 
@@ -469,24 +462,17 @@ export default function BuscaScreen() {
     return (
       <>
         {destaques.pessoas && destaques.pessoas.length > 0 ? (
-          <View style={estilos.blocoLancamentos}>
-            <Text style={estiloTituloSecao}>Pessoas em destaque</Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={[
-                estilos.lancamentosLista,
-                { gap: ehDesktop ? 16 : 12 },
-              ]}
-            >
-              {destaques.pessoas.map((pessoa) => (
-                <View key={`destaque-pessoa-${pessoa.id}`} style={estilos.destaquePessoaCard}>
-                  {renderizarCartaoPessoa(pessoa)}
-                </View>
-              ))}
-            </ScrollView>
-          </View>
+          <CarrosselHorizontal
+            titulo="Pessoas em destaque"
+            estiloTitulo={estiloTituloSecao}
+            gap={ehDesktop ? 16 : 12}
+          >
+            {destaques.pessoas.map((pessoa) => (
+              <View key={`destaque-pessoa-${pessoa.id}`} style={estilos.destaquePessoaCard}>
+                {renderizarCartaoPessoa(pessoa)}
+              </View>
+            ))}
+          </CarrosselHorizontal>
         ) : null}
         {renderizarCarrossel('Lançamentos de filmes', destaques.filmes, 'filmes')}
         {renderizarCarrossel('Lançamentos de séries', destaques.series, 'series')}

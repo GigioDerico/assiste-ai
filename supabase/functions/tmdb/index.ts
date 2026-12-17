@@ -271,7 +271,12 @@ function extrairAno(data?: string): number | null {
 }
 
 const PADRAO_CONTEUDO_ADULTO =
-  /\b(porn\w*|xxx|hentai|hardcore|softcore|brazzers|playboy|penthouse|onlyfans|av\s*idol|adult\s*(film|movie|video|actress|actor|star|entertainment)|erotic\w*|erotismo|pornograf\w*|19금|18금)\b|에로|야동|성인영화|성인물|성인\s*배우|アダルト|AV女優|エロ|無修正/i;
+  /\b(porn\w*|xxx|hentai|hardcore|softcore|brazzers|playboy|penthouse|onlyfans|av\s*idol|adult\s*(film|movie|video|actress|actor|star|entertainment)|erotic\w*|erotismo|pornograf\w*)\b|18금|19금|섹스|젖가슴|불륜|창녀|색녀|섹시한|에로|야동|성인영화|성인물|성인\s*배우|アダルト|AV女優|エロ|無修正/i;
+
+/** Verifica se o texto possui ao menos uma letra do alfabeto latino (português/inglês/etc.). */
+export function temTextoLatino(texto?: string | null): boolean {
+  return typeof texto === 'string' && /[A-Za-zÀ-ÖØ-öø-ÿ]/.test(texto);
+}
 
 function textoIndicaConteudoAdulto(...textos: Array<string | null | undefined>): boolean {
   return textos.some((t) => typeof t === 'string' && PADRAO_CONTEUDO_ADULTO.test(t));
@@ -354,7 +359,7 @@ function mapearCreditoPessoa(
       ? (raw.title ?? raw.original_title ?? '').trim()
       : (raw.name ?? raw.original_name ?? '').trim();
 
-  if (!title) {
+  if (!title || !temTextoLatino(title)) {
     return null;
   }
 
@@ -399,21 +404,28 @@ function mapearItemTmdb(raw: TmdbSearchRawItem, filter: SearchFilter): SearchIte
   }
 
   if (kind === 'person') {
-    if (ehPessoaAdulta(raw)) {
+    const nomePessoa = raw.name ?? raw.original_name ?? '';
+    if (ehPessoaAdulta(raw) || !temTextoLatino(nomePessoa)) {
       return null;
     }
 
-    const knownFor = Array.isArray(raw.known_for)
-      ? raw.known_for
-          .map((obra) => obra.title ?? obra.name ?? '')
-          .filter((titulo) => titulo.length > 0)
-          .slice(0, 2)
-      : [];
+    const brutosKnownFor = Array.isArray(raw.known_for) ? raw.known_for : [];
+    if (
+      brutosKnownFor.length > 0 &&
+      !brutosKnownFor.some((obra) => temTextoLatino(obra.title ?? obra.name))
+    ) {
+      return null;
+    }
+
+    const knownFor = brutosKnownFor
+      .map((obra) => obra.title ?? obra.name ?? '')
+      .filter((titulo) => temTextoLatino(titulo))
+      .slice(0, 2);
 
     return {
       kind: 'person',
       id: raw.id,
-      title: raw.name ?? raw.original_name ?? '',
+      title: nomePessoa,
       year: null,
       posterOrProfilePath: raw.profile_path ?? null,
       knownForDepartment: mapearDepartamento(raw.known_for_department),
@@ -421,7 +433,12 @@ function mapearItemTmdb(raw: TmdbSearchRawItem, filter: SearchFilter): SearchIte
     };
   }
 
-  if (ehConteudoAdultoTitulo(raw)) {
+  const tituloObra =
+    kind === 'movie'
+      ? (raw.title ?? raw.original_title ?? '')
+      : (raw.name ?? raw.original_name ?? '');
+
+  if (ehConteudoAdultoTitulo(raw) || !temTextoLatino(tituloObra)) {
     return null;
   }
 
@@ -429,7 +446,7 @@ function mapearItemTmdb(raw: TmdbSearchRawItem, filter: SearchFilter): SearchIte
     return {
       kind: 'movie',
       id: raw.id,
-      title: raw.title ?? raw.original_title ?? '',
+      title: tituloObra,
       year: extrairAno(raw.release_date),
       posterOrProfilePath: raw.poster_path ?? null,
       genresOrKnownFor: mapearGeneros(raw.genre_ids),
@@ -439,7 +456,7 @@ function mapearItemTmdb(raw: TmdbSearchRawItem, filter: SearchFilter): SearchIte
   return {
     kind: 'tv',
     id: raw.id,
-    title: raw.name ?? raw.original_name ?? '',
+    title: tituloObra,
     year: extrairAno(raw.first_air_date),
     posterOrProfilePath: raw.poster_path ?? null,
     genresOrKnownFor: mapearGeneros(raw.genre_ids),
@@ -696,7 +713,12 @@ function mapearDetalhesTituloTmdb(
 
   const cast: ElencoItem[] = Array.isArray(raw.credits?.cast)
     ? raw.credits.cast
-        .filter((pessoa) => pessoa.adult !== true && !textoIndicaConteudoAdulto(pessoa.name))
+        .filter(
+          (pessoa) =>
+            pessoa.adult !== true &&
+            !textoIndicaConteudoAdulto(pessoa.name) &&
+            temTextoLatino(pessoa.name),
+        )
         .slice(0, MAX_ELENCO)
         .map((pessoa) => ({
           id: pessoa.id,
@@ -873,7 +895,7 @@ export async function buscarDetalhesTitulo(
     token,
     opcoes?.fetchImpl ?? fetch,
   );
-  if (ehConteudoAdultoTitulo(raw)) {
+  if (ehConteudoAdultoTitulo(raw) || !temTextoLatino(raw.title ?? raw.original_title ?? raw.name ?? raw.original_name)) {
     throw new ErroFuncao('title_not_found', 404);
   }
   const detalhes = mapearDetalhesTituloTmdb(raw, params.mediaType, params.tmdbId);
@@ -1022,7 +1044,7 @@ export async function buscarDetalhesPessoa(
     }
   }
 
-  if (ehPessoaAdulta(raw)) {
+  if (ehPessoaAdulta(raw) || !temTextoLatino(raw.name)) {
     throw new ErroFuncao('not_found', 404);
   }
 

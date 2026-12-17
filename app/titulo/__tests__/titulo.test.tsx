@@ -524,7 +524,7 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Traduzir' }));
 
     await waitFor(() => {
-      expect(screen.getByText('Não foi possível traduzir agora.')).toBeTruthy();
+      expect(screen.getByText('Tradução offline no momento.')).toBeTruthy();
     });
     expect(screen.getByText(OPPENHEIMER.reviews[0].content)).toBeTruthy();
   });
