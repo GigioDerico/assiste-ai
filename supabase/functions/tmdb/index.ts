@@ -4,6 +4,9 @@ import {
   buscarDetalhesMockTmdb,
   buscarDestaquesMockTmdb,
   buscarMockTmdb,
+  buscarPessoaMockTmdb,
+  type CreditoPessoaTmdb,
+  type DetalhesPessoaTmdb,
   type DetalhesTituloTmdb,
   type ElencoItem,
   type ResenhaTmdb,
@@ -15,6 +18,8 @@ import {
 
 export { ErroFuncao };
 export type {
+  CreditoPessoaTmdb,
+  DetalhesPessoaTmdb,
   DetalhesTituloTmdb,
   ElencoItem,
   ResenhaTmdb,
@@ -84,6 +89,15 @@ const DEPARTAMENTOS_PT_BR: Record<string, string> = {
   Art: 'Arte',
   'Costume & Make-Up': 'Figurino e Maquiagem',
   'Visual Effects': 'Efeitos Visuais',
+  Creator: 'Criação',
+};
+
+const FUNCOES_EQUIPE_PT_BR: Record<string, string> = {
+  Director: 'Direção',
+  Writer: 'Roteiro',
+  Screenplay: 'Roteiro',
+  Producer: 'Produção',
+  'Executive Producer': 'Produção executiva',
   Creator: 'Criação',
 };
 
@@ -161,6 +175,40 @@ type TmdbTranslationRaw = {
   iso_639_1?: string;
   data?: {
     overview?: string;
+    biography?: string;
+  };
+};
+
+type TmdbPersonCreditRaw = {
+  media_type?: string;
+  id?: number;
+  title?: string;
+  original_title?: string;
+  name?: string;
+  original_name?: string;
+  release_date?: string;
+  first_air_date?: string;
+  character?: string;
+  job?: string;
+  poster_path?: string | null;
+  popularity?: number;
+};
+
+type TmdbPessoaDetalhesRaw = {
+  id?: number;
+  name?: string;
+  gender?: number;
+  known_for_department?: string;
+  birthday?: string | null;
+  place_of_birth?: string | null;
+  profile_path?: string | null;
+  biography?: string | null;
+  combined_credits?: {
+    cast?: TmdbPersonCreditRaw[];
+    crew?: TmdbPersonCreditRaw[];
+  };
+  translations?: {
+    translations?: TmdbTranslationRaw[];
   };
 };
 
@@ -215,9 +263,53 @@ function mapearGeneros(ids?: number[]): string[] {
     .filter((nome): nome is string => Boolean(nome));
 }
 
-function mapearDepartamento(departamento?: string): string {
+function mapearDepartamento(departamento?: string, genero?: number): string {
   if (!departamento) return 'Artista';
+  if (departamento === 'Acting') {
+    return genero === 1 ? 'Atriz' : 'Ator';
+  }
   return DEPARTAMENTOS_PT_BR[departamento] ?? departamento;
+}
+
+function mapearFuncaoEquipe(funcao?: string): string {
+  if (!funcao) return 'Equipe';
+  return FUNCOES_EQUIPE_PT_BR[funcao] ?? DEPARTAMENTOS_PT_BR[funcao] ?? funcao;
+}
+
+function mapearCreditoPessoa(
+  raw: TmdbPersonCreditRaw,
+  papel: string,
+): CreditoPessoaTmdb | null {
+  if (raw.media_type !== 'movie' && raw.media_type !== 'tv') {
+    return null;
+  }
+  if (typeof raw.id !== 'number' || !Number.isSafeInteger(raw.id) || raw.id <= 0) {
+    return null;
+  }
+
+  const title =
+    raw.media_type === 'movie'
+      ? (raw.title ?? raw.original_title ?? '').trim()
+      : (raw.name ?? raw.original_name ?? '').trim();
+
+  if (!title) {
+    return null;
+  }
+
+  const dataBase = raw.media_type === 'movie' ? raw.release_date : raw.first_air_date;
+
+  return {
+    mediaType: raw.media_type,
+    tmdbId: raw.id,
+    title,
+    year: extrairAno(dataBase),
+    role: papel.trim(),
+    posterPath: raw.poster_path ?? null,
+    popularity:
+      typeof raw.popularity === 'number' && Number.isFinite(raw.popularity)
+        ? raw.popularity
+        : 0,
+  };
 }
 
 function mapearItemTmdb(raw: TmdbSearchRawItem, filter: SearchFilter): SearchItem | null {
@@ -770,6 +862,87 @@ export async function buscarLancamentosSemana(opcoes?: {
 }
 
 /**
+ * Busca dados biográficos e créditos combinados (filmes e séries) de uma pessoa no TMDB,
+ * com fallback automático da biografia para inglês e suporte a fixtures mockadas.
+ */
+export async function buscarDetalhesPessoa(
+  params: { personId: number },
+  opcoes?: { token?: string; allowMock?: boolean; fetchImpl?: typeof fetch },
+): Promise<DetalhesPessoaTmdb> {
+  if (!Number.isSafeInteger(params.personId) || params.personId <= 0) {
+    throw new ErroFuncao('invalid_person_id', 400);
+  }
+
+  const { token, allowMock } = resolverCredenciaisTmdb(opcoes);
+  if (!token) {
+    if (allowMock) {
+      const mock = buscarPessoaMockTmdb(params.personId);
+      if (!mock) {
+        throw new ErroFuncao('not_found', 404);
+      }
+      return mock;
+    }
+    throw new ErroFuncao('missing_api_key', 503);
+  }
+
+  const fetchFn = opcoes?.fetchImpl ?? fetch;
+  const url = `${TMDB_BASE_URL}/person/${params.personId}?language=pt-BR&append_to_response=combined_credits,translations`;
+
+  let raw: TmdbPessoaDetalhesRaw;
+  try {
+    raw = await buscarJsonTmdb<TmdbPessoaDetalhesRaw>(url, token, fetchFn);
+  } catch (err) {
+    if (err instanceof ErroFuncao && err.status === 404) {
+      throw new ErroFuncao('not_found', 404);
+    }
+    throw err;
+  }
+
+  let biography = typeof raw.biography === 'string' ? raw.biography.trim() : '';
+  let biographyNeedsTranslation = false;
+
+  if (!biography) {
+    const traducaoEn = raw.translations?.translations?.find(
+      (t) =>
+        t.iso_639_1 === 'en' &&
+        typeof t.data?.biography === 'string' &&
+        t.data.biography.trim().length > 0,
+    );
+    if (traducaoEn?.data?.biography) {
+      biography = traducaoEn.data.biography.trim();
+      biographyNeedsTranslation = true;
+    }
+  }
+
+  const creditosElenco = Array.isArray(raw.combined_credits?.cast)
+    ? raw.combined_credits.cast
+        .map((c) => mapearCreditoPessoa(c, c.character ?? ''))
+        .filter((c): c is CreditoPessoaTmdb => c !== null)
+    : [];
+
+  const creditosEquipe = Array.isArray(raw.combined_credits?.crew)
+    ? raw.combined_credits.crew
+        .map((c) => mapearCreditoPessoa(c, mapearFuncaoEquipe(c.job)))
+        .filter((c): c is CreditoPessoaTmdb => c !== null)
+    : [];
+
+  return {
+    id: typeof raw.id === 'number' ? raw.id : params.personId,
+    name: raw.name?.trim() || 'Pessoa',
+    department: mapearDepartamento(raw.known_for_department, raw.gender),
+    birthday: typeof raw.birthday === 'string' && raw.birthday.trim() ? raw.birthday.trim() : null,
+    placeOfBirth:
+      typeof raw.place_of_birth === 'string' && raw.place_of_birth.trim()
+        ? raw.place_of_birth.trim()
+        : null,
+    profilePath: raw.profile_path ?? null,
+    biography,
+    biographyNeedsTranslation,
+    credits: [...creditosElenco, ...creditosEquipe],
+  };
+}
+
+/**
  * Handler HTTP principal da Edge Function `tmdb`.
  */
 export async function handler(req: Request): Promise<Response> {
@@ -809,6 +982,13 @@ export async function handler(req: Request): Promise<Response> {
 
     if (body?.action === 'trending') {
       const resultado = await buscarLancamentosSemana();
+      return jsonResposta(resultado, 200);
+    }
+
+    if (body?.action === 'person') {
+      const resultado = await buscarDetalhesPessoa({
+        personId: typeof body.personId === 'number' ? body.personId : Number.NaN,
+      });
       return jsonResposta(resultado, 200);
     }
 
