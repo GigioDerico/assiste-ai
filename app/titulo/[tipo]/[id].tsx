@@ -24,6 +24,7 @@ import {
   useMarcarAssistido,
   useToggleQueroAssistir,
 } from '../../../src/dados/consultas/avaliacoes';
+import { usePerfil } from '../../../src/dados/consultas/perfil';
 import {
   converterTipoRotaParaMedia,
   useNotasExternas,
@@ -218,6 +219,7 @@ export default function TituloScreen() {
   const titulo = tituloQuery.data;
   const notasQuery = useNotasExternas(titulo?.imdbId);
   const traduzir = useTraduzirTexto();
+  const perfil = usePerfil();
 
   const estadoTitulo = useEstadoTitulo(mediaType, tmdbId);
   const marcarAssistido = useMarcarAssistido();
@@ -757,6 +759,7 @@ export default function TituloScreen() {
                 <BlocoTraduzivel
                   textoOriginal={resenha.content}
                   precisaTraduzir={resenha.needsTranslation}
+                  habilitado={perfil.showTranslate}
                   aoTraduzir={(texto) => traduzir.mutateAsync(texto)}
                 />
               </Cartao>

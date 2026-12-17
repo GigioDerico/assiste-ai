@@ -63,6 +63,10 @@ jest.mock('expo-font', () => ({
   useFonts: () => [true, null],
 }));
 
+jest.mock('../consultas/perfil', () => ({
+  useSincronizarTemaPerfil: () => undefined,
+}));
+
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaProvider: ({ children }: { children: React.ReactNode }) => children,
 }));

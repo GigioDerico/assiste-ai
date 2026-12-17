@@ -26,8 +26,14 @@ import {
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { useSincronizarTemaPerfil } from '../src/dados/consultas/perfil';
 import { SessionProvider, useSession } from '../src/dados/sessao';
 import { ThemeProvider } from '../src/temas/ThemeProvider';
+
+function SincronizadorPerfil() {
+  useSincronizarTemaPerfil();
+  return null;
+}
 
 /** Redireciona conforme a sessão após o carregamento inicial, evitando loop de boot (E3). */
 export function GuardaAutenticacao({ children }: { children: React.ReactNode }) {
@@ -83,6 +89,7 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
           <SessionProvider>
+            <SincronizadorPerfil />
             <GuardaAutenticacao>
               <Stack screenOptions={{ headerShown: false }}>
                 <Stack.Screen name="(abas)" />
