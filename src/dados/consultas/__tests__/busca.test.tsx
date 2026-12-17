@@ -1,0 +1,436 @@
+import React from 'react';
+import { Text, View } from 'react-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, render, screen, waitFor } from '@testing-library/react-native';
+import type { Session } from '@supabase/supabase-js';
+
+import type { FiltroBusca, ItemBusca, RespostaBuscaTmdb } from '../../../dominio/busca';
+import { chamarFuncao } from '../../funcoes';
+import { useSession } from '../../sessao';
+import { supabase } from '../../supabase';
+import { useBusca, useDebouncedValue, useVistosPorUltimo } from '../busca';
+
+jest.mock('../../funcoes', () => ({
+  chamarFuncao: jest.fn(),
+}));
+
+jest.mock('../../sessao', () => ({
+  useSession: jest.fn(),
+}));
+
+jest.mock('../../supabase', () => ({
+  supabase: {
+    from: jest.fn(),
+  },
+}));
+
+const mockChamarFuncao = chamarFuncao as jest.MockedFunction<typeof chamarFuncao>;
+const mockUseSession = useSession as jest.MockedFunction<typeof useSession>;
+const mockSupabaseFrom = supabase.from as jest.Mock;
+
+function criarQueryClientTeste(): QueryClient {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: false,
+        gcTime: Infinity,
+      },
+    },
+  });
+}
+
+function criarSessao(userId = 'user-123'): Session {
+  return {
+    access_token: 'token',
+    refresh_token: 'refresh',
+    expires_in: 3600,
+    token_type: 'bearer',
+    user: {
+      id: userId,
+      email: 'ana@exemplo.com',
+      app_metadata: {},
+      user_metadata: {},
+      aud: 'authenticated',
+      created_at: '2026-01-01T00:00:00.000Z',
+    },
+  };
+}
+
+function DebounceHarness({ valor, atrasoMs }: { valor: string; atrasoMs?: number }) {
+  const debounced = useDebouncedValue(valor, atrasoMs);
+  return <Text testID="debounced">{debounced}</Text>;
+}
+
+function BuscaHarness({ termo, filtro }: { termo: string; filtro: FiltroBusca }) {
+  const { data, fetchStatus, isError, error } = useBusca(termo, filtro);
+
+  return (
+    <View>
+      <Text testID="fetch-status">{fetchStatus}</Text>
+      <Text testID="is-error">{String(isError)}</Text>
+      <Text testID="error-msg">{error?.message ?? ''}</Text>
+      <Text testID="resultados">{JSON.stringify(data ?? null)}</Text>
+    </View>
+  );
+}
+
+function VistosHarness() {
+  const { data, fetchStatus, isError, error } = useVistosPorUltimo();
+
+  return (
+    <View>
+      <Text testID="vistos-fetch-status">{fetchStatus}</Text>
+      <Text testID="vistos-is-error">{String(isError)}</Text>
+      <Text testID="vistos-error">{error instanceof Error ? error.message : ''}</Text>
+      <Text testID="vistos-dados">{JSON.stringify(data ?? null)}</Text>
+    </View>
+  );
+}
+
+const RESULTADOS_CILLIAN: ItemBusca[] = [
+  {
+    kind: 'person',
+    id: 2037,
+    title: 'Cillian Murphy',
+    year: null,
+    posterOrProfilePath: '/cillian.jpg',
+    genresOrKnownFor: ['Oppenheimer', 'Peaky Blinders'],
+    knownForDepartment: 'Ator',
+  },
+  {
+    kind: 'movie',
+    id: 872585,
+    title: 'Oppenheimer',
+    year: 2023,
+    posterOrProfilePath: '/oppenheimer.jpg',
+    genresOrKnownFor: ['Drama', 'História'],
+  },
+  {
+    kind: 'tv',
+    id: 60574,
+    title: 'Peaky Blinders',
+    year: 2013,
+    posterOrProfilePath: '/peaky.jpg',
+    genresOrKnownFor: ['Drama', 'Crime'],
+  },
+];
+
+describe('useDebouncedValue', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  test('retorna valor inicial, aplica atraso de 300ms nas atualizações e limpa imediatamente ao esvaziar', async () => {
+    const { rerender } = await render(<DebounceHarness valor="op" />);
+    expect(screen.getByTestId('debounced').props.children).toBe('op');
+
+    await rerender(<DebounceHarness valor="opp" />);
+    expect(screen.getByTestId('debounced').props.children).toBe('op');
+
+    await act(async () => {
+      jest.advanceTimersByTime(299);
+    });
+    expect(screen.getByTestId('debounced').props.children).toBe('op');
+
+    await act(async () => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(screen.getByTestId('debounced').props.children).toBe('opp');
+
+    await rerender(<DebounceHarness valor="   " />);
+    expect(screen.getByTestId('debounced').props.children).toBe('   ');
+  });
+});
+
+describe('useBusca', () => {
+  let queryClient: QueryClient;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.clearAllMocks();
+    queryClient = criarQueryClientTeste();
+  });
+
+  afterEach(() => {
+    queryClient.clear();
+    jest.useRealTimers();
+  });
+
+  test("com termo curto ('c'), mantém fetchStatus === 'idle' e não invoca chamarFuncao", async () => {
+    await render(
+      <QueryClientProvider client={queryClient}>
+        <BuscaHarness termo="c" filtro="all" />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByTestId('fetch-status').props.children).toBe('idle');
+
+    await act(async () => {
+      jest.advanceTimersByTime(500);
+    });
+
+    expect(screen.getByTestId('fetch-status').props.children).toBe('idle');
+    expect(mockChamarFuncao).not.toHaveBeenCalled();
+  });
+
+  test('faz debounce de 300ms, chama Edge Function tmdb com filter=all e filtra imediatamente ao trocar filtro', async () => {
+    const resposta: RespostaBuscaTmdb = {
+      results: RESULTADOS_CILLIAN,
+      page: 1,
+      totalPages: 1,
+    };
+    mockChamarFuncao.mockResolvedValue(resposta);
+
+    const { rerender } = await render(
+      <QueryClientProvider client={queryClient}>
+        <BuscaHarness termo="cillian" filtro="all" />
+      </QueryClientProvider>,
+    );
+
+    expect(mockChamarFuncao).not.toHaveBeenCalled();
+
+    await act(async () => {
+      jest.advanceTimersByTime(299);
+    });
+    expect(mockChamarFuncao).not.toHaveBeenCalled();
+
+    await act(async () => {
+      jest.advanceTimersByTime(1);
+    });
+
+    await waitFor(() => {
+      expect(mockChamarFuncao).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('resultados').props.children).toBe(
+        JSON.stringify(RESULTADOS_CILLIAN),
+      );
+    });
+
+    expect(mockChamarFuncao).toHaveBeenCalledWith('tmdb', {
+      action: 'search',
+      query: 'cillian',
+      filter: 'all',
+      page: 1,
+    });
+
+    await rerender(
+      <QueryClientProvider client={queryClient}>
+        <BuscaHarness termo="cillian" filtro="movie" />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByTestId('resultados').props.children).toBe(
+      JSON.stringify([RESULTADOS_CILLIAN[1]]),
+    );
+    expect(mockChamarFuncao).toHaveBeenCalledTimes(1);
+
+    await rerender(
+      <QueryClientProvider client={queryClient}>
+        <BuscaHarness termo="cillian" filtro="person" />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByTestId('resultados').props.children).toBe(
+      JSON.stringify([RESULTADOS_CILLIAN[0]]),
+    );
+    expect(mockChamarFuncao).toHaveBeenCalledTimes(1);
+  });
+
+  test('limpar o termo para string vazia limpa os resultados imediatamente sem aguardar 300ms', async () => {
+    mockChamarFuncao.mockResolvedValue({
+      results: RESULTADOS_CILLIAN,
+      page: 1,
+      totalPages: 1,
+    });
+
+    const { rerender } = await render(
+      <QueryClientProvider client={queryClient}>
+        <BuscaHarness termo="cillian" filtro="all" />
+      </QueryClientProvider>,
+    );
+
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('resultados').props.children).toBe(
+        JSON.stringify(RESULTADOS_CILLIAN),
+      );
+    });
+
+    await rerender(
+      <QueryClientProvider client={queryClient}>
+        <BuscaHarness termo="" filtro="all" />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByTestId('fetch-status').props.children).toBe('idle');
+    expect(screen.getByTestId('resultados').props.children).toBe('null');
+  });
+
+  test('propaga erro de chamarFuncao no estado da query', async () => {
+    mockChamarFuncao.mockRejectedValue(new Error('Falha de rede'));
+
+    await render(
+      <QueryClientProvider client={queryClient}>
+        <BuscaHarness termo="cillian" filtro="all" />
+      </QueryClientProvider>,
+    );
+
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('is-error').props.children).toBe('true');
+      expect(screen.getByTestId('error-msg').props.children).toBe('Falha de rede');
+    });
+  });
+});
+
+describe('useVistosPorUltimo', () => {
+  let queryClient: QueryClient;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    queryClient = criarQueryClientTeste();
+  });
+
+  afterEach(() => {
+    queryClient.clear();
+  });
+
+  test('não consulta Supabase quando não há usuário autenticado', async () => {
+    mockUseSession.mockReturnValue({
+      sessao: null,
+      carregando: false,
+      sair: jest.fn(),
+      enviarLinkAcesso: jest.fn(),
+    });
+
+    await render(
+      <QueryClientProvider client={queryClient}>
+        <VistosHarness />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByTestId('vistos-fetch-status').props.children).toBe('idle');
+    expect(mockSupabaseFrom).not.toHaveBeenCalled();
+  });
+
+  test('consulta recently_viewed ordenado por viewed_at desc com limite 20 e mapeia para ItemBusca[], ignorando titles nulos', async () => {
+    mockUseSession.mockReturnValue({
+      sessao: criarSessao('user-42'),
+      carregando: false,
+      sair: jest.fn(),
+      enviarLinkAcesso: jest.fn(),
+    });
+
+    const mockLimit = jest.fn().mockResolvedValue({
+      data: [
+        {
+          media_type: 'movie',
+          tmdb_id: 872585,
+          viewed_at: '2026-12-17T10:00:00.000Z',
+          titles: {
+            media_type: 'movie',
+            tmdb_id: 872585,
+            title: 'Oppenheimer',
+            year: 2023,
+            poster_path: '/oppenheimer.jpg',
+          },
+        },
+        {
+          media_type: 'tv',
+          tmdb_id: 999999,
+          viewed_at: '2026-12-16T10:00:00.000Z',
+          titles: null,
+        },
+        {
+          media_type: 'tv',
+          tmdb_id: 60574,
+          viewed_at: '2026-12-15T10:00:00.000Z',
+          titles: {
+            media_type: 'tv',
+            tmdb_id: 60574,
+            title: 'Peaky Blinders',
+            year: 2013,
+            poster_path: null,
+          },
+        },
+      ],
+      error: null,
+    });
+    const mockOrder = jest.fn().mockReturnValue({ limit: mockLimit });
+    const mockSelect = jest.fn().mockReturnValue({ order: mockOrder });
+    mockSupabaseFrom.mockReturnValue({ select: mockSelect });
+
+    await render(
+      <QueryClientProvider client={queryClient}>
+        <VistosHarness />
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('vistos-dados').props.children).toBe(
+        JSON.stringify([
+          {
+            kind: 'movie',
+            id: 872585,
+            title: 'Oppenheimer',
+            year: 2023,
+            posterOrProfilePath: '/oppenheimer.jpg',
+            genresOrKnownFor: [],
+          },
+          {
+            kind: 'tv',
+            id: 60574,
+            title: 'Peaky Blinders',
+            year: 2013,
+            posterOrProfilePath: null,
+            genresOrKnownFor: [],
+          },
+        ]),
+      );
+    });
+
+    expect(mockSupabaseFrom).toHaveBeenCalledWith('recently_viewed');
+    expect(mockSelect).toHaveBeenCalledWith(
+      'media_type, tmdb_id, viewed_at, titles(media_type, tmdb_id, title, year, poster_path)',
+    );
+    expect(mockOrder).toHaveBeenCalledWith('viewed_at', { ascending: false });
+    expect(mockLimit).toHaveBeenCalledWith(20);
+  });
+
+  test('propaga erro quando a consulta em recently_viewed retorna error', async () => {
+    mockUseSession.mockReturnValue({
+      sessao: criarSessao('user-42'),
+      carregando: false,
+      sair: jest.fn(),
+      enviarLinkAcesso: jest.fn(),
+    });
+
+    const mockLimit = jest.fn().mockResolvedValue({
+      data: null,
+      error: new Error('Erro no banco'),
+    });
+    const mockOrder = jest.fn().mockReturnValue({ limit: mockLimit });
+    const mockSelect = jest.fn().mockReturnValue({ order: mockOrder });
+    mockSupabaseFrom.mockReturnValue({ select: mockSelect });
+
+    await render(
+      <QueryClientProvider client={queryClient}>
+        <VistosHarness />
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('vistos-is-error').props.children).toBe('true');
+      expect(screen.getByTestId('vistos-error').props.children).toBe('Erro no banco');
+    });
+  });
+});
