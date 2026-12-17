@@ -1,0 +1,542 @@
+import React, { useCallback, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Circle, Path } from 'react-native-svg';
+
+import { Botao } from '../../src/componentes/Botao';
+import { Cartao } from '../../src/componentes/Cartao';
+import { Poster } from '../../src/componentes/Poster';
+import { useBusca, useVistosPorUltimo } from '../../src/dados/consultas/busca';
+import {
+  formatarSubtituloBusca,
+  type FiltroBusca,
+  type ItemBusca,
+} from '../../src/dominio/busca';
+import { useTema } from '../../src/temas/ThemeProvider';
+
+const FILTROS: ReadonlyArray<{ id: FiltroBusca; rotulo: string }> = [
+  { id: 'all', rotulo: 'Tudo' },
+  { id: 'movie', rotulo: 'Filmes' },
+  { id: 'tv', rotulo: 'Séries' },
+  { id: 'person', rotulo: 'Pessoas' },
+];
+
+function rotaParaItem(item: ItemBusca): string {
+  switch (item.kind) {
+    case 'movie':
+      return `/titulo/filme/${item.id}`;
+    case 'tv':
+      return `/titulo/serie/${item.id}`;
+    case 'person':
+      return `/pessoa/${item.id}`;
+  }
+}
+
+function textoAlternativoItem(item: ItemBusca): string {
+  return item.kind === 'person' ? `Foto de ${item.title}` : `Capa de ${item.title}`;
+}
+
+function dicaAcaoItem(item: ItemBusca): string {
+  return item.kind === 'person' ? 'Ver filmografia' : 'Abrir página';
+}
+
+function IconeLupa({ cor }: { cor: string }) {
+  return (
+    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+      <Circle cx={11} cy={11} r={7} stroke={cor} strokeWidth={2} />
+      <Path d="m20 20-3.5-3.5" stroke={cor} strokeWidth={2} strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+function IconeLimpar({ cor }: { cor: string }) {
+  return (
+    <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M6 6l12 12M18 6 6 18"
+        stroke={cor}
+        strokeWidth={2}
+        strokeLinecap="round"
+      />
+    </Svg>
+  );
+}
+
+/** Tela 2 · Busca: campo com debounce, filtros de tipo, resultados e vistos por último (B1, B2, B4, B5). */
+export default function BuscaScreen() {
+  const { tema } = useTema();
+  const router = useRouter();
+  const [termo, setTermo] = useState('');
+  const [filtro, setFiltro] = useState<FiltroBusca>('all');
+
+  const termoLimpo = termo.trim();
+  const buscaQuery = useBusca(termo, filtro);
+  const vistosQuery = useVistosPorUltimo();
+
+  const renderizarItem = useCallback(
+    ({ item }: { item: ItemBusca }) => {
+      const subtitulo = formatarSubtituloBusca(item);
+      const acao = dicaAcaoItem(item);
+      const ehPessoa = item.kind === 'person';
+
+      return (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={subtitulo ? `${item.title}. ${subtitulo}. ${acao}` : item.title}
+          onPress={() => router.push(rotaParaItem(item))}
+          style={({ pressed }) => [
+            estilos.cartaoPressionavel,
+            pressed && estilos.cartaoPressionado,
+          ]}
+        >
+          <Cartao style={estilos.cartao}>
+            <Poster
+              caminho={item.posterOrProfilePath}
+              largura={52}
+              altura={ehPessoa ? 52 : 78}
+              circular={ehPessoa}
+              textoAlternativo={textoAlternativoItem(item)}
+            />
+            <View style={estilos.cartaoTexto}>
+              <Text
+                numberOfLines={2}
+                style={[
+                  estilos.itemTitulo,
+                  {
+                    color: tema.cor.texto,
+                    fontFamily: tema.fonte.texto,
+                  },
+                ]}
+              >
+                {item.title}
+              </Text>
+              {subtitulo ? (
+                <Text
+                  numberOfLines={2}
+                  style={[
+                    estilos.itemSubtitulo,
+                    {
+                      color: tema.cor.textoSuave,
+                      fontFamily: tema.fonte.texto,
+                    },
+                  ]}
+                >
+                  {subtitulo}
+                </Text>
+              ) : null}
+              <Text
+                style={[
+                  estilos.itemAcao,
+                  {
+                    color: tema.cor.destaqueTexto,
+                    fontFamily: tema.fonte.texto,
+                  },
+                ]}
+              >
+                {acao}
+              </Text>
+            </View>
+          </Cartao>
+        </Pressable>
+      );
+    },
+    [router, tema],
+  );
+
+  function renderizarVistosPorUltimo() {
+    const itensVistos = vistosQuery.data ?? [];
+
+    return (
+      <View style={estilos.secao}>
+        <Text
+          style={[
+            estilos.secaoTitulo,
+            {
+              color: tema.cor.textoSuave,
+              fontFamily: tema.fonte.texto,
+            },
+          ]}
+        >
+          Vistos por último
+        </Text>
+
+        {vistosQuery.isLoading ? (
+          <View style={estilos.estadoCentral}>
+            <ActivityIndicator size="small" color={tema.cor.destaque} />
+            <Text
+              style={[
+                estilos.mensagemSuave,
+                {
+                  color: tema.cor.textoSuave,
+                  fontFamily: tema.fonte.texto,
+                },
+              ]}
+            >
+              Carregando histórico...
+            </Text>
+          </View>
+        ) : vistosQuery.isError ? (
+          <View style={estilos.estadoCentral}>
+            <Text
+              style={[
+                estilos.mensagemSuave,
+                {
+                  color: tema.cor.textoSuave,
+                  fontFamily: tema.fonte.texto,
+                },
+              ]}
+            >
+              Não foi possível carregar os vistos por último.
+            </Text>
+            <Botao
+              titulo="Tentar novamente"
+              variante="secundario"
+              onPress={() => {
+                void vistosQuery.refetch();
+              }}
+            />
+          </View>
+        ) : itensVistos.length === 0 ? (
+          <Text
+            style={[
+              estilos.mensagemSuave,
+              {
+                color: tema.cor.textoSuave,
+                fontFamily: tema.fonte.texto,
+              },
+            ]}
+          >
+            Os títulos que você abrir aparecerão aqui.
+          </Text>
+        ) : (
+          <FlatList
+            data={itensVistos}
+            keyExtractor={(item) => `${item.kind}-${item.id}`}
+            renderItem={renderizarItem}
+            contentContainerStyle={estilos.listaConteudo}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          />
+        )}
+      </View>
+    );
+  }
+
+  function renderizarCorpo() {
+    if (termoLimpo.length === 0) {
+      return renderizarVistosPorUltimo();
+    }
+
+    if (termoLimpo.length === 1) {
+      return (
+        <View style={estilos.estadoCentral}>
+          <Text
+            style={[
+              estilos.mensagemSuave,
+              {
+                color: tema.cor.textoSuave,
+                fontFamily: tema.fonte.texto,
+              },
+            ]}
+          >
+            Digite ao menos 2 letras para buscar.
+          </Text>
+        </View>
+      );
+    }
+
+    if (buscaQuery.isError) {
+      return (
+        <View style={estilos.estadoCentral}>
+          <Text
+            style={[
+              estilos.mensagemErro,
+              {
+                color: tema.cor.texto,
+                fontFamily: tema.fonte.texto,
+              },
+            ]}
+          >
+            Não foi possível buscar agora
+          </Text>
+          <Botao
+            titulo="Tentar novamente"
+            onPress={() => {
+              void buscaQuery.refetch();
+            }}
+          />
+        </View>
+      );
+    }
+
+    if (buscaQuery.isLoading || buscaQuery.isPending) {
+      return (
+        <View style={estilos.estadoCentral}>
+          <ActivityIndicator size="small" color={tema.cor.destaque} />
+          <Text
+            style={[
+              estilos.mensagemSuave,
+              {
+                color: tema.cor.textoSuave,
+                fontFamily: tema.fonte.texto,
+              },
+            ]}
+          >
+            Buscando...
+          </Text>
+        </View>
+      );
+    }
+
+    const resultados = buscaQuery.data ?? [];
+
+    if (resultados.length === 0) {
+      return (
+        <View style={estilos.estadoCentral}>
+          <Text
+            style={[
+              estilos.mensagemSuave,
+              {
+                color: tema.cor.textoSuave,
+                fontFamily: tema.fonte.texto,
+              },
+            ]}
+          >
+            Nenhum resultado encontrado
+          </Text>
+        </View>
+      );
+    }
+
+    return (
+      <FlatList
+        data={resultados}
+        keyExtractor={(item) => `${item.kind}-${item.id}`}
+        renderItem={renderizarItem}
+        contentContainerStyle={estilos.listaConteudo}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      />
+    );
+  }
+
+  return (
+    <SafeAreaView
+      edges={['top']}
+      style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}
+    >
+      <View style={estilos.container}>
+        <Text
+          style={[
+            estilos.titulo,
+            {
+              color: tema.cor.texto,
+              fontFamily: tema.fonte.titulo,
+              fontWeight: tema.fonte.tituloPeso,
+              textTransform: tema.fonte.tituloTransform,
+              letterSpacing: tema.fonte.tituloEspacamento,
+            },
+          ]}
+        >
+          Buscar
+        </Text>
+
+        <View
+          style={[
+            estilos.campoBusca,
+            {
+              backgroundColor: tema.cor.superficie,
+              borderColor: tema.cor.textoSuave,
+              borderRadius: tema.raio.botao,
+            },
+          ]}
+        >
+          <IconeLupa cor={tema.cor.textoSuave} />
+          <TextInput
+            value={termo}
+            onChangeText={setTermo}
+            placeholder="Filmes, séries e pessoas"
+            placeholderTextColor={tema.cor.textoSuave}
+            accessibilityLabel="Buscar filmes, séries e pessoas"
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
+            style={[
+              estilos.entradaBusca,
+              {
+                color: tema.cor.texto,
+                fontFamily: tema.fonte.texto,
+              },
+            ]}
+          />
+          {termo.length > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Limpar busca"
+              onPress={() => setTermo('')}
+              style={estilos.botaoLimpar}
+            >
+              <IconeLimpar cor={tema.cor.textoSuave} />
+            </Pressable>
+          ) : null}
+        </View>
+
+        <View style={estilos.filtros}>
+          {FILTROS.map((opcao) => {
+            const ativo = filtro === opcao.id;
+
+            return (
+              <Pressable
+                key={opcao.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: ativo }}
+                onPress={() => setFiltro(opcao.id)}
+                style={[
+                  estilos.chip,
+                  {
+                    borderRadius: tema.raio.botao,
+                    backgroundColor: ativo ? tema.cor.destaque : tema.cor.superficie,
+                    borderColor: ativo ? tema.cor.destaque : tema.cor.borda,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    estilos.chipTexto,
+                    {
+                      color: ativo ? tema.cor.sobreDestaque : tema.cor.texto,
+                      fontFamily: tema.fonte.texto,
+                    },
+                  ]}
+                >
+                  {opcao.rotulo}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View style={estilos.corpo}>{renderizarCorpo()}</View>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const estilos = StyleSheet.create({
+  tela: {
+    flex: 1,
+  },
+  container: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    gap: 16,
+  },
+  titulo: {
+    fontSize: 30,
+  },
+  campoBusca: {
+    minHeight: 52,
+    borderWidth: 1,
+    paddingLeft: 16,
+    paddingRight: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  entradaBusca: {
+    flex: 1,
+    minHeight: 44,
+    fontSize: 16,
+  },
+  botaoLimpar: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filtros: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  chip: {
+    minHeight: 44,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chipTexto: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  corpo: {
+    flex: 1,
+  },
+  secao: {
+    flex: 1,
+    gap: 12,
+  },
+  secaoTitulo: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  listaConteudo: {
+    gap: 10,
+    paddingBottom: 24,
+  },
+  cartaoPressionavel: {
+    minHeight: 44,
+  },
+  cartaoPressionado: {
+    opacity: 0.85,
+  },
+  cartao: {
+    padding: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  cartaoTexto: {
+    flex: 1,
+    gap: 4,
+  },
+  itemTitulo: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  itemSubtitulo: {
+    fontSize: 14,
+  },
+  itemAcao: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  estadoCentral: {
+    paddingVertical: 24,
+    alignItems: 'center',
+    gap: 12,
+  },
+  mensagemSuave: {
+    fontSize: 15,
+    textAlign: 'center',
+  },
+  mensagemErro: {
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+});
