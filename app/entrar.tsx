@@ -16,13 +16,12 @@ import { Cartao } from '../src/componentes/Cartao';
 import { IconeEnvelope } from '../src/componentes/Icones';
 import { Logo } from '../src/componentes/Logo';
 import { PicoteHorizontal } from '../src/componentes/Picote';
-import { verificarConvitePorEmail } from '../src/dados/consultas/cabine';
 import { useSession } from '../src/dados/sessao';
 import { normalizarEmail, validarEmail } from '../src/dominio/autenticacao';
 import { useTema } from '../src/temas/ThemeProvider';
 import { useResponsivo } from '../src/temas/useResponsivo';
 
-type EstadoEntrada = 'form' | 'magic' | 'sent' | 'miss' | 'forgot' | 'resetSent';
+type EstadoEntrada = 'form' | 'magic' | 'sent' | 'forgot' | 'resetSent';
 
 const MENSAGEM_EMAIL_INVALIDO = 'Digite um e-mail válido.';
 
@@ -110,17 +109,6 @@ export default function EntrarScreen() {
     setMensagemErro(null);
     setEnviando(true);
     try {
-      try {
-        const checagem = await verificarConvitePorEmail(emailNormalizado);
-        if (!montadoRef.current) return;
-        if (!checagem.allowed) {
-          setEstado('miss');
-          return;
-        }
-      } catch {
-        // Se a checagem falhar por rede/offline, segue tentando o envio seguro.
-      }
-
       const resultado = await enviarLinkAcesso(emailNormalizado);
       if (!montadoRef.current) return;
       if (resultado.ok) {
@@ -393,7 +381,7 @@ export default function EntrarScreen() {
               { color: tema.cor.texto, fontFamily: tema.fonte.texto },
             ]}
           >
-            Link enviado. Abra seu e-mail neste aparelho e clique no link para entrar.
+            Se houver uma conta para este e-mail, você receberá um link de acesso.
           </Text>
           <Botao
             titulo="Usar outro e-mail"
@@ -411,65 +399,7 @@ export default function EntrarScreen() {
         </>
       ) : null}
 
-      {estado === 'miss' ? (
-        <>
-          <View
-            accessibilityRole="alert"
-            style={[
-              estilos.cartaoSemConvite,
-              {
-                backgroundColor: tema.cor.cartao,
-                borderColor: tema.cor.borda,
-                borderRadius: tema.raio.cartao,
-              },
-            ]}
-          >
-            <View style={estilos.semConviteParte}>
-              <Text
-                style={[
-                  estilos.eyebrowSemConvite,
-                  { color: tema.cor.destaqueTexto, fontFamily: tema.fonte.textoNegrito },
-                ]}
-              >
-                SEM CONVITE
-              </Text>
-              <Text
-                style={[
-                  estilos.tituloSemConvite,
-                  { color: tema.cor.texto, fontFamily: tema.fonte.titulo },
-                ]}
-              >
-                Este e-mail ainda não tem convite
-              </Text>
-            </View>
-            <PicoteHorizontal tamanhoCorte={14} corFundoCorte={ehDesktop ? tema.cor.superficie : tema.cor.fundo} />
-            <View style={estilos.semConviteParte}>
-              <Text
-                style={[
-                  estilos.textoSemConvite,
-                  { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
-                ]}
-              >
-                O Assiste Aí é só para convidados. Peça um convite a quem já usa o app,
-                ou confira se digitou o e-mail certo.
-              </Text>
-            </View>
-          </View>
-          <Botao
-            titulo="Usar outro e-mail"
-            variante="secundario"
-            onPress={() => {
-              setEmail('');
-              irPara('magic');
-            }}
-          />
-          <Botao
-            titulo="Voltar para e-mail e senha"
-            variante="fantasma"
-            onPress={() => irPara('form')}
-          />
-        </>
-      ) : null}
+
 
       {estado === 'forgot' ? (
         <>

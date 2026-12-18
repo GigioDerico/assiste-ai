@@ -3,7 +3,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
-import { verificarConvitePorEmail } from '../../src/dados/consultas/cabine';
 import { type ResultadoOtp } from '../../src/dominio/autenticacao';
 import { ThemeProvider } from '../../src/temas/ThemeProvider';
 import { temaNeutro } from '../../src/temas/neutro';
@@ -30,14 +29,6 @@ jest.mock('../../src/dados/sessao', () => ({
   }),
 }));
 
-jest.mock('../../src/dados/consultas/cabine', () => ({
-  verificarConvitePorEmail: jest.fn(),
-}));
-
-const mockVerificarConvite = verificarConvitePorEmail as jest.MockedFunction<
-  typeof verificarConvitePorEmail
->;
-
 async function renderizarEntrar() {
   return render(
     <ThemeProvider>
@@ -59,11 +50,6 @@ describe('Tela 1 · Entrar (app/entrar.tsx)', () => {
     mockEntrarComSenha.mockResolvedValue({ ok: true, mensagem: '' });
     mockEnviarLinkAcesso.mockResolvedValue({ ok: true, mensagem: '' });
     mockEnviarLinkNovaSenha.mockResolvedValue({ ok: true, mensagem: 'Enviado' });
-    mockVerificarConvite.mockResolvedValue({
-      allowed: true,
-      hasAccount: true,
-      hasPendingInvite: false,
-    });
   });
 
   afterEach(() => {
@@ -102,12 +88,7 @@ describe('Tela 1 · Entrar (app/entrar.tsx)', () => {
     });
   });
 
-  test('exibe estado Sem convite quando e-mail não tem convite no link mágico', async () => {
-    mockVerificarConvite.mockResolvedValue({
-      allowed: false,
-      hasAccount: false,
-      hasPendingInvite: false,
-    });
+  test('exibe resposta neutra para endereco desconhecido', async () => {
 
     await renderizarEntrar();
     await fireEvent.press(screen.getByRole('button', { name: 'Entrar com link por e-mail' }));
@@ -115,8 +96,8 @@ describe('Tela 1 · Entrar (app/entrar.tsx)', () => {
     await fireEvent.changeText(screen.getByLabelText('E-mail'), 'estranho@exemplo.com');
     await fireEvent.press(screen.getByRole('button', { name: 'Receber link de acesso' }));
 
-    expect(await screen.findByText('Este e-mail ainda não tem convite')).toBeTruthy();
-    expect(mockEnviarLinkAcesso).not.toHaveBeenCalled();
+    expect(await screen.findByText('Se houver uma conta para este e-mail, você receberá um link de acesso.')).toBeTruthy();
+    expect(mockEnviarLinkAcesso).toHaveBeenCalledWith('estranho@exemplo.com');
   });
 
   test('fluxo Esqueci a senha envia link de nova senha e permite voltar', async () => {

@@ -132,12 +132,16 @@ async function tentarEnviarEmailConvite(params: {
   }
 }
 
-function montarLinkConvite(originUrl: unknown, token: string): string {
-  const base =
-    typeof originUrl === 'string' && /^https?:\/\//i.test(originUrl.trim())
-      ? originUrl.trim().replace(/\/+$/, '')
-      : Deno.env.get('APP_URL')?.trim().replace(/\/+$/, '') || 'https://assisteai.app';
-  return `${base}/senha?convite=${encodeURIComponent(token)}`;
+function montarLinkConvite(token: string): string {
+  const raw = Deno.env.get('APP_URL')?.trim() || 'https://assisteai.app';
+  const base = URL.parse(raw);
+  if (!base || base.protocol !== 'https:' || base.username || base.password ||
+      base.pathname !== '/' || base.search || base.hash) {
+    throw new ErroFuncao('server_misconfigured', 500);
+  }
+  const link = new URL('/senha', base);
+  link.searchParams.set('convite', token);
+  return link.toString();
 }
 
 async function exigirDiretor(
@@ -172,32 +176,6 @@ async function listarTodosUsuarios(admin: SupabaseClient): Promise<User[]> {
   return data?.users ?? [];
 }
 
-async function verificarConvitePorEmail(admin: SupabaseClient, emailRaw: unknown) {
-  const email = normalizarEmail(emailRaw);
-  if (!REGEX_EMAIL.test(email)) {
-    throw new ErroFuncao('invalid_email', 400);
-  }
-
-  const usuarios = await listarTodosUsuarios(admin);
-  const hasAccount = usuarios.some((u) => (u.email ?? '').toLowerCase() === email);
-
-  const { data: convite } = await admin
-    .from('invites')
-    .select('id, expires_at')
-    .ilike('email', email)
-    .eq('status', 'pending')
-    .gt('expires_at', new Date().toISOString())
-    .maybeSingle();
-
-  const hasPendingInvite = Boolean(convite);
-
-  return {
-    allowed: hasAccount || hasPendingInvite,
-    hasAccount,
-    hasPendingInvite,
-  };
-}
-
 async function buscarConvitePorToken(admin: SupabaseClient, tokenRaw: unknown) {
   const token = typeof tokenRaw === 'string' ? tokenRaw.trim() : '';
   if (!REGEX_UUID.test(token)) {
@@ -220,21 +198,12 @@ async function buscarConvitePorToken(admin: SupabaseClient, tokenRaw: unknown) {
     .maybeSingle();
 
   const row = convite as ConviteRow | null;
-  if (!row || row.status === 'cancelled' || row.status === 'accepted') {
+  if (!row || row.status !== 'pending' || new Date(row.expires_at).getTime() <= Date.now()) {
     return {
-      valid: false,
-      expired: false,
-      email: row?.email ?? null,
-      name: row?.name ?? null,
-      role: normalizarPapel(row?.role),
-      note: row?.note ?? null,
-      expiresAt: row?.expires_at ?? null,
-      invitedByName: 'Diretor',
+      valid: false, expired: false, email: null, name: null,
+      role: 'critic', note: null, expiresAt: null, invitedByName: 'Diretor',
     };
   }
-
-  const expirou =
-    row.status === 'expired' || new Date(row.expires_at).getTime() <= Date.now();
 
   let invitedByName = 'Diretor';
   if (row.invited_by) {
@@ -249,8 +218,8 @@ async function buscarConvitePorToken(admin: SupabaseClient, tokenRaw: unknown) {
   }
 
   return {
-    valid: !expirou,
-    expired: expirou,
+    valid: true,
+    expired: false,
     email: row.email,
     name: row.name,
     role: normalizarPapel(row.role),
@@ -300,29 +269,12 @@ async function aceitarConviteComSenha(
     email,
     password,
     email_confirm: true,
-    user_metadata: row.name ? { display_name: row.name } : undefined,
+    app_metadata: { invite_token: token },
   });
 
   if (erroCriar || !criado?.user) {
     throw new ErroFuncao('failed_to_create_user', 500);
   }
-
-  await admin.from('profiles').upsert(
-    {
-      id: criado.user.id,
-      display_name: row.name ?? null,
-      role: normalizarPapel(row.role),
-    },
-    { onConflict: 'id' },
-  );
-
-  await admin
-    .from('invites')
-    .update({
-      status: 'accepted',
-      accepted_at: new Date().toISOString(),
-    })
-    .eq('id', row.id);
 
   return { ok: true, email };
 }
@@ -440,7 +392,7 @@ export async function handler(req: Request): Promise<Response> {
     const action = typeof body?.action === 'string' ? body.action : '';
 
     if (action === 'check_invite_email') {
-      return jsonResposta(await verificarConvitePorEmail(admin, body.email), 200);
+      return jsonResposta({ ok: true }, 200);
     }
 
     if (action === 'get_invite') {
@@ -485,7 +437,7 @@ export async function handler(req: Request): Promise<Response> {
       await admin
         .from('invites')
         .update({ status: 'cancelled', revoked_at: new Date().toISOString() })
-        .ilike('email', email)
+        .eq('email', email)
         .eq('status', 'pending');
 
       const { data: inserido, error: erroInsert } = await admin
@@ -506,7 +458,7 @@ export async function handler(req: Request): Promise<Response> {
         throw new ErroFuncao('failed_to_create_invite', 500);
       }
 
-      const inviteUrl = montarLinkConvite(body.originUrl, inserido.token);
+      const inviteUrl = montarLinkConvite(inserido.token);
       const emailSent = await tentarEnviarEmailConvite({
         para: email,
         nome: name ?? email.split('@')[0],
@@ -553,7 +505,7 @@ export async function handler(req: Request): Promise<Response> {
         throw new ErroFuncao('invite_not_found', 404);
       }
 
-      const inviteUrl = montarLinkConvite(body.originUrl, atualizado.token);
+      const inviteUrl = montarLinkConvite(atualizado.token);
       const emailSent = await tentarEnviarEmailConvite({
         para: atualizado.email,
         nome: atualizado.name ?? atualizado.email.split('@')[0],
@@ -592,22 +544,12 @@ export async function handler(req: Request): Promise<Response> {
       }
 
       const novoPapel = normalizarPapel(body.role);
-      if (novoPapel === 'critic') {
-        const { count } = await admin
-          .from('profiles')
-          .select('id', { count: 'exact', head: true })
-          .eq('role', 'director')
-          .neq('id', userId);
-
-        if ((count ?? 0) === 0) {
-          throw new ErroFuncao('last_director', 400);
-        }
+      const { error } = await admin.rpc('cabine_change_role', {
+        actor_id: diretor.user.id, target_id: userId, new_role: novoPapel,
+      });
+      if (error?.message === 'last_director') {
+        throw new ErroFuncao('last_director', 400);
       }
-
-      const { error } = await admin
-        .from('profiles')
-        .update({ role: novoPapel })
-        .eq('id', userId);
 
       if (error) {
         throw new ErroFuncao('failed_to_change_role', 500);
@@ -625,7 +567,12 @@ export async function handler(req: Request): Promise<Response> {
         throw new ErroFuncao('cannot_revoke_self', 400);
       }
 
-      const { error } = await admin.auth.admin.deleteUser(userId);
+      const { error } = await admin.rpc('cabine_revoke_user', {
+        actor_id: diretor.user.id, target_id: userId,
+      });
+      if (error?.message === 'last_director') {
+        throw new ErroFuncao('last_director', 400);
+      }
       if (error) {
         throw new ErroFuncao('failed_to_revoke_user', 500);
       }

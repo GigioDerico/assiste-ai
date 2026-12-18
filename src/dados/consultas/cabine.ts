@@ -1,6 +1,4 @@
-import { Platform } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import * as Linking from 'expo-linking';
 
 import { chamarFuncao } from '../funcoes';
 import { useSession } from '../sessao';
@@ -60,25 +58,6 @@ export interface ConvitePublico {
   invitedByName: string;
 }
 
-function obterOrigemApp(): string {
-  if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.origin) {
-    return window.location.origin;
-  }
-  const url = Linking.createURL('/');
-  return url.replace(/\/+$/, '');
-}
-
-/** Verifica antes do envio de magic link se o e-mail já tem conta ou convite válido. */
-export async function verificarConvitePorEmail(email: string): Promise<{
-  allowed: boolean;
-  hasAccount: boolean;
-  hasPendingInvite: boolean;
-}> {
-  return chamarFuncao('cabine', {
-    action: 'check_invite_email',
-    email,
-  });
-}
 
 /** Lê os detalhes públicos de um convite pelo token da URL `/senha?convite=...`. */
 export async function buscarConvitePorToken(token: string): Promise<ConvitePublico> {
@@ -132,7 +111,6 @@ export function useCriarConvite() {
         name: params.name,
         role: params.role,
         note: params.note,
-        originUrl: obterOrigemApp(),
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['cabine', 'overview'] });
@@ -152,7 +130,6 @@ export function useReenviarConvite() {
       >('cabine', {
         action: 'resend_invite',
         inviteId,
-        originUrl: obterOrigemApp(),
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['cabine', 'overview'] });
