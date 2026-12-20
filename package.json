@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "expo lint -- --max-warnings 0",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "icones:pwa": "node scripts/gerar-icones-pwa.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/bricolage-grotesque": "^0.4.2",
@@ -40,6 +41,7 @@
     "react-native-web": "^0.21.4"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "@testing-library/react-native": "^14.1.1",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
