@@ -290,17 +290,6 @@ O `vercel.json` já configura o build (`npx expo export -p web`), a pasta `dist`
 - [ ] **Importar do IMDb:** trazer Assistidos e notas pelo arquivo CSV que o IMDb exporta.
 - [ ] **Convite por WhatsApp:** na Cabine, um botão que abre o WhatsApp com a mensagem e o link do convite prontos.
 
-### V2: ajustes da V1
-- [ ] Definir o botão “+” das listas: menu de opções do título ou “ver mais títulos”.
-- [ ] Separar Trilha sonora de Imagem e som nos detalhes da nota.
-- [ ] Revisar a fonte (Inter com Bricolage Grotesque).
-- [ ] Decidir se Dar nota abre numa janela ou numa página própria.
-
-### Cabine de Projeção: em breve
-- [ ] Erros recentes
-- [ ] Importações do IMDb
-- [ ] Cópia dos dados
-
 ### Mais à frente
 - [ ] **Sala de projeção 2D:** os membros como avatares próprios do Assiste Aí, conversando em cenários originais por gênero.
 - [ ] **Apps de iPhone e Android:** o código já está pronto para isso; falta gerar e publicar nas lojas.
