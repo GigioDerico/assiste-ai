@@ -173,7 +173,12 @@ export function IconeTema({
             strokeWidth={2}
             strokeLinejoin="round"
           />
-          <Path d="M6.5 18.5v2M17.5 18.5v2" stroke={cor} strokeWidth={2} strokeLinecap="round" />
+          <Path
+            d="M6.5 18.5v2M17.5 18.5v2"
+            stroke={cor}
+            strokeWidth={2}
+            strokeLinecap="round"
+          />
         </Svg>
       );
   }
@@ -272,12 +277,7 @@ export function IconeLixeira({ cor, tamanho = 18 }: IconeProps) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <Path
-        d="M10 11v5M14 11v5"
-        stroke={cor}
-        strokeWidth={2}
-        strokeLinecap="round"
-      />
+      <Path d="M10 11v5M14 11v5" stroke={cor} strokeWidth={2} strokeLinecap="round" />
     </Svg>
   );
 }
@@ -286,7 +286,14 @@ export function IconeLixeira({ cor, tamanho = 18 }: IconeProps) {
 export function IconeSelo({ cor, tamanho = 22 }: IconeProps) {
   return (
     <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
-      <Circle cx={12} cy={9} r={6.5} stroke={cor} strokeWidth={2} strokeLinejoin="round" />
+      <Circle
+        cx={12}
+        cy={9}
+        r={6.5}
+        stroke={cor}
+        strokeWidth={2}
+        strokeLinejoin="round"
+      />
       <Path
         d="M12 5.6l1.05 2.1 2.3.33-1.67 1.62.4 2.3L12 10.86l-2.08 1.09.4-2.3-1.67-1.62 2.3-.33z"
         stroke={cor}
@@ -344,7 +351,12 @@ export function IconeCalendario({ cor, tamanho = 20 }: IconeProps) {
   return (
     <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
       <Rect x={3} y={5} width={18} height={16} rx={2.5} stroke={cor} strokeWidth={2} />
-      <Path d="M8 3v4M16 3v4M3 10h18" stroke={cor} strokeWidth={2} strokeLinecap="round" />
+      <Path
+        d="M8 3v4M16 3v4M3 10h18"
+        stroke={cor}
+        strokeWidth={2}
+        strokeLinecap="round"
+      />
     </Svg>
   );
 }

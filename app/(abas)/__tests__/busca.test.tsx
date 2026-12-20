@@ -63,7 +63,9 @@ jest.mock('../../../src/dados/consultas/selos', () => ({
 }));
 
 jest.mock('../../../src/dados/consultas/acoesCard', () => {
-  const { useEstadoTitulosUsuario: useEstados } = require('../../../src/dados/consultas/listas');
+  const {
+    useEstadoTitulosUsuario: useEstados,
+  } = require('../../../src/dados/consultas/listas');
   const { chaveTitulo } = require('../../../src/dominio/listas');
   return {
     useAcoesCardTitulo: () => {
@@ -73,10 +75,7 @@ jest.mock('../../../src/dados/consultas/acoesCard', () => {
         meusSelos: { temSelo: () => false, isLoading: false },
         itemClassificar: null,
         fecharClassificar: jest.fn(),
-        construirAcoesCard: (item: {
-          mediaType: 'movie' | 'tv';
-          tmdbId: number;
-        }) => {
+        construirAcoesCard: (item: { mediaType: 'movie' | 'tv'; tmdbId: number }) => {
           const estado = estadoTitulos.mapaEstados.get(
             chaveTitulo(item.mediaType, item.tmdbId),
           );
@@ -224,9 +223,7 @@ describe('Tela 2 · Bilheteria e Buscar (app/(abas)/index.tsx)', () => {
     mockUseBuscaPorNomeSubmetida.mockReturnValue(
       criarResultadoQuery<RespostaBuscaTmdb>(),
     );
-    mockUseBuscaComFiltros.mockReturnValue(
-      criarResultadoQuery<RespostaBuscaTmdb>(),
-    );
+    mockUseBuscaComFiltros.mockReturnValue(criarResultadoQuery<RespostaBuscaTmdb>());
     mockUseLancamentosSemana.mockReturnValue(
       criarResultadoQuery<DestaquesSemana>({
         data: { filmes: [], series: [], maisBemAvaliados: [], pessoas: [] },
@@ -410,8 +407,8 @@ describe('Tela 2 · Bilheteria e Buscar (app/(abas)/index.tsx)', () => {
     expect(screen.queryByText('Sua')).toBeNull();
     expect(screen.queryByText('9')).toBeNull();
     expect(
-      screen.getByRole('button', { name: 'Desmarcar Oppenheimer como assistido' })
-        .props.accessibilityState?.selected,
+      screen.getByRole('button', { name: 'Desmarcar Oppenheimer como assistido' }).props
+        .accessibilityState?.selected,
     ).toBe(true);
     expect(
       screen.getByRole('button', { name: 'Tirar Peaky Blinders de Próximas atrações' })
@@ -436,9 +433,9 @@ describe('Tela 2 · Bilheteria e Buscar (app/(abas)/index.tsx)', () => {
     expect(botaoBuscar.props.accessibilityState?.disabled).toBe(true);
 
     await fireEvent.changeText(input, 'c');
-    expect(screen.getByRole('button', { name: 'Buscar' }).props.accessibilityState?.disabled).toBe(
-      true,
-    );
+    expect(
+      screen.getByRole('button', { name: 'Buscar' }).props.accessibilityState?.disabled,
+    ).toBe(true);
     expect(screen.getByText('Vistos por último')).toBeTruthy();
 
     await fireEvent.changeText(input, 'cillian');
@@ -535,13 +532,13 @@ describe('Tela 2 · Bilheteria e Buscar (app/(abas)/index.tsx)', () => {
       dateTo: '2029-12-31',
       page: 1,
     });
-    expect(screen.getByText('Filmes · Romance · Anos 2020 · melhores avaliados')).toBeTruthy();
+    expect(
+      screen.getByText('Filmes · Romance · Anos 2020 · melhores avaliados'),
+    ).toBeTruthy();
     expect(screen.getByText('Extermínio')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Pessoas' }));
-    expect(
-      screen.getByLabelText('Melhores avaliados').props.disabled,
-    ).toBe(true);
+    expect(screen.getByLabelText('Melhores avaliados').props.disabled).toBe(true);
   });
 
   test('destaca o campo de busca no foco e exibe os carrosséis clicáveis da semana', async () => {

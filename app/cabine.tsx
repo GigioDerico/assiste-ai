@@ -74,7 +74,9 @@ export default function CabineScreen() {
   const [papelConvite, setPapelConvite] = useState<PapelUsuario>('critic');
   const [recadoConvite, setRecadoConvite] = useState('');
   const [erroModal, setErroModal] = useState<string | null>(null);
-  const [conviteEnviado, setConviteEnviado] = useState<ResultadoCriarConvite | null>(null);
+  const [conviteEnviado, setConviteEnviado] = useState<ResultadoCriarConvite | null>(
+    null,
+  );
 
   const [confirmandoRemoverId, setConfirmandoRemoverId] = useState<string | null>(null);
   const [erroAcao, setErroAcao] = useState<string | null>(null);
@@ -135,7 +137,9 @@ export default function CabineScreen() {
         `Convite criado para ${criado.email} como ${criado.role === 'director' ? 'Diretor' : 'Crítico'}.`,
       );
     } catch {
-      setErroModal('Não foi possível criar o convite agora (verifique se o e-mail já não está cadastrado).');
+      setErroModal(
+        'Não foi possível criar o convite agora (verifique se o e-mail já não está cadastrado).',
+      );
     }
   }
 
@@ -152,7 +156,10 @@ export default function CabineScreen() {
   if (!perfil.carregado) {
     return (
       <ShellWeb abaAtiva="cabine">
-        <SafeAreaView edges={['top']} style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}>
+        <SafeAreaView
+          edges={['top']}
+          style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}
+        >
           <View style={estilos.estadoCentro}>
             <ActivityIndicator size="large" color={tema.cor.destaque} />
           </View>
@@ -164,21 +171,22 @@ export default function CabineScreen() {
   if (!perfil.ehDiretor) {
     return (
       <ShellWeb abaAtiva="cabine">
-        <SafeAreaView edges={['top']} style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}>
+        <SafeAreaView
+          edges={['top']}
+          style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}
+        >
           <View style={estilos.estadoCentro}>
-            <Text
-              style={[
-                estilos.subtituloSecao,
-                { fontSize: 22 },
-                estiloTituloSecao,
-              ]}
-            >
+            <Text style={[estilos.subtituloSecao, { fontSize: 22 }, estiloTituloSecao]}>
               Área restrita ao Diretor
             </Text>
             <Text
               style={[
                 estilos.textoSuave,
-                { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto, textAlign: 'center' },
+                {
+                  color: tema.cor.textoSuave,
+                  fontFamily: tema.fonte.texto,
+                  textAlign: 'center',
+                },
               ]}
             >
               A Cabine de Projeção só fica disponível para usuários do tipo Diretor.
@@ -242,7 +250,10 @@ export default function CabineScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Voltar para Ajustes"
                 onPress={voltar}
-                style={({ pressed }) => [estilos.voltarMobile, pressed && estilos.pressionado]}
+                style={({ pressed }) => [
+                  estilos.voltarMobile,
+                  pressed && estilos.pressionado,
+                ]}
               >
                 <IconeVoltar cor={tema.cor.texto} tamanho={18} />
                 <Text
@@ -280,7 +291,10 @@ export default function CabineScreen() {
                     <Text
                       style={[
                         estilos.tagCabecalhoTexto,
-                        { color: tema.cor.sobreDestaque, fontFamily: tema.fonte.textoNegrito },
+                        {
+                          color: tema.cor.sobreDestaque,
+                          fontFamily: tema.fonte.textoNegrito,
+                        },
                       ]}
                     >
                       SÓ ADMIN
@@ -346,7 +360,10 @@ export default function CabineScreen() {
                         <Text
                           style={[
                             estilos.rotuloNumero,
-                            { color: tema.cor.textoSuave, fontFamily: tema.fonte.textoSemi },
+                            {
+                              color: tema.cor.textoSuave,
+                              fontFamily: tema.fonte.textoSemi,
+                            },
                           ]}
                         >
                           {item.rotulo}
@@ -441,7 +458,10 @@ export default function CabineScreen() {
                             <Text
                               style={[
                                 estilos.pessoaNome,
-                                { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+                                {
+                                  color: tema.cor.texto,
+                                  fontFamily: tema.fonte.textoNegrito,
+                                },
                               ]}
                             >
                               {nome}
@@ -465,7 +485,10 @@ export default function CabineScreen() {
                           <Text
                             style={[
                               estilos.pessoaMeta,
-                              { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                              {
+                                color: tema.cor.textoSuave,
+                                fontFamily: tema.fonte.texto,
+                              },
                             ]}
                           >
                             {`${pessoa.email} · entrou em ${formatarDataCurtaPtBr(pessoa.createdAt.slice(0, 10))}`}
@@ -481,7 +504,8 @@ export default function CabineScreen() {
                                 setErroAcao(null);
                                 void mudarTipo.mutateAsync({
                                   userId: pessoa.id,
-                                  role: pessoa.role === 'director' ? 'critic' : 'director',
+                                  role:
+                                    pessoa.role === 'director' ? 'critic' : 'director',
                                 });
                               }}
                             />
@@ -562,7 +586,10 @@ export default function CabineScreen() {
                             <Text
                               style={[
                                 estilos.avatarConviteTexto,
-                                { color: tema.cor.textoSuave, fontFamily: tema.fonte.titulo },
+                                {
+                                  color: tema.cor.textoSuave,
+                                  fontFamily: tema.fonte.titulo,
+                                },
                               ]}
                             >
                               {convite.name?.trim()?.charAt(0).toUpperCase() || '?'}
@@ -575,7 +602,10 @@ export default function CabineScreen() {
                             <Text
                               style={[
                                 estilos.pessoaNome,
-                                { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+                                {
+                                  color: tema.cor.texto,
+                                  fontFamily: tema.fonte.textoNegrito,
+                                },
                               ]}
                             >
                               {tituloConvite}
@@ -599,7 +629,10 @@ export default function CabineScreen() {
                           <Text
                             style={[
                               estilos.pessoaMeta,
-                              { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                              {
+                                color: tema.cor.textoSuave,
+                                fontFamily: tema.fonte.texto,
+                              },
                             ]}
                           >
                             {`${convite.email} · enviado em ${formatarDataCurtaPtBr(convite.createdAt.slice(0, 10))}`}
@@ -613,7 +646,9 @@ export default function CabineScreen() {
                               variante="secundario"
                               onPress={async () => {
                                 const res = await reenviarConvite.mutateAsync(convite.id);
-                                setFeedbackAcao(`Convite renovado. Link: ${res.inviteUrl}`);
+                                setFeedbackAcao(
+                                  `Convite renovado. Link: ${res.inviteUrl}`,
+                                );
                               }}
                             />
                             <Botao
@@ -634,7 +669,9 @@ export default function CabineScreen() {
 
             {ehDesktop ? (
               <View style={estilos.secao}>
-                <Text style={[estilos.subtituloSecao, { fontSize: 22 }, estiloTituloSecao]}>
+                <Text
+                  style={[estilos.subtituloSecao, { fontSize: 22 }, estiloTituloSecao]}
+                >
                   Tipos de usuário
                 </Text>
                 <View style={estilos.gradeTipos}>
@@ -658,7 +695,10 @@ export default function CabineScreen() {
                       <Text
                         style={[
                           estilos.rotuloTipoEye,
-                          { color: tema.cor.textoSuave, fontFamily: tema.fonte.textoNegrito },
+                          {
+                            color: tema.cor.textoSuave,
+                            fontFamily: tema.fonte.textoNegrito,
+                          },
                         ]}
                       >
                         QUEM CUIDA DO APP
@@ -718,7 +758,10 @@ export default function CabineScreen() {
                       <Text
                         style={[
                           estilos.rotuloTipoEye,
-                          { color: tema.cor.textoSuave, fontFamily: tema.fonte.textoNegrito },
+                          {
+                            color: tema.cor.textoSuave,
+                            fontFamily: tema.fonte.textoNegrito,
+                          },
                         ]}
                       >
                         QUEM USA O APP
@@ -772,7 +815,9 @@ export default function CabineScreen() {
                 APIs este mês
               </Text>
 
-              <View style={ehDesktop ? estilos.gradeApisDesktop : estilos.listaApisMobile}>
+              <View
+                style={ehDesktop ? estilos.gradeApisDesktop : estilos.listaApisMobile}
+              >
                 {[
                   {
                     nome: 'TMDB',
@@ -816,7 +861,10 @@ export default function CabineScreen() {
                         <Text
                           style={[
                             estilos.apiNome,
-                            { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+                            {
+                              color: tema.cor.texto,
+                              fontFamily: tema.fonte.textoNegrito,
+                            },
                           ]}
                         >
                           {api.nome}
@@ -824,7 +872,10 @@ export default function CabineScreen() {
                         <Text
                           style={[
                             estilos.apiStatus,
-                            { color: tema.cor.destaqueTexto, fontFamily: tema.fonte.textoSemi },
+                            {
+                              color: tema.cor.destaqueTexto,
+                              fontFamily: tema.fonte.textoSemi,
+                            },
                           ]}
                         >
                           ● Funcionando
@@ -847,7 +898,10 @@ export default function CabineScreen() {
                         <Text
                           style={[
                             estilos.apiMetrica,
-                            { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+                            {
+                              color: tema.cor.texto,
+                              fontFamily: tema.fonte.textoNegrito,
+                            },
                           ]}
                         >
                           {api.metrica}
@@ -928,7 +982,9 @@ export default function CabineScreen() {
                               alignItems: 'center',
                               justifyContent: 'center',
                               borderRadius: tema.raio.botao,
-                              backgroundColor: ativa ? tema.cor.destaque : tema.cor.superficie,
+                              backgroundColor: ativa
+                                ? tema.cor.destaque
+                                : tema.cor.superficie,
                               borderColor: ativa ? tema.cor.destaque : tema.cor.borda,
                             }}
                           >
@@ -947,7 +1003,13 @@ export default function CabineScreen() {
                     </View>
 
                     {filtrados.length === 0 ? (
-                      <Text style={{ color: tema.cor.textoSuave, fontFamily: tema.fonte.texto, fontSize: 15 }}>
+                      <Text
+                        style={{
+                          color: tema.cor.textoSuave,
+                          fontFamily: tema.fonte.texto,
+                          fontSize: 15,
+                        }}
+                      >
                         Nenhum reporte por aqui.
                       </Text>
                     ) : (
@@ -959,8 +1021,14 @@ export default function CabineScreen() {
                               <Pressable
                                 accessibilityRole="button"
                                 accessibilityLabel={`Reporte ${reporte.id}`}
-                                onPress={() => setReporteAbertoId(aberto ? null : reporte.id)}
-                                style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}
+                                onPress={() =>
+                                  setReporteAbertoId(aberto ? null : reporte.id)
+                                }
+                                style={{
+                                  flexDirection: 'row',
+                                  justifyContent: 'space-between',
+                                  gap: 10,
+                                }}
                               >
                                 <Text
                                   style={{
@@ -1003,8 +1071,20 @@ export default function CabineScreen() {
                                   >
                                     {JSON.stringify(reporte.deviceInfo)}
                                   </Text>
-                                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                                    {(['novo', 'em_analise', 'resolvido'] as StatusReporte[]).map((status) => (
+                                  <View
+                                    style={{
+                                      flexDirection: 'row',
+                                      flexWrap: 'wrap',
+                                      gap: 8,
+                                    }}
+                                  >
+                                    {(
+                                      [
+                                        'novo',
+                                        'em_analise',
+                                        'resolvido',
+                                      ] as StatusReporte[]
+                                    ).map((status) => (
                                       <Botao
                                         key={status}
                                         titulo={
@@ -1118,7 +1198,10 @@ export default function CabineScreen() {
                       <Text
                         style={[
                           estilos.emBreveTag,
-                          { color: tema.cor.textoSuave, fontFamily: tema.fonte.textoNegrito },
+                          {
+                            color: tema.cor.textoSuave,
+                            fontFamily: tema.fonte.textoNegrito,
+                          },
                         ]}
                       >
                         EM BREVE
@@ -1192,7 +1275,10 @@ export default function CabineScreen() {
                   <Text
                     style={[
                       estilos.modalFaixaTitulo,
-                      { color: tema.cor.sobreDestaque, fontFamily: tema.fonte.textoNegrito },
+                      {
+                        color: tema.cor.sobreDestaque,
+                        fontFamily: tema.fonte.textoNegrito,
+                      },
                     ]}
                   >
                     Convidar pessoa
@@ -1210,7 +1296,10 @@ export default function CabineScreen() {
 
               <PicoteHorizontal corFundoCorte={tema.cor.superficie} tamanhoCorte={14} />
 
-              <ScrollView style={estilos.modalCorpoScroll} contentContainerStyle={estilos.modalCorpo}>
+              <ScrollView
+                style={estilos.modalCorpoScroll}
+                contentContainerStyle={estilos.modalCorpo}
+              >
                 {conviteEnviado ? (
                   <View style={estilos.blocoModal}>
                     <Text
@@ -1353,7 +1442,10 @@ export default function CabineScreen() {
                             <Text
                               style={[
                                 estilos.opcaoPapelTitulo,
-                                { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+                                {
+                                  color: tema.cor.texto,
+                                  fontFamily: tema.fonte.textoNegrito,
+                                },
                               ]}
                             >
                               Crítico
@@ -1362,7 +1454,10 @@ export default function CabineScreen() {
                           <Text
                             style={[
                               estilos.opcaoPapelDesc,
-                              { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                              {
+                                color: tema.cor.textoSuave,
+                                fontFamily: tema.fonte.texto,
+                              },
                             ]}
                           >
                             {ehDesktop ? 'Dá notas e monta listas' : 'Notas e listas'}
@@ -1395,7 +1490,10 @@ export default function CabineScreen() {
                             <Text
                               style={[
                                 estilos.opcaoPapelTitulo,
-                                { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+                                {
+                                  color: tema.cor.texto,
+                                  fontFamily: tema.fonte.textoNegrito,
+                                },
                               ]}
                             >
                               Diretor
@@ -1404,7 +1502,10 @@ export default function CabineScreen() {
                           <Text
                             style={[
                               estilos.opcaoPapelDesc,
-                              { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                              {
+                                color: tema.cor.textoSuave,
+                                fontFamily: tema.fonte.texto,
+                              },
                             ]}
                           >
                             {ehDesktop
@@ -1462,7 +1563,10 @@ export default function CabineScreen() {
                         accessibilityRole="alert"
                         style={[
                           estilos.feedbackErro,
-                          { color: tema.cor.destaqueTexto, fontFamily: tema.fonte.textoSemi },
+                          {
+                            color: tema.cor.destaqueTexto,
+                            fontFamily: tema.fonte.textoSemi,
+                          },
                         ]}
                       >
                         {erroModal}
@@ -1503,7 +1607,13 @@ const estilos = StyleSheet.create({
   tela: { flex: 1 },
   conteudoScroll: { paddingBottom: 56 },
   container: { width: '100%', maxWidth: 1160, alignSelf: 'center' },
-  estadoCentro: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14 },
+  estadoCentro: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+    gap: 14,
+  },
   voltarMobile: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40 },
   voltarMobileTexto: { fontSize: 15, fontWeight: '600' },
   cabecalho: { gap: 8 },
@@ -1515,8 +1625,18 @@ const estilos = StyleSheet.create({
   secao: { gap: 14 },
   subtituloSecao: { fontSize: 18 },
   textoSuave: { fontSize: 14, lineHeight: 20 },
-  gradeNumeros: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: 14 },
-  cardNumero: { borderWidth: 1, overflow: 'hidden', alignSelf: 'stretch', justifyContent: 'space-between' },
+  gradeNumeros: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'stretch',
+    gap: 14,
+  },
+  cardNumero: {
+    borderWidth: 1,
+    overflow: 'hidden',
+    alignSelf: 'stretch',
+    justifyContent: 'space-between',
+  },
   cardNumeroTopo: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 },
   valorNumero: { fontSize: 32, fontWeight: '700' },
   cardNumeroBase: { paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12 },
@@ -1548,7 +1668,12 @@ const estilos = StyleSheet.create({
   },
   avatarConviteTexto: { fontSize: 18, fontWeight: '700' },
   pessoaDados: { flex: 1, minWidth: 0, paddingHorizontal: 8, gap: 2 },
-  pessoaNomeLinha: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  pessoaNomeLinha: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
   pessoaNome: { fontSize: 15, fontWeight: '700' },
   papelCritico: { fontSize: 13, fontWeight: '600' },
   pessoaMeta: { fontSize: 13 },
@@ -1564,7 +1689,13 @@ const estilos = StyleSheet.create({
   },
   confirmacaoBotoes: { flexDirection: 'row', gap: 8 },
   gradeTipos: { flexDirection: 'row', alignItems: 'stretch', gap: 16 },
-  cardTipo: { flex: 1, alignSelf: 'stretch', flexDirection: 'row', borderWidth: 1, overflow: 'hidden' },
+  cardTipo: {
+    flex: 1,
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
   faixaTipo: { width: 58, alignItems: 'center', justifyContent: 'center', padding: 12 },
   corpoTipo: { flex: 1, padding: 16, gap: 4 },
   rotuloTipoEye: { fontSize: 11, fontWeight: '700', letterSpacing: 0.7 },
@@ -1636,7 +1767,12 @@ const estilos = StyleSheet.create({
   },
   modalFaixaEsquerda: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   modalFaixaTitulo: { fontSize: 15, fontWeight: '700' },
-  modalBotaoFechar: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  modalBotaoFechar: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   modalCorpoScroll: { maxHeight: 540 },
   modalCorpo: { padding: 22 },
   blocoModal: { gap: 14 },

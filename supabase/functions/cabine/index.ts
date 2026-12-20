@@ -1,6 +1,11 @@
 import type { SupabaseClient, User } from 'npm:@supabase/supabase-js@2';
 import { criarClienteAdmin, exigirUsuario } from '../_shared/auth.ts';
-import { ErroFuncao, erroResposta, jsonResposta, responderCors } from '../_shared/cors.ts';
+import {
+  ErroFuncao,
+  erroResposta,
+  jsonResposta,
+  responderCors,
+} from '../_shared/cors.ts';
 
 export type PapelUsuario = 'director' | 'critic';
 
@@ -101,7 +106,8 @@ async function tentarEnviarEmailConvite(params: {
     return false;
   }
 
-  const remetente = Deno.env.get('EMAIL_FROM')?.trim() || 'Assiste Aí <convites@assisteai.app>';
+  const remetente =
+    Deno.env.get('EMAIL_FROM')?.trim() || 'Assiste Aí <convites@assisteai.app>';
   const html = montarHtmlConvite({
     nome: params.nome,
     quemConvidou: params.quemConvidou,
@@ -135,8 +141,15 @@ async function tentarEnviarEmailConvite(params: {
 function montarLinkConvite(token: string): string {
   const raw = Deno.env.get('APP_URL')?.trim() || 'https://assisteai.app';
   const base = URL.parse(raw);
-  if (!base || base.protocol !== 'https:' || base.username || base.password ||
-      base.pathname !== '/' || base.search || base.hash) {
+  if (
+    !base ||
+    base.protocol !== 'https:' ||
+    base.username ||
+    base.password ||
+    base.pathname !== '/' ||
+    base.search ||
+    base.hash
+  ) {
     throw new ErroFuncao('server_misconfigured', 500);
   }
   const link = new URL('/senha', base);
@@ -198,10 +211,20 @@ async function buscarConvitePorToken(admin: SupabaseClient, tokenRaw: unknown) {
     .maybeSingle();
 
   const row = convite as ConviteRow | null;
-  if (!row || row.status !== 'pending' || new Date(row.expires_at).getTime() <= Date.now()) {
+  if (
+    !row ||
+    row.status !== 'pending' ||
+    new Date(row.expires_at).getTime() <= Date.now()
+  ) {
     return {
-      valid: false, expired: false, email: null, name: null,
-      role: 'critic', note: null, expiresAt: null, invitedByName: 'Diretor',
+      valid: false,
+      expired: false,
+      email: null,
+      name: null,
+      role: 'critic',
+      note: null,
+      expiresAt: null,
+      invitedByName: 'Diretor',
     };
   }
 
@@ -516,7 +539,10 @@ export async function handler(req: Request): Promise<Response> {
         link: inviteUrl,
       });
 
-      return jsonResposta({ ok: true, inviteUrl, emailSent, expiresAt: atualizado.expires_at }, 200);
+      return jsonResposta(
+        { ok: true, inviteUrl, emailSent, expiresAt: atualizado.expires_at },
+        200,
+      );
     }
 
     if (action === 'cancel_invite') {
@@ -545,7 +571,9 @@ export async function handler(req: Request): Promise<Response> {
 
       const novoPapel = normalizarPapel(body.role);
       const { error } = await admin.rpc('cabine_change_role', {
-        actor_id: diretor.user.id, target_id: userId, new_role: novoPapel,
+        actor_id: diretor.user.id,
+        target_id: userId,
+        new_role: novoPapel,
       });
       if (error?.message === 'last_director') {
         throw new ErroFuncao('last_director', 400);
@@ -568,7 +596,8 @@ export async function handler(req: Request): Promise<Response> {
       }
 
       const { error } = await admin.rpc('cabine_revoke_user', {
-        actor_id: diretor.user.id, target_id: userId,
+        actor_id: diretor.user.id,
+        target_id: userId,
       });
       if (error?.message === 'last_director') {
         throw new ErroFuncao('last_director', 400);
@@ -581,10 +610,7 @@ export async function handler(req: Request): Promise<Response> {
     }
 
     if (action === 'clear_translations_cache') {
-      const { error } = await admin
-        .from('translations')
-        .delete()
-        .neq('source_hash', '');
+      const { error } = await admin.from('translations').delete().neq('source_hash', '');
 
       if (error) {
         throw new ErroFuncao('failed_to_clear_cache', 500);

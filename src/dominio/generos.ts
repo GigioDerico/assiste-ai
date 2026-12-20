@@ -203,11 +203,7 @@ export function construirResumoFiltrosBusca(
   }
 
   const rotuloTipo =
-    filtro === 'movie'
-      ? 'Filmes'
-      : filtro === 'tv'
-        ? 'Séries'
-        : 'Filmes e séries';
+    filtro === 'movie' ? 'Filmes' : filtro === 'tv' ? 'Séries' : 'Filmes e séries';
 
   const nomesGeneros = generosIds
     .map((id) => MAPA_GENEROS_POR_ID.get(id)?.nome)

@@ -23,10 +23,7 @@ import {
   type ValoresDetalhesAvaliacao,
 } from '../../../src/componentes/DetalhesAvaliacao';
 import { Estrelas } from '../../../src/componentes/Estrelas';
-import {
-  useEstadoTitulo,
-  useSalvarNota,
-} from '../../../src/dados/consultas/avaliacoes';
+import { useEstadoTitulo, useSalvarNota } from '../../../src/dados/consultas/avaliacoes';
 import {
   converterTipoRotaParaMedia,
   useTituloDetalhes,
@@ -208,9 +205,7 @@ export default function NotaScreen() {
       fecharModal();
     } catch (erro) {
       setMensagemErro(
-        erro instanceof Error
-          ? erro.message
-          : 'Não foi possível salvar sua nota agora.',
+        erro instanceof Error ? erro.message : 'Não foi possível salvar sua nota agora.',
       );
     }
   }
@@ -338,12 +333,8 @@ export default function NotaScreen() {
                   estilos.pilulaTemporada,
                   {
                     borderRadius: tema.raio.botao,
-                    backgroundColor: selecionada
-                      ? tema.cor.destaqueSuave
-                      : 'transparent',
-                    borderColor: selecionada
-                      ? tema.cor.destaqueSuave
-                      : tema.cor.borda,
+                    backgroundColor: selecionada ? tema.cor.destaqueSuave : 'transparent',
+                    borderColor: selecionada ? tema.cor.destaqueSuave : tema.cor.borda,
                   },
                   pressed && estilos.pressionado,
                 ]}
@@ -352,9 +343,7 @@ export default function NotaScreen() {
                   style={[
                     estilos.pilulaTemporadaTexto,
                     {
-                      color: selecionada
-                        ? tema.cor.sobreDestaqueSuave
-                        : tema.cor.texto,
+                      color: selecionada ? tema.cor.sobreDestaqueSuave : tema.cor.texto,
                       fontFamily: tema.fonte.textoSemi,
                       fontVariant: ['tabular-nums'],
                     },
@@ -405,19 +394,12 @@ export default function NotaScreen() {
         desabilitado={salvarNota.isPending}
       />
 
-      <View
-        style={[
-          estilos.divisorTracejado,
-          { borderTopColor: tema.cor.borda },
-        ]}
-      />
+      <View style={[estilos.divisorTracejado, { borderTopColor: tema.cor.borda }]} />
 
       <DetalhesAvaliacaoEditor
         valores={detalhes}
         desabilitado={salvarNota.isPending}
-        aoMudar={(chave, valor) =>
-          setDetalhes((atual) => ({ ...atual, [chave]: valor }))
-        }
+        aoMudar={(chave, valor) => setDetalhes((atual) => ({ ...atual, [chave]: valor }))}
       />
 
       <View style={estilos.blocoCampo}>
@@ -480,9 +462,7 @@ export default function NotaScreen() {
             estiloSemOutlineWeb,
             {
               backgroundColor: tema.cor.fundo,
-              borderColor: comentarioFocado
-                ? tema.cor.destaque
-                : tema.cor.textoSuave,
+              borderColor: comentarioFocado ? tema.cor.destaque : tema.cor.textoSuave,
               borderWidth: comentarioFocado ? 2 : 1,
               borderRadius: tema.raio.pequeno,
               color: tema.cor.texto,

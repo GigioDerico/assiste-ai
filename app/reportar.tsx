@@ -1,12 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -169,7 +162,9 @@ export default function ReportarScreen() {
             </Pressable>
 
             <View style={estilos.cabecalho}>
-              <Text style={[estilos.titulo, { fontSize: ehDesktop ? 36 : 28 }, estiloTitulo]}>
+              <Text
+                style={[estilos.titulo, { fontSize: ehDesktop ? 36 : 28 }, estiloTitulo]}
+              >
                 Reportar um problema
               </Text>
               <Text
@@ -340,7 +335,12 @@ export default function ReportarScreen() {
                     >
                       Dados do aparelho (enviados juntos, sem senha)
                     </Text>
-                    <Text style={{ color: tema.cor.destaqueTexto, fontFamily: tema.fonte.textoSemi }}>
+                    <Text
+                      style={{
+                        color: tema.cor.destaqueTexto,
+                        fontFamily: tema.fonte.textoSemi,
+                      }}
+                    >
                       {mostrarDadosAparelho ? 'Ocultar' : 'Ver'}
                     </Text>
                   </Pressable>

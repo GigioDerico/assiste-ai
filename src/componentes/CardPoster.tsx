@@ -79,12 +79,18 @@ export function CardPoster({
 }: CardPosterProps) {
   const { tema } = useTema();
   const [emHover, setEmHover] = useState(false);
-  const [iconeHover, setIconeHover] = useState<'lista' | 'assistido' | 'selo' | null>(null);
+  const [iconeHover, setIconeHover] = useState<'lista' | 'assistido' | 'selo' | null>(
+    null,
+  );
   const mostrarStatusRodape = Boolean(statusTexto && !acoesCard);
-  const temNotaTmdb = typeof notaTmdb === 'number' && Number.isFinite(notaTmdb) && notaTmdb > 0;
-  const temNotaImdb = typeof notaImdb === 'number' && Number.isFinite(notaImdb) && notaImdb > 0;
+  const temNotaTmdb =
+    typeof notaTmdb === 'number' && Number.isFinite(notaTmdb) && notaTmdb > 0;
+  const temNotaImdb =
+    typeof notaImdb === 'number' && Number.isFinite(notaImdb) && notaImdb > 0;
   const temNotaAssisteAi =
-    typeof notaAssisteAi === 'number' && Number.isFinite(notaAssisteAi) && notaAssisteAi > 0;
+    typeof notaAssisteAi === 'number' &&
+    Number.isFinite(notaAssisteAi) &&
+    notaAssisteAi > 0;
   const mostrarNotasRodape = temNotaTmdb || temNotaImdb || temNotaAssisteAi;
   const seloDesabilitado = Boolean(
     acoesCard && acoesCard.mediaType === 'movie' && !acoesCard.assistido,
@@ -181,168 +187,171 @@ export function CardPoster({
 
         <PicoteHorizontal corFundoCorte={corFundoCorte} tamanhoCorte={18} />
 
-      <View style={estilos.corpo}>
-        <View style={estilos.blocoTopo}>
-          <Text
-            numberOfLines={2}
-            style={[
-              estilos.titulo,
-              {
-                color: tema.cor.texto,
-                fontFamily: tema.fonte.textoNegrito,
-              },
-            ]}
-          >
-            {titulo}
-          </Text>
-
-          {subtitulo ? (
+        <View style={estilos.corpo}>
+          <View style={estilos.blocoTopo}>
             <Text
-              numberOfLines={1}
+              numberOfLines={2}
               style={[
-                estilos.subtitulo,
+                estilos.titulo,
                 {
-                  color: tema.cor.textoSuave,
-                  fontFamily: tema.fonte.texto,
-                  fontVariant: ['tabular-nums'],
+                  color: tema.cor.texto,
+                  fontFamily: tema.fonte.textoNegrito,
                 },
               ]}
             >
-              {subtitulo}
+              {titulo}
             </Text>
-          ) : null}
 
-          {mostrarNotasRodape ? (
-            <View style={estilos.linhaNotasRodape}>
-              {temNotaTmdb ? (
-                <View
-                  style={[
-                    estilos.pilulaNota,
-                    {
-                      backgroundColor: tema.cor.superficie,
-                      borderColor: tema.cor.borda,
-                    },
-                  ]}
-                >
-                  <Text
+            {subtitulo ? (
+              <Text
+                numberOfLines={1}
+                style={[
+                  estilos.subtitulo,
+                  {
+                    color: tema.cor.textoSuave,
+                    fontFamily: tema.fonte.texto,
+                    fontVariant: ['tabular-nums'],
+                  },
+                ]}
+              >
+                {subtitulo}
+              </Text>
+            ) : null}
+
+            {mostrarNotasRodape ? (
+              <View style={estilos.linhaNotasRodape}>
+                {temNotaTmdb ? (
+                  <View
                     style={[
-                      estilos.pilulaNotaRotulo,
-                      { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
-                    ]}
-                  >
-                    TMDB
-                  </Text>
-                  <Text
-                    style={[
-                      estilos.pilulaNotaValor,
+                      estilos.pilulaNota,
                       {
-                        color: tema.cor.texto,
-                        fontFamily: tema.fonte.textoNegrito,
-                        fontVariant: ['tabular-nums'],
+                        backgroundColor: tema.cor.superficie,
+                        borderColor: tema.cor.borda,
                       },
                     ]}
                   >
-                    {formatarNotaDecimal(notaTmdb)}
-                  </Text>
-                </View>
-              ) : null}
+                    <Text
+                      style={[
+                        estilos.pilulaNotaRotulo,
+                        { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                      ]}
+                    >
+                      TMDB
+                    </Text>
+                    <Text
+                      style={[
+                        estilos.pilulaNotaValor,
+                        {
+                          color: tema.cor.texto,
+                          fontFamily: tema.fonte.textoNegrito,
+                          fontVariant: ['tabular-nums'],
+                        },
+                      ]}
+                    >
+                      {formatarNotaDecimal(notaTmdb)}
+                    </Text>
+                  </View>
+                ) : null}
 
-              {temNotaImdb ? (
-                <View
-                  style={[
-                    estilos.pilulaNota,
-                    {
-                      backgroundColor: tema.cor.superficie,
-                      borderColor: tema.cor.borda,
-                    },
-                  ]}
-                >
-                  <Text
+                {temNotaImdb ? (
+                  <View
                     style={[
-                      estilos.pilulaNotaRotulo,
-                      { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
-                    ]}
-                  >
-                    IMDb
-                  </Text>
-                  <Text
-                    style={[
-                      estilos.pilulaNotaValor,
+                      estilos.pilulaNota,
                       {
-                        color: tema.cor.texto,
-                        fontFamily: tema.fonte.textoNegrito,
-                        fontVariant: ['tabular-nums'],
+                        backgroundColor: tema.cor.superficie,
+                        borderColor: tema.cor.borda,
                       },
                     ]}
                   >
-                    {formatarNotaDecimal(notaImdb)}
-                  </Text>
-                </View>
-              ) : null}
+                    <Text
+                      style={[
+                        estilos.pilulaNotaRotulo,
+                        { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                      ]}
+                    >
+                      IMDb
+                    </Text>
+                    <Text
+                      style={[
+                        estilos.pilulaNotaValor,
+                        {
+                          color: tema.cor.texto,
+                          fontFamily: tema.fonte.textoNegrito,
+                          fontVariant: ['tabular-nums'],
+                        },
+                      ]}
+                    >
+                      {formatarNotaDecimal(notaImdb)}
+                    </Text>
+                  </View>
+                ) : null}
 
-              {temNotaAssisteAi ? (
-                <View
-                  style={[
-                    estilos.pilulaNota,
-                    {
-                      backgroundColor: tema.cor.destaqueSuave,
-                      borderColor: tema.cor.destaque,
-                    },
-                  ]}
-                >
-                  <Text
+                {temNotaAssisteAi ? (
+                  <View
                     style={[
-                      estilos.pilulaNotaRotulo,
-                      { color: tema.cor.sobreDestaqueSuave, fontFamily: tema.fonte.textoSemi },
-                    ]}
-                  >
-                    Assiste Aí
-                  </Text>
-                  <Text
-                    style={[
-                      estilos.pilulaNotaValor,
+                      estilos.pilulaNota,
                       {
-                        color: tema.cor.sobreDestaqueSuave,
-                        fontFamily: tema.fonte.textoNegrito,
-                        fontVariant: ['tabular-nums'],
+                        backgroundColor: tema.cor.destaqueSuave,
+                        borderColor: tema.cor.destaque,
                       },
                     ]}
                   >
-                    {formatarNotaDecimal(notaAssisteAi)}
-                  </Text>
-                </View>
+                    <Text
+                      style={[
+                        estilos.pilulaNotaRotulo,
+                        {
+                          color: tema.cor.sobreDestaqueSuave,
+                          fontFamily: tema.fonte.textoSemi,
+                        },
+                      ]}
+                    >
+                      Assiste Aí
+                    </Text>
+                    <Text
+                      style={[
+                        estilos.pilulaNotaValor,
+                        {
+                          color: tema.cor.sobreDestaqueSuave,
+                          fontFamily: tema.fonte.textoNegrito,
+                          fontVariant: ['tabular-nums'],
+                        },
+                      ]}
+                    >
+                      {formatarNotaDecimal(notaAssisteAi)}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
+
+          {mostrarStatusRodape ? (
+            <View style={estilos.linhaStatus}>
+              {statusAssistido ? (
+                <IconeOlho cor={tema.cor.destaqueTexto} tamanho={14} />
               ) : null}
+              <Text
+                numberOfLines={1}
+                style={[
+                  estilos.status,
+                  {
+                    color:
+                      statusAssistido || statusDestacado
+                        ? tema.cor.destaqueTexto
+                        : tema.cor.textoSuave,
+                    fontFamily:
+                      statusAssistido || statusDestacado
+                        ? tema.fonte.textoNegrito
+                        : tema.fonte.textoSemi,
+                    fontVariant: ['tabular-nums'],
+                  },
+                ]}
+              >
+                {statusTexto}
+              </Text>
             </View>
           ) : null}
         </View>
-
-        {mostrarStatusRodape ? (
-          <View style={estilos.linhaStatus}>
-            {statusAssistido ? (
-              <IconeOlho cor={tema.cor.destaqueTexto} tamanho={14} />
-            ) : null}
-            <Text
-              numberOfLines={1}
-              style={[
-                estilos.status,
-                {
-                  color:
-                    statusAssistido || statusDestacado
-                      ? tema.cor.destaqueTexto
-                      : tema.cor.textoSuave,
-                  fontFamily:
-                    statusAssistido || statusDestacado
-                      ? tema.fonte.textoNegrito
-                      : tema.fonte.textoSemi,
-                  fontVariant: ['tabular-nums'],
-                },
-              ]}
-            >
-              {statusTexto}
-            </Text>
-          </View>
-        ) : null}
-      </View>
       </Pressable>
 
       {acoesCard ? (
@@ -379,9 +388,7 @@ export function CardPoster({
                 backgroundColor: acoesCard.naLista
                   ? tema.cor.destaque
                   : tema.cor.superficie,
-                borderColor: acoesCard.naLista
-                  ? tema.cor.destaque
-                  : tema.cor.borda,
+                borderColor: acoesCard.naLista ? tema.cor.destaque : tema.cor.borda,
                 shadowColor: tema.extras.sombraCor,
                 opacity: opacidadeIcone(
                   'lista',
@@ -393,11 +400,7 @@ export function CardPoster({
             ]}
           >
             <IconeBookmark
-              cor={
-                acoesCard.naLista
-                  ? tema.cor.sobreDestaque
-                  : tema.cor.texto
-              }
+              cor={acoesCard.naLista ? tema.cor.sobreDestaque : tema.cor.texto}
               tamanho={16}
             />
           </Pressable>
@@ -434,20 +437,14 @@ export function CardPoster({
                 backgroundColor: acoesCard.assistido
                   ? tema.cor.destaque
                   : tema.cor.superficie,
-                borderColor: acoesCard.assistido
-                  ? tema.cor.destaque
-                  : tema.cor.borda,
+                borderColor: acoesCard.assistido ? tema.cor.destaque : tema.cor.borda,
                 shadowColor: tema.extras.sombraCor,
                 opacity: opacidadeIcone('assistido', acoesCard.assistido, false, pressed),
               },
             ]}
           >
             <IconeOlho
-              cor={
-                acoesCard.assistido
-                  ? tema.cor.sobreDestaque
-                  : tema.cor.texto
-              }
+              cor={acoesCard.assistido ? tema.cor.sobreDestaque : tema.cor.texto}
               tamanho={16}
             />
           </Pressable>
@@ -486,9 +483,7 @@ export function CardPoster({
                 backgroundColor: acoesCard.seloDado
                   ? tema.cor.destaque
                   : tema.cor.superficie,
-                borderColor: acoesCard.seloDado
-                  ? tema.cor.destaque
-                  : tema.cor.borda,
+                borderColor: acoesCard.seloDado ? tema.cor.destaque : tema.cor.borda,
                 shadowColor: tema.extras.sombraCor,
                 opacity: opacidadeIcone(
                   'selo',
@@ -500,11 +495,7 @@ export function CardPoster({
             ]}
           >
             <IconeSelo
-              cor={
-                acoesCard.seloDado
-                  ? tema.cor.sobreDestaque
-                  : tema.cor.texto
-              }
+              cor={acoesCard.seloDado ? tema.cor.sobreDestaque : tema.cor.texto}
               tamanho={16}
             />
           </Pressable>

@@ -12,10 +12,7 @@ export interface SeloDiretorProps {
 }
 
 /** Etiqueta arredondada e levemente inclinada com cadeira de diretor (papel Diretor). */
-export function SeloDiretor({
-  invertido = false,
-  compacto = false,
-}: SeloDiretorProps) {
+export function SeloDiretor({ invertido = false, compacto = false }: SeloDiretorProps) {
   const { tema } = useTema();
   const corTexto = invertido ? tema.cor.destaque : tema.cor.destaqueTexto;
   const corFundo = invertido ? tema.cor.sobreDestaque : tema.cor.superficie;

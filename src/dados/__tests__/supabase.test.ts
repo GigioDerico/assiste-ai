@@ -1,11 +1,7 @@
 import { Platform } from 'react-native';
 import * as supabaseJs from '@supabase/supabase-js';
 import { lerItem, gravarItem, removerItem } from '../armazenamento';
-import {
-  criarClienteSupabase,
-  obterClienteSupabase,
-  supabase,
-} from '../supabase';
+import { criarClienteSupabase, obterClienteSupabase, supabase } from '../supabase';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -62,9 +58,9 @@ describe('supabase client', () => {
     expect(() => criarClienteSupabase('https://x.supabase.co', '   ')).toThrow(
       /EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY/,
     );
-    expect(() =>
-      criarClienteSupabase('https://x.supabase.co', undefined),
-    ).toThrow(/EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY/);
+    expect(() => criarClienteSupabase('https://x.supabase.co', undefined)).toThrow(
+      /EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY/,
+    );
   });
 
   test('cria cliente com storage multiplataforma e detectSessionInUrl desativado no nativo', () => {
@@ -73,10 +69,7 @@ describe('supabase client', () => {
       configurable: true,
     });
 
-    const cliente = criarClienteSupabase(
-      'https://x.supabase.co',
-      'sb_publishable_x',
-    );
+    const cliente = criarClienteSupabase('https://x.supabase.co', 'sb_publishable_x');
 
     expect(cliente).toBeDefined();
     expect(supabaseJs.createClient).toHaveBeenCalledWith(

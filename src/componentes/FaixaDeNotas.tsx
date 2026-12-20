@@ -47,7 +47,9 @@ export function FaixaDeNotas({
   const { ehDesktop } = useResponsivo();
 
   const temAssisteAi =
-    typeof assisteAiRating === 'number' && Number.isFinite(assisteAiRating) && assisteAiRating > 0;
+    typeof assisteAiRating === 'number' &&
+    Number.isFinite(assisteAiRating) &&
+    assisteAiRating > 0;
   const rotuloAssisteAi =
     assisteAiVotes > 0
       ? assisteAiVotes === 1
@@ -72,8 +74,7 @@ export function FaixaDeNotas({
     {
       chave: 'metacritic',
       valor: formatarInteiroNota(metacritic),
-      rotulo:
-        metacritic === null ? 'Metacritic · sem nota na fonte' : 'Metacritic',
+      rotulo: metacritic === null ? 'Metacritic · sem nota na fonte' : 'Metacritic',
     },
     {
       chave: 'tmdb',

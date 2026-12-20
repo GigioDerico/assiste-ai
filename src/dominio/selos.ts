@@ -150,10 +150,7 @@ export function descreverPeriodoRanking(
 }
 
 /** Formata a data do último selo para o canhoto direito do ranking ("último hoje", "último ontem", "último em 2 de dez."). */
-export function formatarUltimoSelo(
-  iso: string,
-  referencia: Date = new Date(),
-): string {
+export function formatarUltimoSelo(iso: string, referencia: Date = new Date()): string {
   const data = new Date(iso);
   if (Number.isNaN(data.getTime())) {
     return '';
@@ -223,10 +220,7 @@ export function formatarNomesRecomendadores(
 }
 
 /** Gera o texto de contagem de selos dentro de uma temporada na página da série. */
-export function formatarContagemSelosTemporada(
-  total: number,
-  meuSelo: boolean,
-): string {
+export function formatarContagemSelosTemporada(total: number, meuSelo: boolean): string {
   if (total <= 0) {
     return '';
   }

@@ -19,9 +19,7 @@ describe('domínio/selos', () => {
     expect(descreverPeriodoRanking('mes', referencia)).toBe(
       'Selos dados em dezembro de 2026.',
     );
-    expect(descreverPeriodoRanking('ano', referencia)).toBe(
-      'Selos dados em 2026.',
-    );
+    expect(descreverPeriodoRanking('ano', referencia)).toBe('Selos dados em 2026.');
     expect(descreverPeriodoRanking('sempre', referencia)).toBe(
       'Todos os selos desde o começo do app.',
     );
@@ -30,12 +28,8 @@ describe('domínio/selos', () => {
   test('formatarUltimoSelo diferencia hoje, ontem e dias anteriores', () => {
     const referencia = new Date('2026-12-17T18:00:00Z');
 
-    expect(formatarUltimoSelo('2026-12-17T14:00:00Z', referencia)).toBe(
-      'último hoje',
-    );
-    expect(formatarUltimoSelo('2026-12-16T20:00:00Z', referencia)).toBe(
-      'último ontem',
-    );
+    expect(formatarUltimoSelo('2026-12-17T14:00:00Z', referencia)).toBe('último hoje');
+    expect(formatarUltimoSelo('2026-12-16T20:00:00Z', referencia)).toBe('último ontem');
     expect(formatarUltimoSelo('2026-12-02T15:00:00Z', referencia)).toBe(
       'último em 2 de dez.',
     );
@@ -52,12 +46,8 @@ describe('domínio/selos', () => {
     const ordenada = ordenarRecomendadores(lista, 'u1');
     expect(ordenada.map((r) => r.userId)).toEqual(['u1', 'u2', 'u3', 'u4']);
 
-    expect(formatarNomesRecomendadores(lista, 'u1')).toBe(
-      'Você, Ana e mais 2',
-    );
-    expect(formatarNomesRecomendadores(lista.slice(0, 2), 'u1')).toBe(
-      'Você e Ana',
-    );
+    expect(formatarNomesRecomendadores(lista, 'u1')).toBe('Você, Ana e mais 2');
+    expect(formatarNomesRecomendadores(lista.slice(0, 2), 'u1')).toBe('Você e Ana');
     expect(formatarNomesRecomendadores([lista[1]], 'u99')).toBe('Giorgio');
     expect(formatarNomesRecomendadores([], 'u1')).toBe('');
   });

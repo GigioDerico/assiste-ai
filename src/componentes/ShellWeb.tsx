@@ -30,12 +30,7 @@ const CHAVE_SIDEBAR_RETRAIDA = 'assiste-ai:sidebar-retraida';
 
 /** Identificadores das abas principais exibidas na navegação. */
 export type AbaPrincipal =
-  | 'buscar'
-  | 'em-cartaz'
-  | 'listas'
-  | 'ajustes'
-  | 'perfil'
-  | 'cabine';
+  'buscar' | 'em-cartaz' | 'listas' | 'ajustes' | 'perfil' | 'cabine';
 
 /** Propriedades aceitas pelo contêiner responsivo `ShellWeb`. */
 export interface ShellWebProps {
@@ -76,7 +71,12 @@ function IconeListas({ cor }: { cor: ColorValue }) {
 function IconeAjustes({ cor }: { cor: ColorValue }) {
   return (
     <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
-      <Path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke={cor} strokeWidth={2} strokeLinecap="round" />
+      <Path
+        d="M4 7h10M18 7h2M4 17h4M12 17h8"
+        stroke={cor}
+        strokeWidth={2}
+        strokeLinecap="round"
+      />
       <Circle cx={16} cy={7} r={2} stroke={cor} strokeWidth={2} />
       <Circle cx={10} cy={17} r={2} stroke={cor} strokeWidth={2} />
     </Svg>
@@ -510,7 +510,9 @@ export function ShellWeb({ children, abaAtiva = null }: ShellWebProps) {
                         estilos.itemNavTexto,
                         {
                           color: corItem,
-                          fontFamily: ativo ? tema.fonte.textoNegrito : tema.fonte.textoSemi,
+                          fontFamily: ativo
+                            ? tema.fonte.textoNegrito
+                            : tema.fonte.textoSemi,
                           fontWeight: ativo ? '700' : '600',
                         },
                       ]}
@@ -544,10 +546,7 @@ export function ShellWeb({ children, abaAtiva = null }: ShellWebProps) {
         </View>
 
         <View
-          style={[
-            estilos.rodapeSidebar,
-            menuRetraido && estilos.rodapeSidebarRetraido,
-          ]}
+          style={[estilos.rodapeSidebar, menuRetraido && estilos.rodapeSidebarRetraido]}
         >
           <View style={[estilos.blocoTema, menuRetraido && estilos.blocoTemaRetraido]}>
             {!menuRetraido ? (

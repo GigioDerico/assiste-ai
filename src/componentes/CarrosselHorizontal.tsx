@@ -66,13 +66,13 @@ export function CarrosselHorizontal({
   const mostrarControles = Platform.OS === 'web' || ehDesktop;
   const medido = larguraVisivel > 0 && larguraConteudo > 0;
   const podeIrEsquerda = scrollX > 4;
-  const podeIrDireita = medido
-    ? scrollX + larguraVisivel < larguraConteudo - 4
-    : true;
+  const podeIrDireita = medido ? scrollX + larguraVisivel < larguraConteudo - 4 : true;
 
   function rolarPara(direcao: -1 | 1) {
     const passo = Math.max(320, Math.round(larguraVisivel * 0.75) || 480);
-    const maximo = medido ? Math.max(0, larguraConteudo - larguraVisivel) : scrollX + passo;
+    const maximo = medido
+      ? Math.max(0, larguraConteudo - larguraVisivel)
+      : scrollX + passo;
     const destino = Math.max(0, Math.min(maximo, scrollX + direcao * passo));
     scrollRef.current?.scrollTo({ x: destino, animated: true });
     setScrollX(destino);

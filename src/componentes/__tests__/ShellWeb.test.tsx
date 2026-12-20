@@ -86,13 +86,23 @@ describe('ShellWeb', () => {
     expect(StyleSheet.flatten(botaoBuscar.props.style).backgroundColor).toBe(
       temaNeutro.cor.destaqueSuave,
     );
-    expect(StyleSheet.flatten(botaoBuscar.props.style).minHeight).toBeGreaterThanOrEqual(44);
-    expect(StyleSheet.flatten(botaoCartaz.props.style).minHeight).toBeGreaterThanOrEqual(44);
-    expect(StyleSheet.flatten(botaoListas.props.style).minHeight).toBeGreaterThanOrEqual(44);
-    expect(StyleSheet.flatten(botaoAjustes.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    expect(StyleSheet.flatten(botaoBuscar.props.style).minHeight).toBeGreaterThanOrEqual(
+      44,
+    );
+    expect(StyleSheet.flatten(botaoCartaz.props.style).minHeight).toBeGreaterThanOrEqual(
+      44,
+    );
+    expect(StyleSheet.flatten(botaoListas.props.style).minHeight).toBeGreaterThanOrEqual(
+      44,
+    );
+    expect(StyleSheet.flatten(botaoAjustes.props.style).minHeight).toBeGreaterThanOrEqual(
+      44,
+    );
 
     expect(screen.getByText('Tema')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Alternar para tema Romance' })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Alternar para tema Romance' }),
+    ).toBeTruthy();
     expect(
       screen.getByRole('button', { name: 'Alternar para tema Suspense e terror' }),
     ).toBeTruthy();

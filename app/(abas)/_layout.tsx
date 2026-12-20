@@ -33,7 +33,12 @@ function IconeListas({ cor }: { cor: ColorValue }) {
 function IconeAjustes({ cor }: { cor: ColorValue }) {
   return (
     <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
-      <Path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke={cor} strokeWidth={2} strokeLinecap="round" />
+      <Path
+        d="M4 7h10M18 7h2M4 17h4M12 17h8"
+        stroke={cor}
+        strokeWidth={2}
+        strokeLinecap="round"
+      />
       <Circle cx={16} cy={7} r={2} stroke={cor} strokeWidth={2} />
       <Circle cx={10} cy={17} r={2} stroke={cor} strokeWidth={2} />
     </Svg>

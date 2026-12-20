@@ -147,9 +147,7 @@ describe('Tela Em cartaz (app/(abas)/em-cartaz.tsx)', () => {
 
     await fireEvent.press(abaSempre);
     expect(mockUseRankingSelos).toHaveBeenLastCalledWith('sempre', 50);
-    expect(
-      screen.getByText('Todos os selos desde o começo do app.'),
-    ).toBeTruthy();
+    expect(screen.getByText('Todos os selos desde o começo do app.')).toBeTruthy();
   });
 
   test('exibe estado vazio com link para a Bilheteria quando não há selos no período', async () => {
@@ -163,9 +161,7 @@ describe('Tela Em cartaz (app/(abas)/em-cartaz.tsx)', () => {
     await renderizarEmCartaz();
 
     expect(screen.getByText('Nenhum selo neste período ainda.')).toBeTruthy();
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'Ir para a Bilheteria' }),
-    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Ir para a Bilheteria' }));
     expect(mockPush).toHaveBeenCalledWith('/');
   });
 });

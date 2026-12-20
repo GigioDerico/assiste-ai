@@ -1,5 +1,10 @@
 import { criarClienteAdmin, exigirUsuario } from '../_shared/auth.ts';
-import { ErroFuncao, erroResposta, jsonResposta, responderCors } from '../_shared/cors.ts';
+import {
+  ErroFuncao,
+  erroResposta,
+  jsonResposta,
+  responderCors,
+} from '../_shared/cors.ts';
 import {
   buscarDetalhesMockTmdb,
   buscarDestaquesMockTmdb,
@@ -389,7 +394,10 @@ export function ehPessoaAdulta(item: {
   if (textoIndicaConteudoAdulto(item.name, item.biography)) {
     return true;
   }
-  if (Array.isArray(item.known_for) && item.known_for.some((obra) => ehConteudoAdultoTitulo(obra))) {
+  if (
+    Array.isArray(item.known_for) &&
+    item.known_for.some((obra) => ehConteudoAdultoTitulo(obra))
+  ) {
     return true;
   }
   return false;
@@ -438,11 +446,15 @@ function mapearCreditoPessoa(
 
   const dataBase = raw.media_type === 'movie' ? raw.release_date : raw.first_air_date;
   const voteCount =
-    typeof raw.vote_count === 'number' && Number.isFinite(raw.vote_count) && raw.vote_count >= 0
+    typeof raw.vote_count === 'number' &&
+    Number.isFinite(raw.vote_count) &&
+    raw.vote_count >= 0
       ? Math.round(raw.vote_count)
       : 0;
   const genreIds = Array.isArray(raw.genre_ids)
-    ? raw.genre_ids.filter((id): id is number => typeof id === 'number' && Number.isFinite(id))
+    ? raw.genre_ids.filter(
+        (id): id is number => typeof id === 'number' && Number.isFinite(id),
+      )
     : [];
   const order =
     typeof raw.order === 'number' && Number.isFinite(raw.order) ? raw.order : null;
@@ -613,7 +625,10 @@ async function buscarJsonTmdb<T>(
     if (err instanceof ErroFuncao) {
       throw err;
     }
-    if ((err instanceof DOMException || err instanceof Error) && err.name === 'AbortError') {
+    if (
+      (err instanceof DOMException || err instanceof Error) &&
+      err.name === 'AbortError'
+    ) {
       throw new ErroFuncao('tmdb_timeout', 504);
     }
     if (err instanceof SyntaxError) {
@@ -762,7 +777,8 @@ function mapearProvedoresTmdb(
     resultado.push({
       id,
       name: (p.provider_name as string).trim(),
-      logoPath: typeof p.logo_path === 'string' && p.logo_path.trim() ? p.logo_path.trim() : null,
+      logoPath:
+        typeof p.logo_path === 'string' && p.logo_path.trim() ? p.logo_path.trim() : null,
     });
   }
 
@@ -839,7 +855,8 @@ function mapearDetalhesTituloTmdb(
   tmdbId: number,
 ): DetalhesTituloTmdb {
   const rawImdb = raw.external_ids?.imdb_id ?? raw.imdb_id;
-  const imdbId = typeof rawImdb === 'string' && rawImdb.trim().length > 0 ? rawImdb.trim() : null;
+  const imdbId =
+    typeof rawImdb === 'string' && rawImdb.trim().length > 0 ? rawImdb.trim() : null;
 
   const title =
     mediaType === 'movie'
@@ -851,7 +868,8 @@ function mapearDetalhesTituloTmdb(
 
   const serieEncerrada =
     raw.status === 'Ended' || raw.status === 'Canceled' || raw.in_production === false;
-  const endYear = mediaType === 'tv' && serieEncerrada ? extrairAno(raw.last_air_date) : null;
+  const endYear =
+    mediaType === 'tv' && serieEncerrada ? extrairAno(raw.last_air_date) : null;
 
   const runtimeMinutes =
     mediaType === 'movie'
@@ -866,8 +884,8 @@ function mapearDetalhesTituloTmdb(
 
   const directorOrCreator =
     mediaType === 'movie'
-      ? (raw.credits?.crew?.find((m) => m.job === 'Director')?.name?.trim() || null)
-      : (raw.created_by?.[0]?.name?.trim() || null);
+      ? raw.credits?.crew?.find((m) => m.job === 'Director')?.name?.trim() || null
+      : raw.created_by?.[0]?.name?.trim() || null;
 
   const genres = Array.isArray(raw.genres)
     ? raw.genres
@@ -938,12 +956,16 @@ function mapearDetalhesTituloTmdb(
   const reviews: ResenhaTmdb[] = Array.isArray(raw.reviews?.results)
     ? [...raw.reviews.results]
         .filter((r) => typeof r.content === 'string' && r.content.trim().length > 0)
-        .sort((a, b) => (Date.parse(b.created_at ?? '') || 0) - (Date.parse(a.created_at ?? '') || 0))
+        .sort(
+          (a, b) =>
+            (Date.parse(b.created_at ?? '') || 0) - (Date.parse(a.created_at ?? '') || 0),
+        )
         .slice(0, MAX_RESENHAS)
         .map((r) => ({
           id: String(r.id),
           author: r.author ?? r.author_details?.username ?? 'Autor',
-          rating: typeof r.author_details?.rating === 'number' ? r.author_details.rating : null,
+          rating:
+            typeof r.author_details?.rating === 'number' ? r.author_details.rating : null,
           content: r.content?.trim() ?? '',
           createdAt: r.created_at ?? '',
           needsTranslation: r.iso_639_1 !== 'pt',
@@ -1094,8 +1116,7 @@ async function buscarMapaAssisteAiPorChave(
         if (!chavesBuscadas.has(chave)) {
           continue;
         }
-        const score =
-          typeof linha.score === 'number' ? linha.score : Number(linha.score);
+        const score = typeof linha.score === 'number' ? linha.score : Number(linha.score);
         if (Number.isFinite(score) && score > 0) {
           const atual = acumulados.get(chave) ?? { soma: 0, total: 0 };
           atual.soma += score;
@@ -1265,7 +1286,11 @@ export async function buscarDetalhesTitulo(
   }
 
   if (repoCache) {
-    const emCache = await lerCacheComSeguranca(repoCache, params.mediaType, params.tmdbId);
+    const emCache = await lerCacheComSeguranca(
+      repoCache,
+      params.mediaType,
+      params.tmdbId,
+    );
     if (emCache) {
       if (ehConteudoAdultoTitulo(emCache)) {
         throw new ErroFuncao('title_not_found', 404);
@@ -1287,7 +1312,10 @@ export async function buscarDetalhesTitulo(
     token,
     opcoes?.fetchImpl ?? fetch,
   );
-  if (ehConteudoAdultoTitulo(raw) || !temTextoLatino(raw.title ?? raw.original_title ?? raw.name ?? raw.original_name)) {
+  if (
+    ehConteudoAdultoTitulo(raw) ||
+    !temTextoLatino(raw.title ?? raw.original_title ?? raw.name ?? raw.original_name)
+  ) {
     throw new ErroFuncao('title_not_found', 404);
   }
   const detalhes = mapearDetalhesTituloTmdb(raw, params.mediaType, params.tmdbId);
@@ -1436,11 +1464,7 @@ export async function buscarLancamentosSemana(opcoes?: {
   return { filmes, series, maisBemAvaliados, pessoas };
 }
 
-export type CategoriaFeedTmdb =
-  | 'filmes'
-  | 'series'
-  | 'maisBemAvaliados'
-  | 'pessoas';
+export type CategoriaFeedTmdb = 'filmes' | 'series' | 'maisBemAvaliados' | 'pessoas';
 
 function validarCategoriaFeed(categoria?: unknown): CategoriaFeedTmdb {
   if (
@@ -1511,7 +1535,9 @@ export async function buscarPaginaFeed(
       page,
       totalPages: Math.max(
         typeof payloadCinemas.total_pages === 'number' ? payloadCinemas.total_pages : 1,
-        typeof payloadStreaming.total_pages === 'number' ? payloadStreaming.total_pages : 1,
+        typeof payloadStreaming.total_pages === 'number'
+          ? payloadStreaming.total_pages
+          : 1,
       ),
     };
   }
@@ -1560,7 +1586,9 @@ function normalizarIdsGenero(ids: unknown): number[] {
   if (!Array.isArray(ids)) return [];
   return Array.from(
     new Set(
-      ids.filter((id): id is number => typeof id === 'number' && Number.isInteger(id) && id > 0),
+      ids.filter(
+        (id): id is number => typeof id === 'number' && Number.isInteger(id) && id > 0,
+      ),
     ),
   );
 }
@@ -1656,7 +1684,9 @@ export async function descobrirNoTmdb(
     };
   }
 
-  const criterioOrdenacao = topRated ? 'vote_average.desc&vote_count.gte=300' : 'popularity.desc';
+  const criterioOrdenacao = topRated
+    ? 'vote_average.desc&vote_count.gte=300'
+    : 'popularity.desc';
   const temFiltroGenero = movieGenreIds.length > 0 || tvGenreIds.length > 0;
 
   if (filter === 'movie') {
@@ -1861,7 +1891,10 @@ export async function buscarDetalhesPessoa(
     id: typeof raw.id === 'number' ? raw.id : params.personId,
     name: raw.name?.trim() || 'Pessoa',
     department: mapearDepartamento(raw.known_for_department, raw.gender),
-    birthday: typeof raw.birthday === 'string' && raw.birthday.trim() ? raw.birthday.trim() : null,
+    birthday:
+      typeof raw.birthday === 'string' && raw.birthday.trim()
+        ? raw.birthday.trim()
+        : null,
     placeOfBirth:
       typeof raw.place_of_birth === 'string' && raw.place_of_birth.trim()
         ? raw.place_of_birth.trim()
@@ -1897,7 +1930,8 @@ export async function handler(req: Request): Promise<Response> {
     if (body?.action === 'search') {
       const resultado = await buscarNoTmdb({
         query: typeof body.query === 'string' ? body.query : '',
-        filter: typeof body.filter === 'string' ? (body.filter as SearchFilter) : undefined,
+        filter:
+          typeof body.filter === 'string' ? (body.filter as SearchFilter) : undefined,
         page: typeof body.page === 'number' ? body.page : undefined,
       });
       return jsonResposta(resultado, 200);
@@ -1926,7 +1960,8 @@ export async function handler(req: Request): Promise<Response> {
 
     if (body?.action === 'discover') {
       const resultado = await descobrirNoTmdb({
-        filter: typeof body.filter === 'string' ? (body.filter as SearchFilter) : undefined,
+        filter:
+          typeof body.filter === 'string' ? (body.filter as SearchFilter) : undefined,
         movieGenreIds: Array.isArray(body.movieGenreIds)
           ? (body.movieGenreIds as number[])
           : undefined,

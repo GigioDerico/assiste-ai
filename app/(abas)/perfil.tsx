@@ -15,10 +15,7 @@ import { Cartao } from '../../src/componentes/Cartao';
 import { IconeCamera, IconeSair } from '../../src/componentes/Icones';
 import { PicoteVertical } from '../../src/componentes/Picote';
 import { SeloDiretor } from '../../src/componentes/SeloDiretor';
-import {
-  useAssistidos,
-  useQueroAssistir,
-} from '../../src/dados/consultas/listas';
+import { useAssistidos, useQueroAssistir } from '../../src/dados/consultas/listas';
 import {
   useAtualizarAvatar,
   useAtualizarPerfil,
@@ -60,13 +57,9 @@ export default function PerfilScreen() {
   const mediaFormatada =
     assistidos.mediaNotas !== null ? formatarNotaDecimal(assistidos.mediaNotas) : null;
   const resumoEstatisticas = [
-    assistidos.total === 1
-      ? '1 assistido'
-      : `${assistidos.total} assistidos`,
+    assistidos.total === 1 ? '1 assistido' : `${assistidos.total} assistidos`,
     mediaFormatada ? `média ${mediaFormatada}` : null,
-    queroAssistir.total === 1
-      ? '1 na lista'
-      : `${queroAssistir.total} na lista`,
+    queroAssistir.total === 1 ? '1 na lista' : `${queroAssistir.total} na lista`,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -89,9 +82,7 @@ export default function PerfilScreen() {
       await atualizarAvatar.mutateAsync();
     } catch (erro) {
       setErroAcao(
-        erro instanceof Error
-          ? erro.message
-          : 'Não foi possível enviar sua foto agora.',
+        erro instanceof Error ? erro.message : 'Não foi possível enviar sua foto agora.',
       );
     }
   }

@@ -106,7 +106,10 @@ export function DetalhesAvaliacaoEditor({
                       key={n}
                       accessibilityRole="button"
                       accessibilityLabel={`${cat.titulo}: ${n} de 5`}
-                      accessibilityState={{ selected: preenchida, disabled: desabilitado }}
+                      accessibilityState={{
+                        selected: preenchida,
+                        disabled: desabilitado,
+                      }}
                       disabled={desabilitado}
                       onPress={() => aoMudar(cat.chave, atual === n ? null : n)}
                       style={({ pressed }) => [
@@ -133,8 +136,7 @@ export function DetalhesAvaliacaoEditor({
                   estilos.rotuloValor,
                   {
                     color: atual !== null ? tema.cor.texto : tema.cor.textoSuave,
-                    fontFamily:
-                      atual !== null ? tema.fonte.textoSemi : tema.fonte.texto,
+                    fontFamily: atual !== null ? tema.fonte.textoSemi : tema.fonte.texto,
                     fontVariant: ['tabular-nums'],
                   },
                 ]}

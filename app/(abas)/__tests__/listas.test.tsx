@@ -50,7 +50,9 @@ jest.mock('../../../src/componentes/ModalClassificarRapido', () => ({
 }));
 
 const mockUseAssistidos = useAssistidos as jest.MockedFunction<typeof useAssistidos>;
-const mockUseQueroAssistir = useQueroAssistir as jest.MockedFunction<typeof useQueroAssistir>;
+const mockUseQueroAssistir = useQueroAssistir as jest.MockedFunction<
+  typeof useQueroAssistir
+>;
 const mockUseToggleQueroAssistir = useToggleQueroAssistir as jest.MockedFunction<
   typeof useToggleQueroAssistir
 >;
@@ -87,10 +89,7 @@ describe('Tela 6 · Minhas listas (app/(abas)/listas.tsx)', () => {
       meusSelos: { temSelo: () => false, isLoading: false },
       itemClassificar: null,
       fecharClassificar: jest.fn(),
-      construirAcoesCard: (item: {
-        mediaType: 'movie' | 'tv';
-        tmdbId: number;
-      }) => ({
+      construirAcoesCard: (item: { mediaType: 'movie' | 'tv'; tmdbId: number }) => ({
         mediaType: item.mediaType,
         naLista: true,
         assistido: false,
@@ -213,7 +212,9 @@ describe('Tela 6 · Minhas listas (app/(abas)/listas.tsx)', () => {
     await renderizarListas();
     await fireEvent.press(screen.getByRole('tab', { name: 'Próximas atrações (0)' }));
     expect(
-      screen.getByText('Sua lista está vazia. Use Quero assistir na página de um título.'),
+      screen.getByText(
+        'Sua lista está vazia. Use Quero assistir na página de um título.',
+      ),
     ).toBeTruthy();
   });
 

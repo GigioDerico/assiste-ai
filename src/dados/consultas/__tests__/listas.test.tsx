@@ -7,11 +7,7 @@ import { render, screen, waitFor } from '@testing-library/react-native';
 import { resolverEstadoTitulo } from '../../../dominio/listas';
 import { useSession } from '../../sessao';
 import { supabase } from '../../supabase';
-import {
-  useAssistidos,
-  useEstadoTitulosUsuario,
-  useQueroAssistir,
-} from '../listas';
+import { useAssistidos, useEstadoTitulosUsuario, useQueroAssistir } from '../listas';
 
 jest.mock('../../sessao', () => ({
   useSession: jest.fn(),
@@ -362,7 +358,9 @@ describe('hooks de listas (useAssistidos, useQueroAssistir, useEstadoTitulosUsua
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId('titulo-hidratado').props.children).toBe('Filme Hidratado');
+      expect(screen.getByTestId('titulo-hidratado').props.children).toBe(
+        'Filme Hidratado',
+      );
     });
     expect(mockSupabaseInvoke).toHaveBeenCalledWith('tmdb', {
       body: { action: 'title', mediaType: 'movie', tmdbId: 999001 },

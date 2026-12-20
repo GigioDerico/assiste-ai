@@ -58,7 +58,6 @@ export interface ConvitePublico {
   invitedByName: string;
 }
 
-
 /** Lê os detalhes públicos de um convite pelo token da URL `/senha?convite=...`. */
 export async function buscarConvitePorToken(token: string): Promise<ConvitePublico> {
   return chamarFuncao('cabine', {
@@ -159,11 +158,14 @@ export function useMudarTipoUsuario() {
 
   return useMutation({
     mutationFn: (params: { userId: string; role: PapelUsuario }) =>
-      chamarFuncao<Record<string, unknown>, { ok: boolean; role: PapelUsuario }>('cabine', {
-        action: 'change_role',
-        userId: params.userId,
-        role: params.role,
-      }),
+      chamarFuncao<Record<string, unknown>, { ok: boolean; role: PapelUsuario }>(
+        'cabine',
+        {
+          action: 'change_role',
+          userId: params.userId,
+          role: params.role,
+        },
+      ),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['cabine', 'overview'] });
       await queryClient.invalidateQueries({ queryKey: ['perfil'] });

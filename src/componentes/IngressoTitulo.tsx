@@ -67,7 +67,8 @@ export function IngressoTitulo({
   const [confirmandoRemover, setConfirmandoRemover] = useState(false);
 
   const temNota = nota !== null && Number.isFinite(nota);
-  const perguntaInicial = mediaType === 'movie' ? 'Já viu esse filme?' : 'Já viu essa série?';
+  const perguntaInicial =
+    mediaType === 'movie' ? 'Já viu esse filme?' : 'Já viu essa série?';
 
   const canhotoInvertido = assistido && temNota;
   const valorCanhoto = assistido ? (temNota ? String(nota) : '?') : '–';
@@ -178,12 +179,7 @@ export function IngressoTitulo({
       {assistido && !temNota ? (
         <View style={estilos.blocoEstado}>
           <View style={estilos.linhaCarimbo}>
-            <View
-              style={[
-                estilos.carimbo,
-                { borderColor: tema.cor.destaqueTexto },
-              ]}
-            >
+            <View style={[estilos.carimbo, { borderColor: tema.cor.destaqueTexto }]}>
               <IconeOlho cor={tema.cor.destaqueTexto} tamanho={16} />
               <Text
                 style={[
@@ -271,12 +267,7 @@ export function IngressoTitulo({
       {assistido && temNota ? (
         <View style={estilos.blocoEstado}>
           <View style={estilos.linhaCarimbo}>
-            <View
-              style={[
-                estilos.carimbo,
-                { borderColor: tema.cor.destaqueTexto },
-              ]}
-            >
+            <View style={[estilos.carimbo, { borderColor: tema.cor.destaqueTexto }]}>
               <IconeOlho cor={tema.cor.destaqueTexto} tamanho={16} />
               <Text
                 style={[

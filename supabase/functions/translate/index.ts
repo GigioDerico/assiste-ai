@@ -1,5 +1,10 @@
 import { criarClienteAdmin, exigirUsuario } from '../_shared/auth.ts';
-import { ErroFuncao, erroResposta, jsonResposta, responderCors } from '../_shared/cors.ts';
+import {
+  ErroFuncao,
+  erroResposta,
+  jsonResposta,
+  responderCors,
+} from '../_shared/cors.ts';
 
 export { ErroFuncao };
 
@@ -64,7 +69,9 @@ function parseDailyLimit(raw: string | undefined): number {
 
 function resolverConfiguracao(opcoes?: OpcoesTraducao) {
   const apiKey =
-    opcoes?.apiKey !== undefined ? opcoes.apiKey : (Deno.env.get('OPENROUTER_API_KEY') ?? '');
+    opcoes?.apiKey !== undefined
+      ? opcoes.apiKey
+      : (Deno.env.get('OPENROUTER_API_KEY') ?? '');
   const modelEnv = Deno.env.get('OPENROUTER_MODEL')?.trim();
   const model = opcoes?.model?.trim() || modelEnv || DEFAULT_MODEL;
   const dailyLimit =
@@ -247,7 +254,10 @@ async function chamarOpenRouter(
     if (err instanceof ErroFuncao) {
       throw err;
     }
-    if ((err instanceof DOMException || err instanceof Error) && err.name === 'AbortError') {
+    if (
+      (err instanceof DOMException || err instanceof Error) &&
+      err.name === 'AbortError'
+    ) {
       throw new ErroFuncao('openrouter_timeout', 504);
     }
     if (err instanceof SyntaxError) {

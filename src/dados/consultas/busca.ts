@@ -163,7 +163,8 @@ export function useBusca(termo: string, filtro: FiltroBusca) {
   const termoDebounced = useDebouncedValue(termoLimpo, ATRASO_DEBOUNCE_PADRAO_MS, '');
 
   const selecionarResultados = useCallback(
-    (dados: RespostaBuscaTmdb): ItemBusca[] => filtrarResultadosBusca(dados.results, filtro),
+    (dados: RespostaBuscaTmdb): ItemBusca[] =>
+      filtrarResultadosBusca(dados.results, filtro),
     [filtro],
   );
 

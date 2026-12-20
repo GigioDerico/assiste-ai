@@ -49,7 +49,11 @@ export default function SenhaScreen() {
 
   const tokenConvite = normalizarParametro(params.convite).trim();
   const modoParam = normalizarParametro(params.modo).trim();
-  const modo: ModoSenha = tokenConvite ? 'convite' : modoParam === 'nova' ? 'nova' : 'convite';
+  const modo: ModoSenha = tokenConvite
+    ? 'convite'
+    : modoParam === 'nova'
+      ? 'nova'
+      : 'convite';
 
   const [carregandoConvite, setCarregandoConvite] = useState(Boolean(tokenConvite));
   const [convite, setConvite] = useState<ConvitePublico | null>(null);
@@ -138,7 +142,9 @@ export default function SenhaScreen() {
         setConcluido(true);
       }
     } catch {
-      setErro('Não foi possível salvar sua senha agora. Confira se o convite ainda está válido.');
+      setErro(
+        'Não foi possível salvar sua senha agora. Confira se o convite ainda está válido.',
+      );
     } finally {
       setSalvando(false);
     }
@@ -151,8 +157,8 @@ export default function SenhaScreen() {
 
   const emailExibicao =
     modo === 'convite'
-      ? convite?.email ?? ''
-      : sessao?.user?.email ?? 'voce@email.com';
+      ? (convite?.email ?? '')
+      : (sessao?.user?.email ?? 'voce@email.com');
 
   const nomeConvite = convite?.name?.trim() || emailExibicao.split('@')[0] || 'você';
   const papelRotulo = convite?.role === 'director' ? 'Diretor' : 'Crítico';
@@ -268,7 +274,9 @@ export default function SenhaScreen() {
                       },
                     ]}
                   >
-                    {modo === 'convite' ? 'Pronto, sua conta está criada' : 'Senha nova salva'}
+                    {modo === 'convite'
+                      ? 'Pronto, sua conta está criada'
+                      : 'Senha nova salva'}
                   </Text>
                   <Text
                     style={[
@@ -358,7 +366,9 @@ export default function SenhaScreen() {
                       autoComplete="new-password"
                       placeholder="Pelo menos 8 caracteres"
                       placeholderTextColor={tema.cor.textoSuave}
-                      accessibilityLabel={modo === 'convite' ? 'Crie uma senha' : 'Senha nova'}
+                      accessibilityLabel={
+                        modo === 'convite' ? 'Crie uma senha' : 'Senha nova'
+                      }
                       style={[
                         estilos.input,
                         estiloSemOutlineWeb,
@@ -409,8 +419,8 @@ export default function SenhaScreen() {
                       { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
                     ]}
                   >
-                    Use pelo menos 8 caracteres. Uma frase curta que só você conhece funciona
-                    bem.
+                    Use pelo menos 8 caracteres. Uma frase curta que só você conhece
+                    funciona bem.
                   </Text>
 
                   {erro ? (
@@ -418,7 +428,10 @@ export default function SenhaScreen() {
                       accessibilityRole="alert"
                       style={[
                         estilos.erro,
-                        { color: tema.cor.destaqueTexto, fontFamily: tema.fonte.textoSemi },
+                        {
+                          color: tema.cor.destaqueTexto,
+                          fontFamily: tema.fonte.textoSemi,
+                        },
                       ]}
                     >
                       {erro}
@@ -426,7 +439,9 @@ export default function SenhaScreen() {
                   ) : null}
 
                   <Botao
-                    titulo={modo === 'convite' ? 'Criar senha e entrar' : 'Salvar senha nova'}
+                    titulo={
+                      modo === 'convite' ? 'Criar senha e entrar' : 'Salvar senha nova'
+                    }
                     variante="primario"
                     carregando={salvando}
                     onPress={() => {

@@ -11,7 +11,12 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ back: jest.fn(), replace: jest.fn(), push: jest.fn(), canGoBack: () => true }),
+  useRouter: () => ({
+    back: jest.fn(),
+    replace: jest.fn(),
+    push: jest.fn(),
+    canGoBack: () => true,
+  }),
   useLocalSearchParams: () => ({ tela: 'Bilheteria' }),
 }));
 
@@ -58,7 +63,9 @@ describe('Reportar um problema (app/reportar.tsx)', () => {
     expect(screen.getByLabelText('Em que tela').props.value).toBe('Bilheteria');
 
     await fireEvent.changeText(screen.getByLabelText('O que aconteceu'), '123456789');
-    expect(screen.getByText('Falta 1 caractere para liberar o envio (m\u00ednimo 10).')).toBeTruthy();
+    expect(
+      screen.getByText('Falta 1 caractere para liberar o envio (m\u00ednimo 10).'),
+    ).toBeTruthy();
     const botaoBloqueado = screen.getByRole('button', { name: 'Enviar reporte' });
     expect(botaoBloqueado.props.accessibilityState?.disabled).toBe(true);
 

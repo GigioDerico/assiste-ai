@@ -221,28 +221,31 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
-  const enviarLinkNovaSenha = useCallback(async (email: string): Promise<ResultadoOtp> => {
-    const emailNormalizado = normalizarEmail(email);
-    if (!validarEmail(emailNormalizado)) {
-      return { ok: false, mensagem: MENSAGEM_EMAIL_INVALIDO };
-    }
-
-    try {
-      const { error } = await supabase.auth.resetPasswordForEmail(emailNormalizado, {
-        redirectTo: obterUrlRetornoSenha(),
-      });
-      if (!error) {
-        return {
-          ok: true,
-          mensagem:
-            'Link enviado. Abra seu e-mail e clique no link para criar a senha nova. Ele vale por 1 hora.',
-        };
+  const enviarLinkNovaSenha = useCallback(
+    async (email: string): Promise<ResultadoOtp> => {
+      const emailNormalizado = normalizarEmail(email);
+      if (!validarEmail(emailNormalizado)) {
+        return { ok: false, mensagem: MENSAGEM_EMAIL_INVALIDO };
       }
-      return interpretarResultadoOtp(error);
-    } catch {
-      return interpretarResultadoOtp({ message: 'network error' });
-    }
-  }, []);
+
+      try {
+        const { error } = await supabase.auth.resetPasswordForEmail(emailNormalizado, {
+          redirectTo: obterUrlRetornoSenha(),
+        });
+        if (!error) {
+          return {
+            ok: true,
+            mensagem:
+              'Link enviado. Abra seu e-mail e clique no link para criar a senha nova. Ele vale por 1 hora.',
+          };
+        }
+        return interpretarResultadoOtp(error);
+      } catch {
+        return interpretarResultadoOtp({ message: 'network error' });
+      }
+    },
+    [],
+  );
 
   const atualizarSenha = useCallback(async (novaSenha: string): Promise<ResultadoOtp> => {
     if (novaSenha.length < 8) {

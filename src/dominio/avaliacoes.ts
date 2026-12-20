@@ -29,9 +29,7 @@ export interface EntradaNota {
 }
 
 /** Resultado discriminado da validação de entrada de nota. */
-export type ResultadoValidacaoNota =
-  | { ok: true }
-  | { ok: false; erro: string };
+export type ResultadoValidacaoNota = { ok: true } | { ok: false; erro: string };
 
 /** Retorna a data local de hoje formatada como `YYYY-MM-DD`. */
 export function dataHojeIso(agora: Date = new Date()): string {
@@ -41,9 +39,7 @@ export function dataHojeIso(agora: Date = new Date()): string {
   return `${ano}-${mes}-${dia}`;
 }
 
-function parseDataIso(
-  dataIso: string,
-): { ano: number; mes: number; dia: number } | null {
+function parseDataIso(dataIso: string): { ano: number; mes: number; dia: number } | null {
   const correspondencia = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dataIso.trim());
   if (!correspondencia) {
     return null;

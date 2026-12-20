@@ -22,12 +22,7 @@ export interface SkeletonProps {
 }
 
 /** Bloco cinza suave de carregamento no formato aproximado do conteúdo. */
-export function Skeleton({
-  largura = '100%',
-  altura = 20,
-  raio,
-  style,
-}: SkeletonProps) {
+export function Skeleton({ largura = '100%', altura = 20, raio, style }: SkeletonProps) {
   const { tema } = useTema();
   return (
     <View
@@ -54,12 +49,7 @@ export interface EmptyStateProps {
 }
 
 /** Cartão de estado vazio padronizado com mensagem e ação opcional. */
-export function EmptyState({
-  titulo,
-  descricao,
-  acaoRotulo,
-  onAcao,
-}: EmptyStateProps) {
+export function EmptyState({ titulo, descricao, acaoRotulo, onAcao }: EmptyStateProps) {
   const { tema } = useTema();
   return (
     <Cartao style={estilos.cartaoEstado}>

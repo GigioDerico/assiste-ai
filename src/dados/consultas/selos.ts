@@ -1,8 +1,4 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { derivarNomeUsuario } from '../avatar';
 import { useSession } from '../sessao';
@@ -91,7 +87,11 @@ export function useSelosTitulo(
   const meuUserId = sessao?.user?.id ?? null;
   const tipo = mediaType ? mapTipoSelo(mediaType) : null;
   const habilitado = Boolean(
-    meuUserId && tipo && typeof tmdbId === 'number' && Number.isSafeInteger(tmdbId) && tmdbId > 0,
+    meuUserId &&
+    tipo &&
+    typeof tmdbId === 'number' &&
+    Number.isSafeInteger(tmdbId) &&
+    tmdbId > 0,
   );
 
   const consulta = useQuery<RegistroSeloTitulo[]>({
@@ -211,10 +211,7 @@ export function useToggleSelo() {
       if (params.seloAtual) {
         queryClient.setQueryData<RegistroSeloTitulo[]>(queryKey, semProprio);
       } else {
-        const nome = derivarNomeUsuario(
-          params.displayName,
-          sessao?.user?.email ?? null,
-        );
+        const nome = derivarNomeUsuario(params.displayName, sessao?.user?.email ?? null);
         const novo: RegistroSeloTitulo = {
           temporada: params.temporada,
           userId,
@@ -222,10 +219,7 @@ export function useToggleSelo() {
           displayName: nome,
           avatarUrl: params.avatarUrl ?? null,
         };
-        queryClient.setQueryData<RegistroSeloTitulo[]>(queryKey, [
-          novo,
-          ...semProprio,
-        ]);
+        queryClient.setQueryData<RegistroSeloTitulo[]>(queryKey, [novo, ...semProprio]);
       }
 
       return { anteriores };

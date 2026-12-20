@@ -52,7 +52,9 @@ jest.mock('../../../src/dados/consultas/listas', () => ({
 }));
 
 jest.mock('../../../src/dados/consultas/acoesCard', () => {
-  const { useEstadoTitulosUsuario: useEstados } = require('../../../src/dados/consultas/listas');
+  const {
+    useEstadoTitulosUsuario: useEstados,
+  } = require('../../../src/dados/consultas/listas');
   const { chaveTitulo } = require('../../../src/dominio/listas');
   return {
     useAcoesCardTitulo: () => {
@@ -62,10 +64,7 @@ jest.mock('../../../src/dados/consultas/acoesCard', () => {
         meusSelos: { temSelo: () => false, isLoading: false },
         itemClassificar: null,
         fecharClassificar: jest.fn(),
-        construirAcoesCard: (item: {
-          mediaType: 'movie' | 'tv';
-          tmdbId: number;
-        }) => {
+        construirAcoesCard: (item: { mediaType: 'movie' | 'tv'; tmdbId: number }) => {
           const estado = estadoTitulos.mapaEstados.get(
             chaveTitulo(item.mediaType, item.tmdbId),
           );
@@ -96,7 +95,9 @@ jest.mock('../../../src/dados/consultas/titulo', () => ({
 }));
 
 const mockUsePessoa = usePessoa as jest.MockedFunction<typeof usePessoa>;
-const mockUseTraduzirTexto = useTraduzirTexto as jest.MockedFunction<typeof useTraduzirTexto>;
+const mockUseTraduzirTexto = useTraduzirTexto as jest.MockedFunction<
+  typeof useTraduzirTexto
+>;
 const mockUseEstadoTitulosUsuario = useEstadoTitulosUsuario as jest.MockedFunction<
   typeof useEstadoTitulosUsuario
 >;
@@ -220,9 +221,10 @@ describe('Tela 4 · Página da pessoa (app/pessoa/[id].tsx)', () => {
 
   test('exibe carregamento e botão Voltar >= 44px', async () => {
     mockUsePessoa.mockReturnValue(
-      criarQueryResultado<DetalhesPessoa>({ isLoading: true, isPending: true }) as unknown as ReturnType<
-        typeof usePessoa
-      >,
+      criarQueryResultado<DetalhesPessoa>({
+        isLoading: true,
+        isPending: true,
+      }) as unknown as ReturnType<typeof usePessoa>,
     );
 
     await renderizarTela();
@@ -261,9 +263,9 @@ describe('Tela 4 · Página da pessoa (app/pessoa/[id].tsx)', () => {
       'Ator irlandês que começou no teatro em Cork e venceu o Oscar por Oppenheimer.',
     );
     mockUsePessoa.mockReturnValue(
-      criarQueryResultado<DetalhesPessoa>({ data: CILLIAN_MURPHY }) as unknown as ReturnType<
-        typeof usePessoa
-      >,
+      criarQueryResultado<DetalhesPessoa>({
+        data: CILLIAN_MURPHY,
+      }) as unknown as ReturnType<typeof usePessoa>,
     );
 
     await renderizarTela();
@@ -340,9 +342,9 @@ describe('Tela 4 · Página da pessoa (app/pessoa/[id].tsx)', () => {
       ehTelaLarga: true,
     });
     mockUsePessoa.mockReturnValue(
-      criarQueryResultado<DetalhesPessoa>({ data: CILLIAN_MURPHY }) as unknown as ReturnType<
-        typeof usePessoa
-      >,
+      criarQueryResultado<DetalhesPessoa>({
+        data: CILLIAN_MURPHY,
+      }) as unknown as ReturnType<typeof usePessoa>,
     );
     mockUseEstadoTitulosUsuario.mockReturnValue({
       mapaEstados: criarMapaEstadosUsuario(

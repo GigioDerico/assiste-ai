@@ -154,8 +154,7 @@ export function CampoDataBr({
 
   const hojeYm = extrairAnoMes(hojeIso);
   const noMesAtualOuFuturo =
-    anoVisivel > hojeYm.ano ||
-    (anoVisivel === hojeYm.ano && mesVisivel >= hojeYm.mes);
+    anoVisivel > hojeYm.ano || (anoVisivel === hojeYm.ano && mesVisivel >= hojeYm.mes);
 
   const semanas = useMemo(() => {
     const celulas = montarCelulasMes(anoVisivel, mesVisivel);

@@ -194,23 +194,17 @@ export function useAtualizarPerfil() {
         return;
       }
 
-      queryClient.setQueryData<PreferenciasPerfil>(
-        ['perfil', userId],
-        (atual) => ({
-          theme: params.theme ?? atual?.theme ?? 'neutro',
-          showTranslate:
-            params.showTranslate ?? atual?.showTranslate ?? true,
-          displayName:
-            params.displayName !== undefined
-              ? params.displayName?.trim() || null
-              : atual?.displayName ?? null,
-          avatarUrl:
-            params.avatarUrl !== undefined
-              ? params.avatarUrl
-              : atual?.avatarUrl ?? null,
-          role: atual?.role ?? 'critic',
-        }),
-      );
+      queryClient.setQueryData<PreferenciasPerfil>(['perfil', userId], (atual) => ({
+        theme: params.theme ?? atual?.theme ?? 'neutro',
+        showTranslate: params.showTranslate ?? atual?.showTranslate ?? true,
+        displayName:
+          params.displayName !== undefined
+            ? params.displayName?.trim() || null
+            : (atual?.displayName ?? null),
+        avatarUrl:
+          params.avatarUrl !== undefined ? params.avatarUrl : (atual?.avatarUrl ?? null),
+        role: atual?.role ?? 'critic',
+      }));
       await queryClient.invalidateQueries({ queryKey: ['perfil', userId] });
     },
   });
@@ -249,16 +243,13 @@ export function useAtualizarAvatar() {
         return;
       }
 
-      queryClient.setQueryData<PreferenciasPerfil>(
-        ['perfil', userId],
-        (atual) => ({
-          theme: atual?.theme ?? 'neutro',
-          showTranslate: atual?.showTranslate ?? true,
-          displayName: atual?.displayName ?? null,
-          avatarUrl: urlPublica,
-          role: atual?.role ?? 'critic',
-        }),
-      );
+      queryClient.setQueryData<PreferenciasPerfil>(['perfil', userId], (atual) => ({
+        theme: atual?.theme ?? 'neutro',
+        showTranslate: atual?.showTranslate ?? true,
+        displayName: atual?.displayName ?? null,
+        avatarUrl: urlPublica,
+        role: atual?.role ?? 'critic',
+      }));
       await queryClient.invalidateQueries({ queryKey: ['perfil', userId] });
     },
   });
@@ -292,16 +283,13 @@ export function useRemoverAvatar() {
         return;
       }
 
-      queryClient.setQueryData<PreferenciasPerfil>(
-        ['perfil', userId],
-        (atual) => ({
-          theme: atual?.theme ?? 'neutro',
-          showTranslate: atual?.showTranslate ?? true,
-          displayName: atual?.displayName ?? null,
-          avatarUrl: null,
-          role: atual?.role ?? 'critic',
-        }),
-      );
+      queryClient.setQueryData<PreferenciasPerfil>(['perfil', userId], (atual) => ({
+        theme: atual?.theme ?? 'neutro',
+        showTranslate: atual?.showTranslate ?? true,
+        displayName: atual?.displayName ?? null,
+        avatarUrl: null,
+        role: atual?.role ?? 'critic',
+      }));
       await queryClient.invalidateQueries({ queryKey: ['perfil', userId] });
     },
   });

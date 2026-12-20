@@ -1,12 +1,5 @@
 import React, { useContext, useMemo, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { QueryClientContext } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -20,10 +13,7 @@ import { PicoteVertical } from '../../src/componentes/Picote';
 import { SeloDiretor } from '../../src/componentes/SeloDiretor';
 import { derivarNomeUsuario } from '../../src/dados/avatar';
 import { useAssistidos } from '../../src/dados/consultas/listas';
-import {
-  useAtualizarPerfil,
-  usePerfil,
-} from '../../src/dados/consultas/perfil';
+import { useAtualizarPerfil, usePerfil } from '../../src/dados/consultas/perfil';
 import { useSession } from '../../src/dados/sessao';
 import { formatarNotaDecimal } from '../../src/dominio/notas';
 import { LISTA_TEMAS } from '../../src/temas/indice';
@@ -442,7 +432,10 @@ export default function AjustesScreen() {
                             numberOfLines={1}
                             style={[
                               estilos.descricaoTema,
-                              { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                              {
+                                color: tema.cor.textoSuave,
+                                fontFamily: tema.fonte.texto,
+                              },
                             ]}
                           >
                             {itemTema.descricao}
@@ -618,11 +611,7 @@ export default function AjustesScreen() {
             {ehDesktop ? (
               <View style={estilos.secao}>
                 <Text
-                  style={[
-                    estilos.subtituloSecao,
-                    { fontSize: 22 },
-                    estiloTituloSecao,
-                  ]}
+                  style={[estilos.subtituloSecao, { fontSize: 22 }, estiloTituloSecao]}
                 >
                   Conta
                 </Text>
@@ -704,8 +693,7 @@ export default function AjustesScreen() {
                     { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
                   ]}
                 >
-                  This product uses the TMDB API but is not endorsed or certified by
-                  TMDB.
+                  This product uses the TMDB API but is not endorsed or certified by TMDB.
                 </Text>
               </View>
 

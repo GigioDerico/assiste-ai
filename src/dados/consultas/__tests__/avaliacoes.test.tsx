@@ -104,7 +104,9 @@ describe('hooks de avaliações (watch_entries e watchlist)', () => {
       return {
         select: jest.fn().mockReturnThis(),
         eq: jest.fn().mockReturnThis(),
-        maybeSingle: jest.fn().mockResolvedValue({ data: { tmdb_id: 872585 }, error: null }),
+        maybeSingle: jest
+          .fn()
+          .mockResolvedValue({ data: { tmdb_id: 872585 }, error: null }),
       };
     });
 

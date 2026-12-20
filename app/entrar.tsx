@@ -243,7 +243,10 @@ export default function EntrarScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Esqueci a senha"
                 onPress={() => irPara('forgot')}
-                style={({ pressed }) => [estilos.linkInline, pressed && estilos.pressionado]}
+                style={({ pressed }) => [
+                  estilos.linkInline,
+                  pressed && estilos.pressionado,
+                ]}
               >
                 <Text
                   style={[
@@ -397,8 +400,6 @@ export default function EntrarScreen() {
           />
         </>
       ) : null}
-
-
 
       {estado === 'forgot' ? (
         <>

@@ -236,10 +236,10 @@ describe('chamarFuncao', () => {
     };
     mockInvoke.mockResolvedValue({ data: payload, error: null });
 
-    const resposta = await chamarFuncao<{ action: string; query: string }, typeof payload>(
-      'tmdb',
-      { action: 'search', query: 'oppenheimer' },
-    );
+    const resposta = await chamarFuncao<
+      { action: string; query: string },
+      typeof payload
+    >('tmdb', { action: 'search', query: 'oppenheimer' });
 
     expect(mockInvoke).toHaveBeenCalledWith('tmdb', {
       body: { action: 'search', query: 'oppenheimer' },
@@ -257,7 +257,9 @@ describe('chamarFuncao', () => {
       error: new FunctionsHttpError(contexto),
     });
 
-    await expect(chamarFuncao('tmdb', { action: 'search', query: 'op' })).rejects.toMatchObject({
+    await expect(
+      chamarFuncao('tmdb', { action: 'search', query: 'op' }),
+    ).rejects.toMatchObject({
       name: 'ErroFuncaoCliente',
       codigo: 'tmdb_rate_limited',
       status: 429,
@@ -281,7 +283,9 @@ describe('chamarFuncao', () => {
       error: new FunctionsHttpError(contexto),
     });
 
-    await expect(chamarFuncao('tmdb', { action: 'search', query: 'op' })).rejects.toMatchObject({
+    await expect(
+      chamarFuncao('tmdb', { action: 'search', query: 'op' }),
+    ).rejects.toMatchObject({
       name: 'ErroFuncaoCliente',
       codigo: 'http_error',
       status: 502,
@@ -294,7 +298,9 @@ describe('chamarFuncao', () => {
       error: new FunctionsRelayError({ status: 502 }),
     });
 
-    await expect(chamarFuncao('tmdb', { action: 'search', query: 'op' })).rejects.toMatchObject({
+    await expect(
+      chamarFuncao('tmdb', { action: 'search', query: 'op' }),
+    ).rejects.toMatchObject({
       name: 'ErroFuncaoCliente',
       codigo: 'relay_error',
       status: 502,
@@ -305,7 +311,9 @@ describe('chamarFuncao', () => {
       error: new FunctionsFetchError(new Error('Network request failed')),
     });
 
-    await expect(chamarFuncao('tmdb', { action: 'search', query: 'op' })).rejects.toMatchObject({
+    await expect(
+      chamarFuncao('tmdb', { action: 'search', query: 'op' }),
+    ).rejects.toMatchObject({
       name: 'ErroFuncaoCliente',
       codigo: 'network_error',
     });
@@ -314,7 +322,9 @@ describe('chamarFuncao', () => {
   test('lança ErroFuncaoCliente quando resposta vem vazia sem error', async () => {
     mockInvoke.mockResolvedValue({ data: null, error: null });
 
-    await expect(chamarFuncao('tmdb', { action: 'search', query: 'op' })).rejects.toMatchObject({
+    await expect(
+      chamarFuncao('tmdb', { action: 'search', query: 'op' }),
+    ).rejects.toMatchObject({
       name: 'ErroFuncaoCliente',
       codigo: 'empty_response',
     });

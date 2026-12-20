@@ -133,7 +133,11 @@ function NotasExternasHarness({ imdbId }: { imdbId: string | null | undefined })
   );
 }
 
-function TraducaoHarness({ onReady }: { onReady: (fn: (t: string) => Promise<string>) => void }) {
+function TraducaoHarness({
+  onReady,
+}: {
+  onReady: (fn: (t: string) => Promise<string>) => void;
+}) {
   const mutacao = useTraduzirTexto();
   React.useEffect(() => {
     onReady(mutacao.mutateAsync);
@@ -371,7 +375,9 @@ describe('registrarVistoPorUltimo e useRegistrarVistoPorUltimo', () => {
     const mockUpsert = jest.fn().mockResolvedValue({ error: { message: 'FK failed' } });
     mockSupabaseFrom.mockReturnValue({ upsert: mockUpsert });
 
-    await expect(registrarVistoPorUltimo('user-1', 'movie', 872585)).resolves.toBeUndefined();
+    await expect(
+      registrarVistoPorUltimo('user-1', 'movie', 872585),
+    ).resolves.toBeUndefined();
     spyWarn.mockRestore();
   });
 

@@ -8,11 +8,7 @@ import { act, render, screen, waitFor } from '@testing-library/react-native';
 import { ThemeProvider, useTema } from '../../../temas/ThemeProvider';
 import { useSession } from '../../sessao';
 import { supabase } from '../../supabase';
-import {
-  useAtualizarPerfil,
-  usePerfil,
-  useSincronizarTemaPerfil,
-} from '../perfil';
+import { useAtualizarPerfil, usePerfil, useSincronizarTemaPerfil } from '../perfil';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),

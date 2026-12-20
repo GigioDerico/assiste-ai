@@ -32,7 +32,9 @@ function invalidarConsultasTitulo(
   const tipoSelo = mediaType === 'movie' ? 'filme' : 'temporada';
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: ['estado-titulo', mediaType, tmdbId] }),
-    queryClient.invalidateQueries({ queryKey: ['avaliacoes-comunidade', mediaType, tmdbId] }),
+    queryClient.invalidateQueries({
+      queryKey: ['avaliacoes-comunidade', mediaType, tmdbId],
+    }),
     queryClient.invalidateQueries({ queryKey: ['watch_entries'] }),
     queryClient.invalidateQueries({ queryKey: ['watchlist'] }),
     queryClient.invalidateQueries({ queryKey: ['estado-titulos-usuario'] }),
@@ -50,7 +52,11 @@ export function useEstadoTitulo(
   const { sessao } = useSession();
   const userId = sessao?.user?.id ?? null;
   const habilitado = Boolean(
-    userId && mediaType && typeof tmdbId === 'number' && Number.isSafeInteger(tmdbId) && tmdbId > 0,
+    userId &&
+    mediaType &&
+    typeof tmdbId === 'number' &&
+    Number.isSafeInteger(tmdbId) &&
+    tmdbId > 0,
   );
 
   const consulta = useQuery<EstadoTituloUsuario>({

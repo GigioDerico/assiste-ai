@@ -12,10 +12,7 @@ export interface PicoteProps {
 }
 
 /** Linha picotada horizontal com recortes laterais em meia-lua de ingresso. */
-export function PicoteHorizontal({
-  corFundoCorte,
-  tamanhoCorte = 20,
-}: PicoteProps) {
+export function PicoteHorizontal({ corFundoCorte, tamanhoCorte = 20 }: PicoteProps) {
   const { tema } = useTema();
   const corCorte = corFundoCorte ?? tema.cor.fundo;
   const raio = tamanhoCorte / 2;
@@ -77,10 +74,7 @@ export function PicoteHorizontal({
 }
 
 /** Linha picotada vertical com recortes superior e inferior em meia-lua de ingresso. */
-export function PicoteVertical({
-  corFundoCorte,
-  tamanhoCorte = 20,
-}: PicoteProps) {
+export function PicoteVertical({ corFundoCorte, tamanhoCorte = 20 }: PicoteProps) {
   const { tema } = useTema();
   const corCorte = corFundoCorte ?? tema.cor.fundo;
   const raio = tamanhoCorte / 2;
