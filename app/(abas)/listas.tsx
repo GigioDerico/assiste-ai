@@ -18,15 +18,9 @@ import { PicoteVertical } from '../../src/componentes/Picote';
 import { Poster } from '../../src/componentes/Poster';
 import { useAcoesCardTitulo } from '../../src/dados/consultas/acoesCard';
 import { useToggleQueroAssistir } from '../../src/dados/consultas/avaliacoes';
-import {
-  useAssistidos,
-  useQueroAssistir,
-} from '../../src/dados/consultas/listas';
+import { useAssistidos, useQueroAssistir } from '../../src/dados/consultas/listas';
 import { formatarDataCurtaPtBr } from '../../src/dominio/avaliacoes';
-import type {
-  ItemListaAssistido,
-  ItemQueroAssistir,
-} from '../../src/dominio/listas';
+import type { ItemListaAssistido, ItemQueroAssistir } from '../../src/dominio/listas';
 import { formatarNotaDecimal } from '../../src/dominio/notas';
 import { useTema } from '../../src/temas/ThemeProvider';
 import { useResponsivo } from '../../src/temas/useResponsivo';
@@ -65,9 +59,7 @@ function formatarSubtituloQueroAssistir(item: ItemQueroAssistir): string {
   }
   if (item.mediaType === 'tv' && item.seasonCount && item.seasonCount > 0) {
     partes.push(
-      item.seasonCount === 1
-        ? '1 temporada'
-        : `${item.seasonCount} temporadas`,
+      item.seasonCount === 1 ? '1 temporada' : `${item.seasonCount} temporadas`,
     );
   }
   return partes.join(' · ');
@@ -586,9 +578,7 @@ export default function ListasScreen() {
                       estilos.tabItem,
                       {
                         borderRadius: tema.raio.botao,
-                        backgroundColor: selecionada
-                          ? tema.cor.destaque
-                          : 'transparent',
+                        backgroundColor: selecionada ? tema.cor.destaque : 'transparent',
                       },
                       pressed && estilos.pressionado,
                     ]}
@@ -597,9 +587,7 @@ export default function ListasScreen() {
                       style={[
                         estilos.tabTexto,
                         {
-                          color: selecionada
-                            ? tema.cor.sobreDestaque
-                            : tema.cor.texto,
+                          color: selecionada ? tema.cor.sobreDestaque : tema.cor.texto,
                           fontFamily: tema.fonte.textoSemi,
                           fontVariant: ['tabular-nums'],
                         },
@@ -626,9 +614,7 @@ export default function ListasScreen() {
             </Text>
           </View>
 
-          {abaAtiva === 'assistidos'
-            ? renderizarAssistidos()
-            : renderizarQueroAssistir()}
+          {abaAtiva === 'assistidos' ? renderizarAssistidos() : renderizarQueroAssistir()}
         </View>
       </ScrollView>
 

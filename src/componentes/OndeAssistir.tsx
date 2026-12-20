@@ -203,16 +203,16 @@ export function OndeAssistir({ mediaType, dados }: OndeAssistirProps) {
 
               <View style={estilos.listaProvedores}>
                 {grupo.provedores.map((provedor) => (
-                  <View key={`${grupo.chave}-${provedor.id}`} style={estilos.itemProvedor}>
+                  <View
+                    key={`${grupo.chave}-${provedor.id}`}
+                    style={estilos.itemProvedor}
+                  >
                     {provedor.logoPath ? (
                       <Image
                         source={{ uri: `${BASE_URL_LOGO_PROVEDOR}${provedor.logoPath}` }}
                         contentFit="cover"
                         accessibilityLabel={`Logo ${provedor.name}`}
-                        style={[
-                          estilos.logoProvedor,
-                          { borderColor: tema.cor.borda },
-                        ]}
+                        style={[estilos.logoProvedor, { borderColor: tema.cor.borda }]}
                       />
                     ) : (
                       <View
@@ -227,7 +227,10 @@ export function OndeAssistir({ mediaType, dados }: OndeAssistirProps) {
                         <Text
                           style={[
                             estilos.logoFallbackTexto,
-                            { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+                            {
+                              color: tema.cor.texto,
+                              fontFamily: tema.fonte.textoNegrito,
+                            },
                           ]}
                         >
                           {iniciaisProvedor(provedor.name)}

@@ -67,11 +67,21 @@ jest.mock('../../src/dados/consultas/reportes', () => ({
 }));
 
 const mockUsePerfil = usePerfil as jest.MockedFunction<typeof usePerfil>;
-const mockUseCabineOverview = useCabineOverview as jest.MockedFunction<typeof useCabineOverview>;
-const mockUseCriarConvite = useCriarConvite as jest.MockedFunction<typeof useCriarConvite>;
-const mockUseReenviarConvite = useReenviarConvite as jest.MockedFunction<typeof useReenviarConvite>;
-const mockUseCancelarConvite = useCancelarConvite as jest.MockedFunction<typeof useCancelarConvite>;
-const mockUseMudarTipoUsuario = useMudarTipoUsuario as jest.MockedFunction<typeof useMudarTipoUsuario>;
+const mockUseCabineOverview = useCabineOverview as jest.MockedFunction<
+  typeof useCabineOverview
+>;
+const mockUseCriarConvite = useCriarConvite as jest.MockedFunction<
+  typeof useCriarConvite
+>;
+const mockUseReenviarConvite = useReenviarConvite as jest.MockedFunction<
+  typeof useReenviarConvite
+>;
+const mockUseCancelarConvite = useCancelarConvite as jest.MockedFunction<
+  typeof useCancelarConvite
+>;
+const mockUseMudarTipoUsuario = useMudarTipoUsuario as jest.MockedFunction<
+  typeof useMudarTipoUsuario
+>;
 const mockUseTirarAcessoUsuario = useTirarAcessoUsuario as jest.MockedFunction<
   typeof useTirarAcessoUsuario
 >;
@@ -279,7 +289,9 @@ describe('Cabine de Projeção (app/cabine.tsx)', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: '+ Convidar pessoa' }));
     expect(
-      screen.getByText('A pessoa recebe o e-mail de convite e cria a senha dela pelo link.'),
+      screen.getByText(
+        'A pessoa recebe o e-mail de convite e cria a senha dela pelo link.',
+      ),
     ).toBeTruthy();
 
     await fireEvent.changeText(screen.getByLabelText('E-mail'), 'carlos@email.com');

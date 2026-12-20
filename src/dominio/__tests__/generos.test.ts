@@ -51,21 +51,21 @@ describe('generos e períodos de busca', () => {
       dateTo: '2026-12-31',
     });
 
-    expect(
-      resolverIntervaloPeriodo('personalizado', '2015-03-01', '2018-10-31'),
-    ).toEqual({
-      dateFrom: '2015-03-01',
-      dateTo: '2018-10-31',
-    });
+    expect(resolverIntervaloPeriodo('personalizado', '2015-03-01', '2018-10-31')).toEqual(
+      {
+        dateFrom: '2015-03-01',
+        dateTo: '2018-10-31',
+      },
+    );
 
-    expect(
-      formatarRotuloPeriodo('personalizado', '2015-03-01', '2018-10-31'),
-    ).toBe('01/03/2015 a 31/10/2018');
+    expect(formatarRotuloPeriodo('personalizado', '2015-03-01', '2018-10-31')).toBe(
+      '01/03/2015 a 31/10/2018',
+    );
   });
 
   test('monta resumo incluindo período quando diferente de Qualquer data', () => {
-    expect(
-      construirResumoFiltrosBusca('movie', ['romance'], true, 'Anos 2020'),
-    ).toBe('Filmes · Romance · Anos 2020 · melhores avaliados');
+    expect(construirResumoFiltrosBusca('movie', ['romance'], true, 'Anos 2020')).toBe(
+      'Filmes · Romance · Anos 2020 · melhores avaliados',
+    );
   });
 });

@@ -3,10 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Session } from '@supabase/supabase-js';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
-import {
-  useAssistidos,
-  useQueroAssistir,
-} from '../../../src/dados/consultas/listas';
+import { useAssistidos, useQueroAssistir } from '../../../src/dados/consultas/listas';
 import {
   useAtualizarAvatar,
   useAtualizarPerfil,
@@ -217,7 +214,9 @@ describe('Tela de Perfil (app/(abas)/perfil.tsx)', () => {
       </ThemeProvider>,
     );
 
-    expect(screen.getAllByLabelText('Foto de perfil de Giorgio').length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText('Foto de perfil de Giorgio').length).toBeGreaterThan(
+      0,
+    );
     await fireEvent.press(screen.getByRole('button', { name: 'Remover foto' }));
     expect(mockMutateRemoverAvatar).toHaveBeenCalledTimes(1);
   });

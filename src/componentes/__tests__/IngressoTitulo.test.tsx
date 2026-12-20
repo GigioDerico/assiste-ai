@@ -215,7 +215,9 @@ describe('IngressoTitulo', () => {
       </ThemeProvider>,
     );
 
-    const botaoTirarSelo = screen.getByRole('button', { name: 'Tirar o selo Assiste Aí' });
+    const botaoTirarSelo = screen.getByRole('button', {
+      name: 'Tirar o selo Assiste Aí',
+    });
     expect(botaoTirarSelo.props.accessibilityState?.selected).toBe(true);
     expect(screen.getByText('SELO DADO')).toBeTruthy();
   });

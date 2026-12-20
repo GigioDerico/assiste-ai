@@ -62,9 +62,7 @@ function compararDatasDesc(a: string, b: string): number {
  * Consolida múltiplos registros de `watch_entries` (série inteira e/ou temporadas) em uma única entrada por obra,
  * calcula o total assistido e a média aritmética apenas das notas numéricas válidas.
  */
-export function consolidarAssistidos(
-  registros: readonly RegistroAssistidoComTitulo[],
-): {
+export function consolidarAssistidos(registros: readonly RegistroAssistidoComTitulo[]): {
   itens: ItemListaAssistido[];
   total: number;
   mediaNotas: number | null;
@@ -87,9 +85,8 @@ export function consolidarAssistidos(
     const base = grupo[0];
     const registroInteiro = grupo.find((r) => r.seasonNumber === null) ?? null;
 
-    const dataMaisRecente = [...grupo]
-      .map((r) => r.watchedOn)
-      .sort(compararDatasDesc)[0] ?? base.watchedOn;
+    const dataMaisRecente =
+      [...grupo].map((r) => r.watchedOn).sort(compararDatasDesc)[0] ?? base.watchedOn;
 
     if (registroInteiro) {
       const score = registroInteiro.score;
@@ -160,8 +157,7 @@ export function consolidarAssistidos(
   const mediaNotas =
     notasNumericas.length > 0
       ? Math.round(
-          (notasNumericas.reduce((soma, n) => soma + n, 0) / notasNumericas.length) *
-            10,
+          (notasNumericas.reduce((soma, n) => soma + n, 0) / notasNumericas.length) * 10,
         ) / 10
       : null;
 

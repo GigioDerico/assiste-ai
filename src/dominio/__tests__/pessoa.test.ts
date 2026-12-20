@@ -65,9 +65,9 @@ const CREDITOS_EXEMPLO: CreditoPessoa[] = [
 describe('domínio/pessoa', () => {
   describe('formatarNascimento', () => {
     test('formata departamento, data completa em pt-BR e local', () => {
-      expect(
-        formatarNascimento('Ator', '1976-05-25', 'Douglas, Irlanda'),
-      ).toBe('Ator · nasceu em 25 de maio de 1976, em Douglas, Irlanda');
+      expect(formatarNascimento('Ator', '1976-05-25', 'Douglas, Irlanda')).toBe(
+        'Ator · nasceu em 25 de maio de 1976, em Douglas, Irlanda',
+      );
     });
 
     test('formata graciosamente quando falta local de nascimento', () => {
@@ -240,7 +240,9 @@ describe('domínio/pessoa', () => {
       expect(filmografia.some((c) => c.title.includes('Tonight Show'))).toBe(false);
       expect(filmografia.some((c) => c.title.includes('Daily Show'))).toBe(false);
       expect(filmografia.some((c) => c.title === 'Lorne')).toBe(false);
-      expect(filmografia.some((c) => c.title === 'Vingadores: Doutor Destino')).toBe(true);
+      expect(filmografia.some((c) => c.title === 'Vingadores: Doutor Destino')).toBe(
+        true,
+      );
 
       const conhecidoPor = selecionarConhecidoPor(rdjCreditos);
       expect(conhecidoPor.map((c) => c.title)).toEqual([

@@ -45,7 +45,9 @@ jest.mock('../../src/dados/consultas/cabine', () => ({
 }));
 
 const mockUseSession = useSession as jest.MockedFunction<typeof useSession>;
-const mockBuscarConvite = buscarConvitePorToken as jest.MockedFunction<typeof buscarConvitePorToken>;
+const mockBuscarConvite = buscarConvitePorToken as jest.MockedFunction<
+  typeof buscarConvitePorToken
+>;
 const mockAceitarConvite = aceitarConviteComSenha as jest.MockedFunction<
   typeof aceitarConviteComSenha
 >;

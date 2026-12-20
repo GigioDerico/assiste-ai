@@ -158,7 +158,9 @@ describe('BlocoTraduzivel', () => {
 
     expect(screen.getByText('Three hours that fly by.')).toBeTruthy();
     const botaoTraduzir = screen.getByRole('button', { name: 'Traduzir' });
-    expect(StyleSheet.flatten(botaoTraduzir.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    expect(
+      StyleSheet.flatten(botaoTraduzir.props.style).minHeight,
+    ).toBeGreaterThanOrEqual(44);
 
     await fireEvent.press(botaoTraduzir);
 
@@ -180,7 +182,9 @@ describe('BlocoTraduzivel', () => {
     expect(screen.queryByText('Three hours that fly by.')).toBeNull();
 
     const botaoVerOriginal = screen.getByRole('button', { name: 'Ver original' });
-    expect(StyleSheet.flatten(botaoVerOriginal.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    expect(
+      StyleSheet.flatten(botaoVerOriginal.props.style).minHeight,
+    ).toBeGreaterThanOrEqual(44);
 
     await fireEvent.press(botaoVerOriginal);
 

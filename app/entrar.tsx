@@ -15,7 +15,6 @@ import { Botao } from '../src/componentes/Botao';
 import { Cartao } from '../src/componentes/Cartao';
 import { IconeEnvelope } from '../src/componentes/Icones';
 import { Logo } from '../src/componentes/Logo';
-import { PicoteHorizontal } from '../src/componentes/Picote';
 import { useSession } from '../src/dados/sessao';
 import { normalizarEmail, validarEmail } from '../src/dominio/autenticacao';
 import { useTema } from '../src/temas/ThemeProvider';
@@ -25,7 +24,7 @@ type EstadoEntrada = 'form' | 'magic' | 'sent' | 'forgot' | 'resetSent';
 
 const MENSAGEM_EMAIL_INVALIDO = 'Digite um e-mail válido.';
 
-const DESTAQUES_ENTRADA: ReadonlyArray<{ titulo: string; descricao: string }> = [
+const DESTAQUES_ENTRADA: readonly { titulo: string; descricao: string }[] = [
   {
     titulo: 'Busca única',
     descricao: 'Filmes, séries e pessoas num campo só.',
@@ -244,7 +243,10 @@ export default function EntrarScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Esqueci a senha"
                 onPress={() => irPara('forgot')}
-                style={({ pressed }) => [estilos.linkInline, pressed && estilos.pressionado]}
+                style={({ pressed }) => [
+                  estilos.linkInline,
+                  pressed && estilos.pressionado,
+                ]}
               >
                 <Text
                   style={[
@@ -398,8 +400,6 @@ export default function EntrarScreen() {
           />
         </>
       ) : null}
-
-
 
       {estado === 'forgot' ? (
         <>

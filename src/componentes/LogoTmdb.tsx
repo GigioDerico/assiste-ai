@@ -5,11 +5,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop, Text as SvgText } from 'react-na
 /** Marca vetorial do TMDB para atribuição obrigatória na tela Ajustes (A4). */
 export function LogoTmdb() {
   return (
-    <View
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel="Logo TMDB"
-    >
+    <View accessible accessibilityRole="image" accessibilityLabel="Logo TMDB">
       <Svg width={104} height={42} viewBox="0 0 104 42">
         <Defs>
           <LinearGradient id="tmdbGrad" x1="0" y1="0" x2="1" y2="0">

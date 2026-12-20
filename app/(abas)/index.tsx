@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -11,7 +11,6 @@ import {
   TextInput,
   type TextStyle,
   View,
-  type ViewStyle,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -61,7 +60,7 @@ import { estiloHoverCardWeb, estiloSombraWeb } from '../../src/temas/estiloWeb';
 import { useTema } from '../../src/temas/ThemeProvider';
 import { useResponsivo } from '../../src/temas/useResponsivo';
 
-const FILTROS: ReadonlyArray<{ id: FiltroBusca; rotulo: string }> = [
+const FILTROS: readonly { id: FiltroBusca; rotulo: string }[] = [
   { id: 'all', rotulo: 'Tudo' },
   { id: 'movie', rotulo: 'Filmes' },
   { id: 'tv', rotulo: 'Séries' },
@@ -300,11 +299,10 @@ export default function BuscaScreen() {
 
   const [resultadosAcumulados, setResultadosAcumulados] = useState<ItemBusca[]>([]);
   const [totalPaginasBusca, setTotalPaginasBusca] = useState(1);
-  const ultimaChaveAcumuladaRef = useRef<string | null>(null);
+  const [ultimaChaveAcumulada, setUltimaChaveAcumulada] = useState<string | null>(null);
 
-  const [paginacaoFeed, setPaginacaoFeed] = useState<MapaPaginacaoFeed>(
-    criarEstadoFeedInicial,
-  );
+  const [paginacaoFeed, setPaginacaoFeed] =
+    useState<MapaPaginacaoFeed>(criarEstadoFeedInicial);
 
   const termoLimpo = termo.trim();
   const podeBuscarNome = termoBuscaValido(termoLimpo);
@@ -345,27 +343,24 @@ export default function BuscaScreen() {
     return `filtros:${buscaAtiva.filter}:${generos}:${buscaAtiva.melhoresAvaliados}:${buscaAtiva.dateFrom ?? ''}:${buscaAtiva.dateTo ?? ''}:${buscaAtiva.page}`;
   }, [buscaAtiva]);
 
-  useEffect(() => {
-    if (!buscaAtiva || !chaveBuscaAtiva) {
-      ultimaChaveAcumuladaRef.current = null;
-      return;
+  // Acumula resultados durante o render (padrão "ajustar estado ao mudar dados").
+  const respostaAtiva = consultaAtiva.data;
+  if (!buscaAtiva || !chaveBuscaAtiva) {
+    if (ultimaChaveAcumulada !== null) {
+      setUltimaChaveAcumulada(null);
     }
-
-    const resposta = consultaAtiva.data;
-    if (!resposta) return;
-    if (ultimaChaveAcumuladaRef.current === chaveBuscaAtiva) return;
-
-    ultimaChaveAcumuladaRef.current = chaveBuscaAtiva;
-    setTotalPaginasBusca(resposta.totalPages || 1);
+  } else if (respostaAtiva && ultimaChaveAcumulada !== chaveBuscaAtiva) {
+    setUltimaChaveAcumulada(chaveBuscaAtiva);
+    setTotalPaginasBusca(respostaAtiva.totalPages || 1);
 
     if (buscaAtiva.page === 1) {
-      setResultadosAcumulados(resposta.results);
+      setResultadosAcumulados(respostaAtiva.results);
     } else {
       setResultadosAcumulados((anteriores) =>
-        deduplicarItens(anteriores, resposta.results),
+        deduplicarItens(anteriores, respostaAtiva.results),
       );
     }
-  }, [buscaAtiva, chaveBuscaAtiva, consultaAtiva.data]);
+  }
 
   const colunas = ehTelaLarga ? 5 : ehDesktop ? 4 : largura > 480 ? 3 : 2;
   const gapGrade = ehDesktop ? 20 : 12;
@@ -388,7 +383,7 @@ export default function BuscaScreen() {
 
   function submeterBuscaPorNome() {
     if (!podeBuscarNome) return;
-    ultimaChaveAcumuladaRef.current = null;
+    setUltimaChaveAcumulada(null);
     setResultadosAcumulados([]);
     setTotalPaginasBusca(1);
     setModoBusca(true);
@@ -400,7 +395,7 @@ export default function BuscaScreen() {
   }
 
   function submeterBuscaComFiltros() {
-    ultimaChaveAcumuladaRef.current = null;
+    setUltimaChaveAcumulada(null);
     setResultadosAcumulados([]);
     setTotalPaginasBusca(1);
     setModoBusca(true);
@@ -434,7 +429,7 @@ export default function BuscaScreen() {
   }
 
   function fecharResultadosBusca() {
-    ultimaChaveAcumuladaRef.current = null;
+    setUltimaChaveAcumulada(null);
     setBuscaAtiva(null);
     setResultadosAcumulados([]);
     setTotalPaginasBusca(1);
@@ -753,7 +748,9 @@ export default function BuscaScreen() {
                       notaImdb={item.imdbRating}
                       notaAssisteAi={item.assisteAiRating}
                       accessibilityLabel={
-                        subtitulo ? `${item.title}. ${subtitulo}. Abrir página` : item.title
+                        subtitulo
+                          ? `${item.title}. ${subtitulo}. Abrir página`
+                          : item.title
                       }
                       onPress={() => router.push(rotaParaItem(item))}
                     />
@@ -1000,7 +997,9 @@ export default function BuscaScreen() {
           >
             {itensVistos.map((item) => {
               const tipoRotulo = item.kind === 'tv' ? 'Série' : 'Filme';
-              const subtituloCurto = item.year ? `${tipoRotulo} · ${item.year}` : tipoRotulo;
+              const subtituloCurto = item.year
+                ? `${tipoRotulo} · ${item.year}`
+                : tipoRotulo;
               const acoesItem =
                 item.kind === 'movie' || item.kind === 'tv'
                   ? acoesCard.construirAcoesCard({
@@ -1089,12 +1088,7 @@ export default function BuscaScreen() {
     const temProximaPagina = buscaAtiva.page < totalPaginasBusca;
 
     return (
-      <View
-        style={[
-          estilos.secaoResultadoBusca,
-          { borderTopColor: tema.cor.borda },
-        ]}
-      >
+      <View style={[estilos.secaoResultadoBusca, { borderTopColor: tema.cor.borda }]}>
         <View style={estilos.cabecalhoResultadoBusca}>
           <View style={estilos.cabecalhoResultadoTextos}>
             <Text
@@ -1370,9 +1364,7 @@ export default function BuscaScreen() {
               estilos.botaoBuscarPrimario,
               {
                 minHeight: ehDesktop ? 56 : 50,
-                backgroundColor: podeBuscarNome
-                  ? tema.cor.destaque
-                  : tema.cor.rebaixada,
+                backgroundColor: podeBuscarNome ? tema.cor.destaque : tema.cor.rebaixada,
                 borderRadius: tema.raio.botao,
                 opacity: podeBuscarNome ? 1 : 0.65,
               },
@@ -1383,9 +1375,7 @@ export default function BuscaScreen() {
               style={[
                 estilos.textoBotaoBuscarPrimario,
                 {
-                  color: podeBuscarNome
-                    ? tema.cor.sobreDestaque
-                    : tema.cor.textoSuave,
+                  color: podeBuscarNome ? tema.cor.sobreDestaque : tema.cor.textoSuave,
                   fontFamily: tema.fonte.textoSemi,
                 },
               ]}
@@ -1780,7 +1770,10 @@ export default function BuscaScreen() {
                   style={[
                     estilos.entradaBusca,
                     Platform.OS === 'web'
-                      ? ({ outlineWidth: 0, outlineStyle: 'none' } as unknown as TextStyle)
+                      ? ({
+                          outlineWidth: 0,
+                          outlineStyle: 'none',
+                        } as unknown as TextStyle)
                       : undefined,
                     {
                       fontSize: ehDesktop ? 17 : 16,

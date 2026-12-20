@@ -101,9 +101,7 @@ function LinhaRankingCartaz({
           estilos.canhotoPosicao,
           {
             width: ehDesktop ? 84 : 62,
-            backgroundColor: primeiroLugar
-              ? tema.cor.destaque
-              : tema.cor.superficie,
+            backgroundColor: primeiroLugar ? tema.cor.destaque : tema.cor.superficie,
           },
         ]}
       >
@@ -111,9 +109,7 @@ function LinhaRankingCartaz({
           style={[
             estilos.canhotoLugarLabel,
             {
-              color: primeiroLugar
-                ? tema.cor.sobreDestaque
-                : tema.cor.textoSuave,
+              color: primeiroLugar ? tema.cor.sobreDestaque : tema.cor.textoSuave,
               fontFamily: tema.fonte.textoNegrito,
             },
           ]}
@@ -125,9 +121,7 @@ function LinhaRankingCartaz({
             estilos.canhotoLugarNumero,
             {
               fontSize: ehDesktop ? 32 : 24,
-              color: primeiroLugar
-                ? tema.cor.sobreDestaque
-                : tema.cor.texto,
+              color: primeiroLugar ? tema.cor.sobreDestaque : tema.cor.texto,
               fontFamily: tema.fonte.titulo,
               fontVariant: ['tabular-nums'],
             },
@@ -188,9 +182,7 @@ function LinhaRankingCartaz({
                     estilos.avatarItem,
                     idx > 0 && estilos.avatarDeslocado,
                     {
-                      borderColor: ehProprio
-                        ? tema.cor.destaque
-                        : tema.cor.cartao,
+                      borderColor: ehProprio ? tema.cor.destaque : tema.cor.cartao,
                     },
                   ]}
                 >
@@ -283,10 +275,7 @@ export default function EmCartazScreen() {
   const [periodo, setPeriodo] = useState<PeriodoRanking>('semana');
   const rankingQuery = useRankingSelos(periodo, 50);
 
-  const descricaoPeriodo = useMemo(
-    () => descreverPeriodoRanking(periodo),
-    [periodo],
-  );
+  const descricaoPeriodo = useMemo(() => descreverPeriodoRanking(periodo), [periodo]);
 
   function renderizarCorpo() {
     if (rankingQuery.isLoading) {

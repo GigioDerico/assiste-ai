@@ -133,9 +133,12 @@ export function useDebouncedValue<T>(
 ): T {
   const [valorDebounced, setValorDebounced] = useState<T>(valorInicial);
 
+  if (ehStringVazia(valor) && valorDebounced !== valor) {
+    setValorDebounced(valor);
+  }
+
   useEffect(() => {
     if (ehStringVazia(valor)) {
-      setValorDebounced(valor);
       return undefined;
     }
 
@@ -160,7 +163,8 @@ export function useBusca(termo: string, filtro: FiltroBusca) {
   const termoDebounced = useDebouncedValue(termoLimpo, ATRASO_DEBOUNCE_PADRAO_MS, '');
 
   const selecionarResultados = useCallback(
-    (dados: RespostaBuscaTmdb): ItemBusca[] => filtrarResultadosBusca(dados.results, filtro),
+    (dados: RespostaBuscaTmdb): ItemBusca[] =>
+      filtrarResultadosBusca(dados.results, filtro),
     [filtro],
   );
 

@@ -1,5 +1,10 @@
 import { criarClienteAdmin, exigirUsuario } from '../_shared/auth.ts';
-import { ErroFuncao, erroResposta, jsonResposta, responderCors } from '../_shared/cors.ts';
+import {
+  ErroFuncao,
+  erroResposta,
+  jsonResposta,
+  responderCors,
+} from '../_shared/cors.ts';
 
 export { ErroFuncao };
 
@@ -114,7 +119,9 @@ function criarRepoCachePadrao(): RepoRatingsCache | null {
     async buscarPorImdbId(imdbId) {
       const { data, error } = await adminClient
         .from('external_ratings')
-        .select('imdb_id, imdb_rating, imdb_votes, rotten_tomatoes, metacritic, raw, fetched_at')
+        .select(
+          'imdb_id, imdb_rating, imdb_votes, rotten_tomatoes, metacritic, raw, fetched_at',
+        )
         .eq('imdb_id', imdbId)
         .maybeSingle();
 
@@ -249,7 +256,10 @@ function parseRottenTomatoes(ratings: OmdbRatingItemRaw[]): number | null {
   return Number.isInteger(parsed) && parsed >= 0 && parsed <= 100 ? parsed : null;
 }
 
-function parseMetacritic(metascore: unknown, ratings: OmdbRatingItemRaw[]): number | null {
+function parseMetacritic(
+  metascore: unknown,
+  ratings: OmdbRatingItemRaw[],
+): number | null {
   if (typeof metascore === 'string') {
     const limpo = metascore.trim();
     if (limpo && limpo.toUpperCase() !== 'N/A' && /^\d+$/.test(limpo)) {
@@ -291,7 +301,10 @@ function mapearRespostaOmdb(imdbId: string, raw: OmdbResponseRaw): RespostaRatin
   };
 }
 
-async function buscarJsonOmdb(url: string, fetchFn: typeof fetch): Promise<OmdbResponseRaw> {
+async function buscarJsonOmdb(
+  url: string,
+  fetchFn: typeof fetch,
+): Promise<OmdbResponseRaw> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
@@ -321,7 +334,10 @@ async function buscarJsonOmdb(url: string, fetchFn: typeof fetch): Promise<OmdbR
     if (err instanceof ErroFuncao) {
       throw err;
     }
-    if ((err instanceof DOMException || err instanceof Error) && err.name === 'AbortError') {
+    if (
+      (err instanceof DOMException || err instanceof Error) &&
+      err.name === 'AbortError'
+    ) {
       throw new ErroFuncao('omdb_timeout', 504);
     }
     if (err instanceof SyntaxError) {

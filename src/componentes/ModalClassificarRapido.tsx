@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -10,9 +10,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import {
-  useSalvarNota,
-} from '../dados/consultas/avaliacoes';
+import { useSalvarNota } from '../dados/consultas/avaliacoes';
 import type { ItemAcaoCard } from '../dados/consultas/acoesCard';
 import { useToggleSelo } from '../dados/consultas/selos';
 import { dataHojeIso, MAX_COMENTARIO_CARACTERES } from '../dominio/avaliacoes';
@@ -56,7 +54,11 @@ export function ModalClassificarRapido({
   const [seloLocal, setSeloLocal] = useState(seloDado);
   const [erro, setErro] = useState<string | null>(null);
 
-  useEffect(() => {
+  const [itemAnterior, setItemAnterior] = useState(item);
+  const [seloDadoAnterior, setSeloDadoAnterior] = useState(seloDado);
+  if (itemAnterior !== item || seloDadoAnterior !== seloDado) {
+    setItemAnterior(item);
+    setSeloDadoAnterior(seloDado);
     if (item) {
       setNota(null);
       setDetalhes({
@@ -70,7 +72,7 @@ export function ModalClassificarRapido({
       setSeloLocal(seloDado);
       setErro(null);
     }
-  }, [item, seloDado]);
+  }
 
   if (!item) {
     return null;
@@ -109,11 +111,7 @@ export function ModalClassificarRapido({
       });
       aoFechar();
     } catch (e) {
-      setErro(
-        e instanceof Error
-          ? e.message
-          : 'Não foi possível salvar sua nota agora.',
-      );
+      setErro(e instanceof Error ? e.message : 'Não foi possível salvar sua nota agora.');
     }
   }
 
@@ -138,12 +136,7 @@ export function ModalClassificarRapido({
   }
 
   return (
-    <Modal
-      visible
-      transparent
-      animationType="fade"
-      onRequestClose={aoFechar}
-    >
+    <Modal visible transparent animationType="fade" onRequestClose={aoFechar}>
       <View style={estilos.overlay}>
         <View
           style={[
@@ -173,7 +166,10 @@ export function ModalClassificarRapido({
                 <Text
                   style={[
                     estilos.sobretitulo,
-                    { color: tema.cor.destaqueTexto, fontFamily: tema.fonte.textoNegrito },
+                    {
+                      color: tema.cor.destaqueTexto,
+                      fontFamily: tema.fonte.textoNegrito,
+                    },
                   ]}
                 >
                   MARCADO COMO ASSISTIDO
@@ -215,10 +211,7 @@ export function ModalClassificarRapido({
             </View>
 
             <View
-              style={[
-                estilos.divisorTracejado,
-                { borderTopColor: tema.cor.borda },
-              ]}
+              style={[estilos.divisorTracejado, { borderTopColor: tema.cor.borda }]}
             />
 
             <DetalhesAvaliacaoEditor

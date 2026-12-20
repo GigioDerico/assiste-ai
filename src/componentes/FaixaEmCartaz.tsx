@@ -66,8 +66,7 @@ function CartaoFaixaEmCartaz({
         style={[
           estilos.canhoto,
           {
-            backgroundColor:
-              posicao === 1 ? tema.cor.destaque : tema.cor.superficie,
+            backgroundColor: posicao === 1 ? tema.cor.destaque : tema.cor.superficie,
           },
         ]}
       >
@@ -195,7 +194,9 @@ export function FaixaEmCartaz() {
           filme ou série assistida para aparecer aqui.
         </Text>
       ) : (
-        <View style={[estilos.grade, ehDesktop ? estilos.gradeDesktop : estilos.gradeMobile]}>
+        <View
+          style={[estilos.grade, ehDesktop ? estilos.gradeDesktop : estilos.gradeMobile]}
+        >
           {itens.slice(0, 3).map((item, idx) => (
             <CartaoFaixaEmCartaz
               key={`${item.tipo}-${item.tmdbId}-${item.temporada ?? 'filme'}`}

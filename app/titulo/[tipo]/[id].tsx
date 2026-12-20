@@ -123,9 +123,7 @@ function montarLinhasDetalhes(titulo: DetalhesTitulo): LinhaDetalhe[] {
       linhas.push({
         rotulo: 'Temporadas',
         valor:
-          titulo.seasonCount === 1
-            ? '1 temporada'
-            : `${titulo.seasonCount} temporadas`,
+          titulo.seasonCount === 1 ? '1 temporada' : `${titulo.seasonCount} temporadas`,
       });
     }
     if (titulo.directorOrCreator) {
@@ -148,7 +146,13 @@ function agruparEmPares<T>(itens: readonly T[]): T[][] {
   return pares;
 }
 
-function BotaoVoltar({ onPress, ehDesktop }: { onPress: () => void; ehDesktop: boolean }) {
+function BotaoVoltar({
+  onPress,
+  ehDesktop,
+}: {
+  onPress: () => void;
+  ehDesktop: boolean;
+}) {
   const { tema } = useTema();
 
   return (
@@ -187,7 +191,11 @@ export default function TituloScreen() {
   const { tema } = useTema();
   const { ehDesktop, ehTelaLarga } = useResponsivo();
   const router = useRouter();
-  const params = useLocalSearchParams<{ tipo?: string; id?: string; temporada?: string }>();
+  const params = useLocalSearchParams<{
+    tipo?: string;
+    id?: string;
+    temporada?: string;
+  }>();
 
   const tipoParam = normalizarParametro(params.tipo);
   const idParam = normalizarParametro(params.id);
@@ -410,8 +418,7 @@ export default function TituloScreen() {
     }
   }
 
-  const resumoSelosFilme =
-    titulo.mediaType === 'movie' ? selosTitulo.paraFilme() : null;
+  const resumoSelosFilme = titulo.mediaType === 'movie' ? selosTitulo.paraFilme() : null;
   const meuUserId = sessao?.user?.id ?? null;
 
   function renderizarCartaoTemporada(temporada: DetalhesTitulo['seasons'][number]) {
@@ -565,9 +572,7 @@ export default function TituloScreen() {
           >
             <IconeSelo
               cor={
-                resumoSelosTemp.meuSelo
-                  ? tema.cor.sobreDestaque
-                  : tema.cor.destaqueTexto
+                resumoSelosTemp.meuSelo ? tema.cor.sobreDestaque : tema.cor.destaqueTexto
               }
               tamanho={22}
             />
@@ -581,7 +586,8 @@ export default function TituloScreen() {
   const notasExternas = notasQuery.data ?? null;
   const avaliacoesApp = avaliacoesComunidade.data ?? [];
   const notasValidasComunidade = avaliacoesApp.filter(
-    (item) => typeof item.score === 'number' && Number.isFinite(item.score) && item.score > 0,
+    (item) =>
+      typeof item.score === 'number' && Number.isFinite(item.score) && item.score > 0,
   );
   const totalAvaliacoesAssisteAi = notasValidasComunidade.length;
   const mediaAssisteAi =
@@ -599,9 +605,7 @@ export default function TituloScreen() {
   const textoDataAssistido = registroPrincipal
     ? (() => {
         const dataCurta = formatarDataCurtaPtBr(registroPrincipal.watched_on);
-        return dataCurta === 'hoje'
-          ? 'Assistido hoje'
-          : `Assistido em ${dataCurta}`;
+        return dataCurta === 'hoje' ? 'Assistido hoje' : `Assistido em ${dataCurta}`;
       })()
     : null;
 
@@ -805,8 +809,7 @@ export default function TituloScreen() {
             {
               backgroundColor:
                 abaAvaliacoes === 'app' ? tema.cor.destaque : tema.cor.superficie,
-              borderColor:
-                abaAvaliacoes === 'app' ? tema.cor.destaque : tema.cor.borda,
+              borderColor: abaAvaliacoes === 'app' ? tema.cor.destaque : tema.cor.borda,
               borderRadius: tema.raio.botao,
             },
             pressed && estilos.pressionado,
@@ -816,8 +819,7 @@ export default function TituloScreen() {
             style={[
               estilos.abaAvaliacaoTexto,
               {
-                color:
-                  abaAvaliacoes === 'app' ? tema.cor.sobreDestaque : tema.cor.texto,
+                color: abaAvaliacoes === 'app' ? tema.cor.sobreDestaque : tema.cor.texto,
                 fontFamily: tema.fonte.textoSemi,
                 fontVariant: ['tabular-nums'],
               },
@@ -836,8 +838,7 @@ export default function TituloScreen() {
             {
               backgroundColor:
                 abaAvaliacoes === 'tmdb' ? tema.cor.destaque : tema.cor.superficie,
-              borderColor:
-                abaAvaliacoes === 'tmdb' ? tema.cor.destaque : tema.cor.borda,
+              borderColor: abaAvaliacoes === 'tmdb' ? tema.cor.destaque : tema.cor.borda,
               borderRadius: tema.raio.botao,
             },
             pressed && estilos.pressionado,
@@ -847,8 +848,7 @@ export default function TituloScreen() {
             style={[
               estilos.abaAvaliacaoTexto,
               {
-                color:
-                  abaAvaliacoes === 'tmdb' ? tema.cor.sobreDestaque : tema.cor.texto,
+                color: abaAvaliacoes === 'tmdb' ? tema.cor.sobreDestaque : tema.cor.texto,
                 fontFamily: tema.fonte.textoSemi,
                 fontVariant: ['tabular-nums'],
               },
@@ -897,7 +897,10 @@ export default function TituloScreen() {
                           <Text
                             style={[
                               estilos.resenhaAutor,
-                              { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+                              {
+                                color: tema.cor.texto,
+                                fontFamily: tema.fonte.textoNegrito,
+                              },
                             ]}
                           >
                             {item.displayName}
@@ -1267,7 +1270,8 @@ export default function TituloScreen() {
                 }
               />
 
-              {resumoSelosFilme && (resumoSelosFilme.total > 0 || Boolean(registroPrincipal)) ? (
+              {resumoSelosFilme &&
+              (resumoSelosFilme.total > 0 || Boolean(registroPrincipal)) ? (
                 <View
                   testID="faixa-selos-filme"
                   style={[
@@ -1284,7 +1288,9 @@ export default function TituloScreen() {
                     {resumoSelosFilme.recomendadores.length > 0 ? (
                       <View style={estilos.avataresSobrepostos}>
                         {resumoSelosFilme.recomendadores.slice(0, 5).map((rec, idx) => {
-                          const ehProprio = Boolean(meuUserId && rec.userId === meuUserId);
+                          const ehProprio = Boolean(
+                            meuUserId && rec.userId === meuUserId,
+                          );
                           return (
                             <View
                               key={rec.userId}
@@ -1342,7 +1348,10 @@ export default function TituloScreen() {
                     <Text
                       style={[
                         estilos.textoLinkEmCartaz,
-                        { color: tema.cor.destaqueTexto, fontFamily: tema.fonte.textoSemi },
+                        {
+                          color: tema.cor.destaqueTexto,
+                          fontFamily: tema.fonte.textoSemi,
+                        },
                       ]}
                     >
                       Ver no Em cartaz
@@ -1364,7 +1373,9 @@ export default function TituloScreen() {
               ) : null}
             </View>
 
-            <View style={ehTelaLarga ? estilos.colunasDesktop : estilos.colunasEmpilhadas}>
+            <View
+              style={ehTelaLarga ? estilos.colunasDesktop : estilos.colunasEmpilhadas}
+            >
               <View
                 style={[
                   estilos.colunaPrincipal,

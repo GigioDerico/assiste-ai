@@ -14,9 +14,7 @@ export function criarClienteSupabase(
 ): SupabaseClient<Database> {
   const urlNormalizada = url?.trim();
   if (!urlNormalizada) {
-    throw new Error(
-      'Variável de ambiente EXPO_PUBLIC_SUPABASE_URL não configurada.',
-    );
+    throw new Error('Variável de ambiente EXPO_PUBLIC_SUPABASE_URL não configurada.');
   }
 
   const chaveNormalizada = chavePublica?.trim();

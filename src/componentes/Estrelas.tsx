@@ -17,11 +17,7 @@ export interface EstrelasProps {
 }
 
 /** Linha única com 10 estrelas clicáveis para nota inteira de 1 a 10 (N1). */
-export function Estrelas({
-  valor,
-  aoSelecionar,
-  desabilitado = false,
-}: EstrelasProps) {
+export function Estrelas({ valor, aoSelecionar, desabilitado = false }: EstrelasProps) {
   const { tema } = useTema();
   const { ehDesktop } = useResponsivo();
   const tamanhoIcone = ehDesktop ? 34 : 26;

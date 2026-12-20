@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -23,10 +23,7 @@ import {
   type ValoresDetalhesAvaliacao,
 } from '../../../src/componentes/DetalhesAvaliacao';
 import { Estrelas } from '../../../src/componentes/Estrelas';
-import {
-  useEstadoTitulo,
-  useSalvarNota,
-} from '../../../src/dados/consultas/avaliacoes';
+import { useEstadoTitulo, useSalvarNota } from '../../../src/dados/consultas/avaliacoes';
 import {
   converterTipoRotaParaMedia,
   useTituloDetalhes,
@@ -99,9 +96,12 @@ export default function NotaScreen() {
   const [comentarioFocado, setComentarioFocado] = useState(false);
   const [mensagemErro, setMensagemErro] = useState<string | null>(null);
 
-  useEffect(() => {
+  const [temporadaInicialAnterior, setTemporadaInicialAnterior] =
+    useState(temporadaInicial);
+  if (temporadaInicialAnterior !== temporadaInicial) {
+    setTemporadaInicialAnterior(temporadaInicial);
     setTemporadaSelecionada(temporadaInicial);
-  }, [temporadaInicial]);
+  }
 
   const tituloQuery = useTituloDetalhes(tipoParam, mediaType ? tmdbId : null);
   const estadoTitulo = useEstadoTitulo(mediaType, tmdbId);
@@ -116,7 +116,20 @@ export default function NotaScreen() {
     [estadoTitulo.registros, temporadaSelecionada],
   );
 
-  useEffect(() => {
+  const chaveRegistro = JSON.stringify([
+    temporadaSelecionada,
+    registroAtual?.id,
+    registroAtual?.score,
+    registroAtual?.score_story,
+    registroAtual?.score_acting,
+    registroAtual?.score_audiovisual,
+    registroAtual?.comment,
+    registroAtual?.watched_on,
+  ]);
+  // Começa em null para também preencher o formulário na primeira renderização.
+  const [chaveRegistroAnterior, setChaveRegistroAnterior] = useState<string | null>(null);
+  if (chaveRegistroAnterior !== chaveRegistro) {
+    setChaveRegistroAnterior(chaveRegistro);
     if (registroAtual) {
       setNota(registroAtual.score ?? null);
       setDetalhes({
@@ -138,16 +151,7 @@ export default function NotaScreen() {
     }
     setTextoDataInvalido('');
     setMensagemErro(null);
-  }, [
-    temporadaSelecionada,
-    registroAtual?.id,
-    registroAtual?.score,
-    registroAtual?.score_story,
-    registroAtual?.score_acting,
-    registroAtual?.score_audiovisual,
-    registroAtual?.comment,
-    registroAtual?.watched_on,
-  ]);
+  }
 
   function fecharModal() {
     if (typeof router.canGoBack === 'function' && router.canGoBack()) {
@@ -201,9 +205,7 @@ export default function NotaScreen() {
       fecharModal();
     } catch (erro) {
       setMensagemErro(
-        erro instanceof Error
-          ? erro.message
-          : 'Não foi possível salvar sua nota agora.',
+        erro instanceof Error ? erro.message : 'Não foi possível salvar sua nota agora.',
       );
     }
   }
@@ -244,7 +246,7 @@ export default function NotaScreen() {
         ? `${nomeTitulo} · filme de ${titulo.year}`
         : `${nomeTitulo} · filme`;
 
-  const opcoesTemporada: ReadonlyArray<{ valor: number | null; rotulo: string }> = [
+  const opcoesTemporada: readonly { valor: number | null; rotulo: string }[] = [
     { valor: null, rotulo: 'Série inteira' },
     ...(titulo?.seasons.map((s) => ({
       valor: s.seasonNumber,
@@ -331,12 +333,8 @@ export default function NotaScreen() {
                   estilos.pilulaTemporada,
                   {
                     borderRadius: tema.raio.botao,
-                    backgroundColor: selecionada
-                      ? tema.cor.destaqueSuave
-                      : 'transparent',
-                    borderColor: selecionada
-                      ? tema.cor.destaqueSuave
-                      : tema.cor.borda,
+                    backgroundColor: selecionada ? tema.cor.destaqueSuave : 'transparent',
+                    borderColor: selecionada ? tema.cor.destaqueSuave : tema.cor.borda,
                   },
                   pressed && estilos.pressionado,
                 ]}
@@ -345,9 +343,7 @@ export default function NotaScreen() {
                   style={[
                     estilos.pilulaTemporadaTexto,
                     {
-                      color: selecionada
-                        ? tema.cor.sobreDestaqueSuave
-                        : tema.cor.texto,
+                      color: selecionada ? tema.cor.sobreDestaqueSuave : tema.cor.texto,
                       fontFamily: tema.fonte.textoSemi,
                       fontVariant: ['tabular-nums'],
                     },
@@ -398,19 +394,12 @@ export default function NotaScreen() {
         desabilitado={salvarNota.isPending}
       />
 
-      <View
-        style={[
-          estilos.divisorTracejado,
-          { borderTopColor: tema.cor.borda },
-        ]}
-      />
+      <View style={[estilos.divisorTracejado, { borderTopColor: tema.cor.borda }]} />
 
       <DetalhesAvaliacaoEditor
         valores={detalhes}
         desabilitado={salvarNota.isPending}
-        aoMudar={(chave, valor) =>
-          setDetalhes((atual) => ({ ...atual, [chave]: valor }))
-        }
+        aoMudar={(chave, valor) => setDetalhes((atual) => ({ ...atual, [chave]: valor }))}
       />
 
       <View style={estilos.blocoCampo}>
@@ -473,9 +462,7 @@ export default function NotaScreen() {
             estiloSemOutlineWeb,
             {
               backgroundColor: tema.cor.fundo,
-              borderColor: comentarioFocado
-                ? tema.cor.destaque
-                : tema.cor.textoSuave,
+              borderColor: comentarioFocado ? tema.cor.destaque : tema.cor.textoSuave,
               borderWidth: comentarioFocado ? 2 : 1,
               borderRadius: tema.raio.pequeno,
               color: tema.cor.texto,

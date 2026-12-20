@@ -61,9 +61,7 @@ export function formatarSubtituloBusca(item: ItemBusca): string {
 
   const rotulo = ROTULOS_TIPO_MIDIA[item.kind];
   const ano =
-    typeof item.year === 'number' && Number.isFinite(item.year)
-      ? String(item.year)
-      : '';
+    typeof item.year === 'number' && Number.isFinite(item.year) ? String(item.year) : '';
 
   return [rotulo, ano, extras].filter(Boolean).join(' · ');
 }

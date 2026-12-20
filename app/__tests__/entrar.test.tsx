@@ -70,9 +70,13 @@ describe('Tela 1 · Entrar (app/entrar.tsx)', () => {
     expect(inputSenha.props.secureTextEntry).toBe(true);
 
     const botaoEntrar = screen.getByRole('button', { name: 'Entrar' });
-    expect(StyleSheet.flatten(botaoEntrar.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    expect(StyleSheet.flatten(botaoEntrar.props.style).minHeight).toBeGreaterThanOrEqual(
+      44,
+    );
     expect(screen.getByRole('button', { name: 'Esqueci a senha' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Entrar com link por e-mail' })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Entrar com link por e-mail' }),
+    ).toBeTruthy();
     expect(
       screen.getByText(
         'O Assiste Aí funciona por convite. Recebeu um? Abra o e-mail do convite para criar sua senha.',
@@ -89,14 +93,19 @@ describe('Tela 1 · Entrar (app/entrar.tsx)', () => {
   });
 
   test('exibe resposta neutra para endereco desconhecido', async () => {
-
     await renderizarEntrar();
-    await fireEvent.press(screen.getByRole('button', { name: 'Entrar com link por e-mail' }));
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Entrar com link por e-mail' }),
+    );
 
     await fireEvent.changeText(screen.getByLabelText('E-mail'), 'estranho@exemplo.com');
     await fireEvent.press(screen.getByRole('button', { name: 'Receber link de acesso' }));
 
-    expect(await screen.findByText('Se houver uma conta para este e-mail, você receberá um link de acesso.')).toBeTruthy();
+    expect(
+      await screen.findByText(
+        'Se houver uma conta para este e-mail, você receberá um link de acesso.',
+      ),
+    ).toBeTruthy();
     expect(mockEnviarLinkAcesso).toHaveBeenCalledWith('estranho@exemplo.com');
   });
 
@@ -105,11 +114,15 @@ describe('Tela 1 · Entrar (app/entrar.tsx)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Esqueci a senha' }));
 
     expect(
-      screen.getByText('Digite seu e-mail e mandamos um link para você criar uma senha nova.'),
+      screen.getByText(
+        'Digite seu e-mail e mandamos um link para você criar uma senha nova.',
+      ),
     ).toBeTruthy();
 
     await fireEvent.changeText(screen.getByLabelText('E-mail'), 'ana@exemplo.com');
-    await fireEvent.press(screen.getByRole('button', { name: 'Enviar link para nova senha' }));
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Enviar link para nova senha' }),
+    );
 
     await waitFor(() => {
       expect(mockEnviarLinkNovaSenha).toHaveBeenCalledWith('ana@exemplo.com');
@@ -137,6 +150,8 @@ describe('Tela 1 · Entrar (app/entrar.tsx)', () => {
     expect(screen.getByText('Suas listas')).toBeTruthy();
 
     const input = screen.getByLabelText('E-mail');
-    expect(StyleSheet.flatten(input.props.style).backgroundColor).toBe(temaNeutro.cor.fundo);
+    expect(StyleSheet.flatten(input.props.style).backgroundColor).toBe(
+      temaNeutro.cor.fundo,
+    );
   });
 });

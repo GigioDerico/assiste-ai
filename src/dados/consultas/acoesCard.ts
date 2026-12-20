@@ -23,7 +23,10 @@ export interface ItemAcaoCard {
 }
 
 /** Aquece o cache em `public.titles` em segundo plano ao salvar direto de um card da Bilheteria/Pessoa. */
-async function aquecerCacheTitulo(mediaType: 'movie' | 'tv', tmdbId: number): Promise<boolean> {
+async function aquecerCacheTitulo(
+  mediaType: 'movie' | 'tv',
+  tmdbId: number,
+): Promise<boolean> {
   try {
     const { error } = await supabase.functions.invoke('tmdb', {
       body: { action: 'title', mediaType, tmdbId },

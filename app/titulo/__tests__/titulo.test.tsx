@@ -92,15 +92,27 @@ jest.mock('../../../src/dados/sessao', () => ({
 }));
 
 const mockUseAvaliacoesComunidadeTitulo =
-  useAvaliacoesComunidadeTitulo as jest.MockedFunction<typeof useAvaliacoesComunidadeTitulo>;
-const mockUseTituloDetalhes = useTituloDetalhes as jest.MockedFunction<typeof useTituloDetalhes>;
-const mockUseNotasExternas = useNotasExternas as jest.MockedFunction<typeof useNotasExternas>;
-const mockUseTraduzirTexto = useTraduzirTexto as jest.MockedFunction<typeof useTraduzirTexto>;
+  useAvaliacoesComunidadeTitulo as jest.MockedFunction<
+    typeof useAvaliacoesComunidadeTitulo
+  >;
+const mockUseTituloDetalhes = useTituloDetalhes as jest.MockedFunction<
+  typeof useTituloDetalhes
+>;
+const mockUseNotasExternas = useNotasExternas as jest.MockedFunction<
+  typeof useNotasExternas
+>;
+const mockUseTraduzirTexto = useTraduzirTexto as jest.MockedFunction<
+  typeof useTraduzirTexto
+>;
 const mockUseRegistrarVistoPorUltimo = useRegistrarVistoPorUltimo as jest.MockedFunction<
   typeof useRegistrarVistoPorUltimo
 >;
-const mockUseEstadoTitulo = useEstadoTitulo as jest.MockedFunction<typeof useEstadoTitulo>;
-const mockUseMarcarAssistido = useMarcarAssistido as jest.MockedFunction<typeof useMarcarAssistido>;
+const mockUseEstadoTitulo = useEstadoTitulo as jest.MockedFunction<
+  typeof useEstadoTitulo
+>;
+const mockUseMarcarAssistido = useMarcarAssistido as jest.MockedFunction<
+  typeof useMarcarAssistido
+>;
 const mockUseSalvarNota = useSalvarNota as jest.MockedFunction<typeof useSalvarNota>;
 const mockUseDesmarcarAssistido = useDesmarcarAssistido as jest.MockedFunction<
   typeof useDesmarcarAssistido
@@ -252,9 +264,9 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
     mockToggleQueroAssistir = jest.fn().mockResolvedValue(true);
 
     mockUseAvaliacoesComunidadeTitulo.mockReturnValue(
-      criarQueryResultado<AvaliacaoComunidadeTitulo[]>({ data: [] }) as unknown as ReturnType<
-        typeof useAvaliacoesComunidadeTitulo
-      >,
+      criarQueryResultado<AvaliacaoComunidadeTitulo[]>({
+        data: [],
+      }) as unknown as ReturnType<typeof useAvaliacoesComunidadeTitulo>,
     );
     mockUseTraduzirTexto.mockReturnValue({
       mutateAsync: mockMutateAsync,
@@ -356,12 +368,15 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
 
   test('exibe carregamento e botão Voltar >= 44px antes de concluir busca do título', async () => {
     mockUseTituloDetalhes.mockReturnValue(
-      criarQueryResultado<DetalhesTitulo>({ isLoading: true, isPending: true }) as unknown as ReturnType<
-        typeof useTituloDetalhes
-      >,
+      criarQueryResultado<DetalhesTitulo>({
+        isLoading: true,
+        isPending: true,
+      }) as unknown as ReturnType<typeof useTituloDetalhes>,
     );
     mockUseNotasExternas.mockReturnValue(
-      criarQueryResultado<NotasExternas | null>() as unknown as ReturnType<typeof useNotasExternas>,
+      criarQueryResultado<NotasExternas | null>() as unknown as ReturnType<
+        typeof useNotasExternas
+      >,
     );
 
     await renderizarTela();
@@ -385,7 +400,9 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
       }) as unknown as ReturnType<typeof useTituloDetalhes>,
     );
     mockUseNotasExternas.mockReturnValue(
-      criarQueryResultado<NotasExternas | null>() as unknown as ReturnType<typeof useNotasExternas>,
+      criarQueryResultado<NotasExternas | null>() as unknown as ReturnType<
+        typeof useNotasExternas
+      >,
     );
 
     await renderizarTela();
@@ -481,9 +498,9 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
   test('renderiza série (Peaky Blinders) com metadados de série, 6 temporadas e resenhas vazias', async () => {
     mockUseLocalSearchParams.mockReturnValue({ tipo: 'serie', id: '60574' });
     mockUseTituloDetalhes.mockReturnValue(
-      criarQueryResultado<DetalhesTitulo>({ data: PEAKY_BLINDERS }) as unknown as ReturnType<
-        typeof useTituloDetalhes
-      >,
+      criarQueryResultado<DetalhesTitulo>({
+        data: PEAKY_BLINDERS,
+      }) as unknown as ReturnType<typeof useTituloDetalhes>,
     );
     mockUseNotasExternas.mockReturnValue(
       criarQueryResultado<NotasExternas | null>({
@@ -514,9 +531,15 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
     expect(screen.getByText('Onde assistir')).toBeTruthy();
     expect(screen.getByText('Não está em streaming no Brasil agora.')).toBeTruthy();
 
-    expect(screen.getByText('Nenhuma avaliação no Assiste Aí ainda. Seja o primeiro a avaliar!')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Nenhuma avaliação no Assiste Aí ainda. Seja o primeiro a avaliar!',
+      ),
+    ).toBeTruthy();
     await fireEvent.press(screen.getByRole('tab', { name: 'TMDB (0)' }));
-    expect(screen.getByText('Ainda não há resenhas do TMDB para este título.')).toBeTruthy();
+    expect(
+      screen.getByText('Ainda não há resenhas do TMDB para este título.'),
+    ).toBeTruthy();
   });
 
   test('exibe traço nas notas externas quando useNotasExternas retorna null', async () => {
@@ -622,9 +645,9 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
 
     mockUseLocalSearchParams.mockReturnValue({ tipo: 'serie', id: '60574' });
     mockUseTituloDetalhes.mockReturnValue(
-      criarQueryResultado<DetalhesTitulo>({ data: PEAKY_BLINDERS }) as unknown as ReturnType<
-        typeof useTituloDetalhes
-      >,
+      criarQueryResultado<DetalhesTitulo>({
+        data: PEAKY_BLINDERS,
+      }) as unknown as ReturnType<typeof useTituloDetalhes>,
     );
     mockUseEstadoTitulo.mockReturnValue({
       registros: [
@@ -798,11 +821,15 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Ver no Em cartaz' }));
     expect(mockPush).toHaveBeenCalledWith('/em-cartaz');
 
-    mockUseLocalSearchParams.mockReturnValue({ tipo: 'serie', id: '60574', temporada: '2' });
+    mockUseLocalSearchParams.mockReturnValue({
+      tipo: 'serie',
+      id: '60574',
+      temporada: '2',
+    });
     mockUseTituloDetalhes.mockReturnValue(
-      criarQueryResultado<DetalhesTitulo>({ data: PEAKY_BLINDERS }) as unknown as ReturnType<
-        typeof useTituloDetalhes
-      >,
+      criarQueryResultado<DetalhesTitulo>({
+        data: PEAKY_BLINDERS,
+      }) as unknown as ReturnType<typeof useTituloDetalhes>,
     );
     mockUseEstadoTitulo.mockReturnValue({
       registros: [
@@ -882,9 +909,9 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
       >,
     );
     mockUseNotasExternas.mockReturnValue(
-      criarQueryResultado<NotasExternas | null>({ data: NOTAS_OPPENHEIMER }) as unknown as ReturnType<
-        typeof useNotasExternas
-      >,
+      criarQueryResultado<NotasExternas | null>({
+        data: NOTAS_OPPENHEIMER,
+      }) as unknown as ReturnType<typeof useNotasExternas>,
     );
     mockUseAvaliacoesComunidadeTitulo.mockReturnValue(
       criarQueryResultado<AvaliacaoComunidadeTitulo[]>({

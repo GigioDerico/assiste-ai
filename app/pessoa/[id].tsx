@@ -68,7 +68,13 @@ function IconeVoltar({ cor }: { cor: string }) {
   );
 }
 
-function BotaoVoltar({ onPress, ehDesktop }: { onPress: () => void; ehDesktop: boolean }) {
+function BotaoVoltar({
+  onPress,
+  ehDesktop,
+}: {
+  onPress: () => void;
+  ehDesktop: boolean;
+}) {
   const { tema } = useTema();
 
   return (
@@ -392,7 +398,10 @@ export default function PessoaScreen() {
                         style={[
                           estilos.thTexto,
                           estilos.colAno,
-                          { color: tema.cor.textoSuave, fontFamily: tema.fonte.textoSemi },
+                          {
+                            color: tema.cor.textoSuave,
+                            fontFamily: tema.fonte.textoSemi,
+                          },
                         ]}
                       >
                         Ano
@@ -401,7 +410,10 @@ export default function PessoaScreen() {
                         style={[
                           estilos.thTexto,
                           estilos.colTitulo,
-                          { color: tema.cor.textoSuave, fontFamily: tema.fonte.textoSemi },
+                          {
+                            color: tema.cor.textoSuave,
+                            fontFamily: tema.fonte.textoSemi,
+                          },
                         ]}
                       >
                         Título
@@ -410,7 +422,10 @@ export default function PessoaScreen() {
                         style={[
                           estilos.thTexto,
                           estilos.colTipo,
-                          { color: tema.cor.textoSuave, fontFamily: tema.fonte.textoSemi },
+                          {
+                            color: tema.cor.textoSuave,
+                            fontFamily: tema.fonte.textoSemi,
+                          },
                         ]}
                       >
                         Tipo
@@ -419,7 +434,10 @@ export default function PessoaScreen() {
                         style={[
                           estilos.thTexto,
                           estilos.colPersonagem,
-                          { color: tema.cor.textoSuave, fontFamily: tema.fonte.textoSemi },
+                          {
+                            color: tema.cor.textoSuave,
+                            fontFamily: tema.fonte.textoSemi,
+                          },
                         ]}
                       >
                         Personagem
@@ -429,7 +447,10 @@ export default function PessoaScreen() {
                           estilos.thTexto,
                           estilos.colVoce,
                           estilos.textoAlinhadoDireita,
-                          { color: tema.cor.textoSuave, fontFamily: tema.fonte.textoSemi },
+                          {
+                            color: tema.cor.textoSuave,
+                            fontFamily: tema.fonte.textoSemi,
+                          },
                         ]}
                       >
                         Você
@@ -490,7 +511,10 @@ export default function PessoaScreen() {
                             style={[
                               estilos.colTipo,
                               estilos.celulaSecundaria,
-                              { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                              {
+                                color: tema.cor.textoSuave,
+                                fontFamily: tema.fonte.texto,
+                              },
                             ]}
                           >
                             {tipoTexto}
@@ -500,7 +524,10 @@ export default function PessoaScreen() {
                             style={[
                               estilos.colPersonagem,
                               estilos.celulaSecundaria,
-                              { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                              {
+                                color: tema.cor.textoSuave,
+                                fontFamily: tema.fonte.texto,
+                              },
                             ]}
                           >
                             {papelTexto}
@@ -574,7 +601,10 @@ export default function PessoaScreen() {
                               numberOfLines={2}
                               style={[
                                 estilos.celulaTitulo,
-                                { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
+                                {
+                                  color: tema.cor.texto,
+                                  fontFamily: tema.fonte.textoSemi,
+                                },
                               ]}
                             >
                               {credito.title}
@@ -583,7 +613,10 @@ export default function PessoaScreen() {
                               numberOfLines={2}
                               style={[
                                 estilos.subtituloLinhaMobile,
-                                { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                                {
+                                  color: tema.cor.textoSuave,
+                                  fontFamily: tema.fonte.texto,
+                                },
                               ]}
                             >
                               {papelTexto ? `${tipoTexto} · ${papelTexto}` : tipoTexto}

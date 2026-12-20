@@ -88,10 +88,10 @@ export type PeriodoLancamentoId =
   | 'classicos'
   | 'personalizado';
 
-export const PERIODOS_LANCAMENTO: ReadonlyArray<{
+export const PERIODOS_LANCAMENTO: readonly {
   id: PeriodoLancamentoId;
   rotulo: string;
-}> = [
+}[] = [
   { id: 'qualquer', rotulo: 'Qualquer data' },
   { id: 'este_ano', rotulo: 'Este ano' },
   { id: 'ultimos_3_anos', rotulo: 'Últimos 3 anos' },
@@ -203,11 +203,7 @@ export function construirResumoFiltrosBusca(
   }
 
   const rotuloTipo =
-    filtro === 'movie'
-      ? 'Filmes'
-      : filtro === 'tv'
-        ? 'Séries'
-        : 'Filmes e séries';
+    filtro === 'movie' ? 'Filmes' : filtro === 'tv' ? 'Séries' : 'Filmes e séries';
 
   const nomesGeneros = generosIds
     .map((id) => MAPA_GENEROS_POR_ID.get(id)?.nome)

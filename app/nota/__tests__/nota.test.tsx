@@ -61,8 +61,12 @@ jest.mock('../../../src/dados/consultas/avaliacoes', () => ({
   useSalvarNota: jest.fn(),
 }));
 
-const mockUseTituloDetalhes = useTituloDetalhes as jest.MockedFunction<typeof useTituloDetalhes>;
-const mockUseEstadoTitulo = useEstadoTitulo as jest.MockedFunction<typeof useEstadoTitulo>;
+const mockUseTituloDetalhes = useTituloDetalhes as jest.MockedFunction<
+  typeof useTituloDetalhes
+>;
+const mockUseEstadoTitulo = useEstadoTitulo as jest.MockedFunction<
+  typeof useEstadoTitulo
+>;
 const mockUseSalvarNota = useSalvarNota as jest.MockedFunction<typeof useSalvarNota>;
 
 const OPPENHEIMER: DetalhesTitulo = {

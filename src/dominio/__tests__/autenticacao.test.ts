@@ -45,9 +45,7 @@ describe('validarEmail', () => {
 
 describe('interpretarResultadoOtp', () => {
   test('expõe mensagem neutra esperada', () => {
-    expect(MENSAGEM_LINK_ENVIADO_NEUTRA).toContain(
-      'Se este e-mail tiver acesso',
-    );
+    expect(MENSAGEM_LINK_ENVIADO_NEUTRA).toContain('Se este e-mail tiver acesso');
   });
 
   test('retorna sucesso neutro quando erro é null', () => {
@@ -120,8 +118,7 @@ describe('interpretarResultadoOtp', () => {
       }),
     ).toEqual({
       ok: false,
-      mensagem:
-        'Muitas tentativas seguidas. Aguarde um minuto e tente novamente.',
+      mensagem: 'Muitas tentativas seguidas. Aguarde um minuto e tente novamente.',
     });
 
     expect(
@@ -131,8 +128,7 @@ describe('interpretarResultadoOtp', () => {
       }),
     ).toEqual({
       ok: false,
-      mensagem:
-        'Muitas tentativas seguidas. Aguarde um minuto e tente novamente.',
+      mensagem: 'Muitas tentativas seguidas. Aguarde um minuto e tente novamente.',
     });
   });
 

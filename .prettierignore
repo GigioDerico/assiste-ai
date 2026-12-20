@@ -1,0 +1,12 @@
+node_modules
+.expo
+.worktrees
+dist
+docs
+prototipo
+package-lock.json
+*.md
+*.sql
+*.html
+*.pdf
+supabase/.temp

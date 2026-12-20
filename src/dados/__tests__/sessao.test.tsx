@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import type { Session } from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
 
+/* eslint-disable import/no-duplicates -- importa de propósito as versões nativa e .web do mesmo módulo */
 import {
   limparParametrosUrlLogin,
   obterUrlAtualCallback,
@@ -15,6 +16,7 @@ import {
   obterUrlAtualCallback as obterUrlAtualCallbackWeb,
   obterUrlRetornoLogin as obterUrlRetornoLoginWeb,
 } from '../urlRetorno.web';
+
 import { SessionProvider, useSession } from '../sessao';
 import RootLayout from '../../../app/_layout';
 
@@ -50,7 +52,10 @@ jest.mock('expo-router', () => {
   const ReactActual = require('react');
   const StackMock = ({ children }: { children?: React.ReactNode }) =>
     ReactActual.createElement('Stack', { testID: 'expo-stack' }, children);
-  StackMock.Screen = () => null;
+  function TelaMock() {
+    return null;
+  }
+  StackMock.Screen = TelaMock;
   return {
     Slot: () => ReactActual.createElement('Slot', { testID: 'expo-slot' }),
     Stack: StackMock,
@@ -145,7 +150,9 @@ describe('urlRetorno (nativo e web)', () => {
   });
 
   test('versão nativa retorna deep link assisteai://entrar, null no callback e no-op na limpeza', () => {
-    const modNativo = jest.requireActual('../urlRetorno') as typeof import('../urlRetorno');
+    const modNativo = jest.requireActual(
+      '../urlRetorno',
+    ) as typeof import('../urlRetorno');
     expect(modNativo.obterUrlRetornoLogin()).toBe('assisteai://entrar');
     expect(modNativo.obterUrlAtualCallback()).toBeNull();
     expect(() => modNativo.limparParametrosUrlLogin()).not.toThrow();
@@ -193,7 +200,8 @@ describe('urlRetorno (nativo e web)', () => {
 });
 
 describe('SessionProvider e useSession', () => {
-  let authChangeCallback: ((event: string, session: Session | null) => void) | null = null;
+  let authChangeCallback: ((event: string, session: Session | null) => void) | null =
+    null;
   let linkingListener: ((event: { url: string }) => void) | null = null;
   const mockRemoveLinking = jest.fn();
 
@@ -208,7 +216,10 @@ describe('SessionProvider e useSession', () => {
     mockObterUrlAtualCallback.mockReturnValue(null);
 
     mockGetSession.mockResolvedValue({ data: { session: null }, error: null });
-    mockExchangeCodeForSession.mockResolvedValue({ data: { session: null }, error: null });
+    mockExchangeCodeForSession.mockResolvedValue({
+      data: { session: null },
+      error: null,
+    });
     mockSetSession.mockResolvedValue({ data: { session: null }, error: null });
     mockSignInWithOtp.mockResolvedValue({ data: {}, error: null });
     mockSignOut.mockResolvedValue({ error: null });
@@ -232,7 +243,10 @@ describe('SessionProvider e useSession', () => {
 
   test('restaura sessão inicial via getSession e acompanha onAuthStateChange', async () => {
     const sessaoInicial = criarSessaoFake('inicial@exemplo.com');
-    let resolverGetSession!: (valor: { data: { session: Session | null }; error: null }) => void;
+    let resolverGetSession!: (valor: {
+      data: { session: Session | null };
+      error: null;
+    }) => void;
     mockGetSession.mockReturnValue(
       new Promise((resolve) => {
         resolverGetSession = resolve;
@@ -253,7 +267,9 @@ describe('SessionProvider e useSession', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('carregando').props.children).toBe('false');
-      expect(screen.getByTestId('usuario-email').props.children).toBe('inicial@exemplo.com');
+      expect(screen.getByTestId('usuario-email').props.children).toBe(
+        'inicial@exemplo.com',
+      );
     });
 
     const novaSessao = criarSessaoFake('atualizada@exemplo.com');
@@ -261,7 +277,9 @@ describe('SessionProvider e useSession', () => {
       authChangeCallback?.('SIGNED_IN', novaSessao);
     });
 
-    expect(screen.getByTestId('usuario-email').props.children).toBe('atualizada@exemplo.com');
+    expect(screen.getByTestId('usuario-email').props.children).toBe(
+      'atualizada@exemplo.com',
+    );
 
     await unmount();
     expect(mockUnsubscribe).toHaveBeenCalledTimes(1);
@@ -288,7 +306,9 @@ describe('SessionProvider e useSession', () => {
 
     expect(mockExchangeCodeForSession).toHaveBeenCalledWith('pkce-123');
     expect(mockLimparParametrosUrlLogin).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId('usuario-email').props.children).toBe('callback@exemplo.com');
+    expect(screen.getByTestId('usuario-email').props.children).toBe(
+      'callback@exemplo.com',
+    );
   });
 
   test('processa callback web com #access_token= e #refresh_token=, define sessão e limpa a URL', async () => {
@@ -321,7 +341,9 @@ describe('SessionProvider e useSession', () => {
 
   test('processa deep link nativo via Linking.getInitialURL e Linking.addEventListener', async () => {
     const sessaoInicial = criarSessaoFake('deep@exemplo.com');
-    (Linking.getInitialURL as jest.Mock).mockResolvedValue('assisteai://entrar?code=nativo-1');
+    (Linking.getInitialURL as jest.Mock).mockResolvedValue(
+      'assisteai://entrar?code=nativo-1',
+    );
     mockExchangeCodeForSession.mockResolvedValue({
       data: { session: sessaoInicial },
       error: null,
@@ -354,7 +376,9 @@ describe('SessionProvider e useSession', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByTestId('usuario-email').props.children).toBe('evento@exemplo.com');
+      expect(screen.getByTestId('usuario-email').props.children).toBe(
+        'evento@exemplo.com',
+      );
     });
     expect(mockSetSession).toHaveBeenCalledWith({
       access_token: 'acc-nativo',
@@ -456,7 +480,10 @@ describe('GuardaAutenticacao em app/_layout.tsx (E3)', () => {
   });
 
   test('não redireciona enquanto carregando === true e redireciona para /entrar após terminar sem sessão', async () => {
-    let resolverGetSession!: (valor: { data: { session: Session | null }; error: null }) => void;
+    let resolverGetSession!: (valor: {
+      data: { session: Session | null };
+      error: null;
+    }) => void;
     mockGetSession.mockReturnValue(
       new Promise((resolve) => {
         resolverGetSession = resolve;

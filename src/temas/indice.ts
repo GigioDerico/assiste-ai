@@ -13,7 +13,7 @@ export const TEMAS: Record<TemaId, Tema> = {
 };
 
 /** Lista ordenada de temas exibida na tela Ajustes e na barra lateral. */
-export const LISTA_TEMAS: ReadonlyArray<Tema> = [
+export const LISTA_TEMAS: readonly Tema[] = [
   temaNeutro,
   temaRomance,
   temaSuspense,

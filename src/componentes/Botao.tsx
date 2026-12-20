@@ -91,7 +91,7 @@ export function Botao({
       {carregando ? (
         <ActivityIndicator size="small" color={cores.texto} />
       ) : (
-        icone ?? null
+        (icone ?? null)
       )}
       <Text
         style={[

@@ -4,10 +4,7 @@ import type { Session } from '@supabase/supabase-js';
 import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import {
-  useAtualizarPerfil,
-  usePerfil,
-} from '../../../src/dados/consultas/perfil';
+import { useAtualizarPerfil, usePerfil } from '../../../src/dados/consultas/perfil';
 import { useSession } from '../../../src/dados/sessao';
 import { ThemeProvider } from '../../../src/temas/ThemeProvider';
 import * as responsivo from '../../../src/temas/useResponsivo';
@@ -142,7 +139,9 @@ describe('Tela 7 · Ajustes (app/(abas)/ajustes.tsx)', () => {
 
     expect(screen.getByText('giorgio@exemplo.com')).toBeTruthy();
     const botaoSair = screen.getByRole('button', { name: 'Sair' });
-    expect(StyleSheet.flatten(botaoSair.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    expect(StyleSheet.flatten(botaoSair.props.style).minHeight).toBeGreaterThanOrEqual(
+      44,
+    );
     await fireEvent.press(botaoSair);
     expect(mockSair).toHaveBeenCalledTimes(1);
 

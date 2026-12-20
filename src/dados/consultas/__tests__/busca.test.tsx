@@ -455,7 +455,9 @@ function LancamentosHarness({ filtro }: { filtro: FiltroBusca }) {
     <View>
       <Text testID="lanc-fetch-status">{q.fetchStatus}</Text>
       <Text testID="lanc-dados">
-        {JSON.stringify(q.data ?? { filmes: [], series: [], maisBemAvaliados: [], pessoas: [] })}
+        {JSON.stringify(
+          q.data ?? { filmes: [], series: [], maisBemAvaliados: [], pessoas: [] },
+        )}
       </Text>
     </View>
   );

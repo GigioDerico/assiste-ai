@@ -26,7 +26,7 @@ const MAPA_VAZIO: MapaEstadosUsuario = new Map();
 const MAX_HIDRATAR_AUSENTES = 6;
 
 async function buscarMapaTitulos(
-  chaves: ReadonlyArray<{ mediaType: 'movie' | 'tv'; tmdbId: number }>,
+  chaves: readonly { mediaType: 'movie' | 'tv'; tmdbId: number }[],
 ): Promise<Map<string, TituloResumoRow>> {
   const mapa = new Map<string, TituloResumoRow>();
   const paresUnicos = new Map<string, { mediaType: 'movie' | 'tv'; tmdbId: number }>();
@@ -82,8 +82,10 @@ async function buscarMapaTitulos(
           tmdb_id: entrada.tmdbId,
           title: detalhes.title.trim(),
           year: typeof detalhes.year === 'number' ? detalhes.year : null,
-          poster_path: typeof detalhes.posterPath === 'string' ? detalhes.posterPath : null,
-          season_count: typeof detalhes.seasonCount === 'number' ? detalhes.seasonCount : null,
+          poster_path:
+            typeof detalhes.posterPath === 'string' ? detalhes.posterPath : null,
+          season_count:
+            typeof detalhes.seasonCount === 'number' ? detalhes.seasonCount : null,
         } satisfies TituloResumoRow;
       }),
     );
@@ -240,10 +242,7 @@ export function useEstadoTitulosUsuario() {
           .from('watch_entries')
           .select('media_type, tmdb_id, season_number, score, watched_on, updated_at')
           .eq('user_id', userId),
-        supabase
-          .from('watchlist')
-          .select('media_type, tmdb_id')
-          .eq('user_id', userId),
+        supabase.from('watchlist').select('media_type, tmdb_id').eq('user_id', userId),
       ]);
 
       if (resEntradas.error) {
@@ -253,17 +252,19 @@ export function useEstadoTitulosUsuario() {
         throw resLista.error;
       }
 
-      const registros: RegistroAssistidoComTitulo[] = (resEntradas.data ?? []).map((e) => ({
-        mediaType: e.media_type,
-        tmdbId: e.tmdb_id,
-        title: '',
-        year: null,
-        posterPath: null,
-        seasonNumber: e.season_number,
-        score: e.score,
-        watchedOn: e.watched_on,
-        updatedAt: e.updated_at,
-      }));
+      const registros: RegistroAssistidoComTitulo[] = (resEntradas.data ?? []).map(
+        (e) => ({
+          mediaType: e.media_type,
+          tmdbId: e.tmdb_id,
+          title: '',
+          year: null,
+          posterPath: null,
+          seasonNumber: e.season_number,
+          score: e.score,
+          watchedOn: e.watched_on,
+          updatedAt: e.updated_at,
+        }),
+      );
 
       const { itens } = consolidarAssistidos(registros);
       const watchlistChaves = (resLista.data ?? []).map((w) => ({

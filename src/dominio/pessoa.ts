@@ -172,7 +172,9 @@ export function formatarNascimento(
  * Filtra aparições não-ficcionais (talk shows/Self quando há obras ficcionais),
  * deduplica créditos repetidos `(mediaType, tmdbId)` e ordena do mais novo ao mais antigo.
  */
-export function organizarFilmografia(creditos: readonly CreditoPessoa[]): CreditoPessoa[] {
+export function organizarFilmografia(
+  creditos: readonly CreditoPessoa[],
+): CreditoPessoa[] {
   const possuiFiccionais = creditos.some((c) => !ehAparicaoNaoFiccional(c));
   const base = possuiFiccionais
     ? creditos.filter((c) => !ehAparicaoNaoFiccional(c))
@@ -261,7 +263,9 @@ function pontuacaoConhecidoPor(credito: CreditoPessoa, usarVoteCount: boolean): 
  * Seleciona até 3 obras únicas mais relevantes para a faixa "Conhecido por",
  * priorizando títulos lançados com alta contagem de votos, capa e protagonismo.
  */
-export function selecionarConhecidoPor(creditos: readonly CreditoPessoa[]): CreditoPessoa[] {
+export function selecionarConhecidoPor(
+  creditos: readonly CreditoPessoa[],
+): CreditoPessoa[] {
   const deduplicados = organizarFilmografia(creditos);
   const temVotos = deduplicados.some((c) => (c.voteCount ?? 0) > 0);
 

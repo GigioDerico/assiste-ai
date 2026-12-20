@@ -42,7 +42,9 @@ export function BlocoTraduzivel({
 
   const montadoRef = useRef(true);
   const textoAtualRef = useRef(textoOriginal);
-  textoAtualRef.current = textoOriginal;
+  useEffect(() => {
+    textoAtualRef.current = textoOriginal;
+  }, [textoOriginal]);
 
   useEffect(() => {
     return () => {
@@ -50,11 +52,13 @@ export function BlocoTraduzivel({
     };
   }, []);
 
-  useEffect(() => {
+  const [textoAnterior, setTextoAnterior] = useState(textoOriginal);
+  if (textoAnterior !== textoOriginal) {
+    setTextoAnterior(textoOriginal);
     setMostrandoTraducao(false);
     setErro(null);
     setTraduzindo(false);
-  }, [textoOriginal]);
+  }
 
   const podeTraduzir = precisaTraduzir && habilitado;
   const temCacheAtual = traducaoCache !== null && traducaoCache.origem === textoOriginal;
