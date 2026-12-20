@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   ScrollView,
@@ -49,9 +49,12 @@ export default function PerfilScreen() {
   const [erroAcao, setErroAcao] = useState<string | null>(null);
   const [saindo, setSaindo] = useState(false);
 
-  useEffect(() => {
-    setNomeDigitado(perfil.displayName ?? perfil.nomeExibicao);
-  }, [perfil.displayName, perfil.nomeExibicao]);
+  const nomeDoPerfil = perfil.displayName ?? perfil.nomeExibicao;
+  const [nomeDoPerfilAnterior, setNomeDoPerfilAnterior] = useState(nomeDoPerfil);
+  if (nomeDoPerfilAnterior !== nomeDoPerfil) {
+    setNomeDoPerfilAnterior(nomeDoPerfil);
+    setNomeDigitado(nomeDoPerfil);
+  }
 
   const emailUsuario = sessao?.user?.email ?? 'Conta conectada';
   const mediaFormatada =

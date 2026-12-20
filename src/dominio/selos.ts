@@ -62,10 +62,10 @@ const MESES_COMPLETOS = [
   'dezembro',
 ] as const;
 
-export const ABAS_PERIODO_RANKING: ReadonlyArray<{
+export const ABAS_PERIODO_RANKING: readonly {
   id: PeriodoRanking;
   rotulo: string;
-}> = [
+}[] = [
   { id: 'semana', rotulo: 'Semana' },
   { id: 'mes', rotulo: 'Mês' },
   { id: 'ano', rotulo: 'Ano' },

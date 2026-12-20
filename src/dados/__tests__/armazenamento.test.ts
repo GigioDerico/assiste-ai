@@ -1,3 +1,4 @@
+/* eslint-disable import/no-duplicates -- importa de propósito as versões nativa e .web do mesmo módulo */
 import { lerItem, gravarItem, removerItem } from '../armazenamento';
 import {
   lerItem as lerItemWeb,

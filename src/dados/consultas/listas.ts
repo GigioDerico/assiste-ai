@@ -26,7 +26,7 @@ const MAPA_VAZIO: MapaEstadosUsuario = new Map();
 const MAX_HIDRATAR_AUSENTES = 6;
 
 async function buscarMapaTitulos(
-  chaves: ReadonlyArray<{ mediaType: 'movie' | 'tv'; tmdbId: number }>,
+  chaves: readonly { mediaType: 'movie' | 'tv'; tmdbId: number }[],
 ): Promise<Map<string, TituloResumoRow>> {
   const mapa = new Map<string, TituloResumoRow>();
   const paresUnicos = new Map<string, { mediaType: 'movie' | 'tv'; tmdbId: number }>();

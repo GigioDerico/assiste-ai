@@ -88,10 +88,10 @@ export type PeriodoLancamentoId =
   | 'classicos'
   | 'personalizado';
 
-export const PERIODOS_LANCAMENTO: ReadonlyArray<{
+export const PERIODOS_LANCAMENTO: readonly {
   id: PeriodoLancamentoId;
   rotulo: string;
-}> = [
+}[] = [
   { id: 'qualquer', rotulo: 'Qualquer data' },
   { id: 'este_ano', rotulo: 'Este ano' },
   { id: 'ultimos_3_anos', rotulo: 'Últimos 3 anos' },

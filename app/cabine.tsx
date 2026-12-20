@@ -903,7 +903,7 @@ export default function CabineScreen() {
               </Text>
               {(() => {
                 const todos = reportesBeta.data ?? [];
-                const abas: Array<{ id: StatusReporte; rotulo: string }> = [
+                const abas: { id: StatusReporte; rotulo: string }[] = [
                   { id: 'novo', rotulo: 'Novo' },
                   { id: 'em_analise', rotulo: 'Em análise' },
                   { id: 'resolvido', rotulo: 'Resolvido' },

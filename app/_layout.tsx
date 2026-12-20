@@ -41,7 +41,9 @@ export function GuardaAutenticacao({ children }: { children: React.ReactNode }) 
   const segmentos = useSegments();
   const router = useRouter();
   const routerRef = useRef(router);
-  routerRef.current = router;
+  useEffect(() => {
+    routerRef.current = router;
+  }, [router]);
 
   const primeiroSegmento = segmentos[0] as string | undefined;
   const naTelaEntrar = primeiroSegmento === 'entrar';

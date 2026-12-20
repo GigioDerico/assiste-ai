@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Modal,
   Platform,
@@ -58,10 +58,10 @@ function extrairAnoMes(iso: string): { ano: number; mes: number } {
   return { ano: agora.getFullYear(), mes: agora.getMonth() + 1 };
 }
 
-function montarCelulasMes(ano: number, mes: number): Array<string | null> {
+function montarCelulasMes(ano: number, mes: number): (string | null)[] {
   const primeiroDiaSemana = new Date(Date.UTC(ano, mes - 1, 1)).getUTCDay();
   const totalDias = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
-  const celulas: Array<string | null> = [];
+  const celulas: (string | null)[] = [];
 
   for (let i = 0; i < primeiroDiaSemana; i += 1) {
     celulas.push(null);
@@ -96,12 +96,14 @@ export function CampoDataBr({
   const [anoVisivel, setAnoVisivel] = useState(inicialMes.ano);
   const [mesVisivel, setMesVisivel] = useState(inicialMes.mes);
 
-  useEffect(() => {
+  const [valorIsoAnterior, setValorIsoAnterior] = useState(valorIso);
+  if (valorIsoAnterior !== valorIso) {
+    setValorIsoAnterior(valorIso);
     const formatado = formatarIsoParaBr(valorIso);
     if (formatado) {
       setTextoBr(formatado);
     }
-  }, [valorIso]);
+  }
 
   function aoDigitar(novoTexto: string) {
     const mascarado = aplicarMascaraDataBr(novoTexto);
@@ -157,7 +159,7 @@ export function CampoDataBr({
 
   const semanas = useMemo(() => {
     const celulas = montarCelulasMes(anoVisivel, mesVisivel);
-    const linhas: Array<Array<string | null>> = [];
+    const linhas: (string | null)[][] = [];
     for (let i = 0; i < celulas.length; i += 7) {
       linhas.push(celulas.slice(i, i + 7));
     }

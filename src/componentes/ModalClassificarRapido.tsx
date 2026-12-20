@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -56,7 +56,11 @@ export function ModalClassificarRapido({
   const [seloLocal, setSeloLocal] = useState(seloDado);
   const [erro, setErro] = useState<string | null>(null);
 
-  useEffect(() => {
+  const [itemAnterior, setItemAnterior] = useState(item);
+  const [seloDadoAnterior, setSeloDadoAnterior] = useState(seloDado);
+  if (itemAnterior !== item || seloDadoAnterior !== seloDado) {
+    setItemAnterior(item);
+    setSeloDadoAnterior(seloDado);
     if (item) {
       setNota(null);
       setDetalhes({
@@ -70,7 +74,7 @@ export function ModalClassificarRapido({
       setSeloLocal(seloDado);
       setErro(null);
     }
-  }, [item, seloDado]);
+  }
 
   if (!item) {
     return null;

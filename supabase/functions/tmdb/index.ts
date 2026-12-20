@@ -229,36 +229,36 @@ type TmdbPessoaDetalhesRaw = {
     translations?: TmdbTranslationRaw[];
   };
   release_dates?: {
-    results?: Array<{
+    results?: {
       iso_3166_1?: string;
-      release_dates?: Array<{
+      release_dates?: {
         type?: number;
         release_date?: string;
-      }>;
-    }>;
+      }[];
+    }[];
   };
   'watch/providers'?: {
     results?: {
       BR?: {
         link?: string;
-        flatrate?: Array<{
+        flatrate?: {
           provider_id?: number;
           provider_name?: string;
           logo_path?: string | null;
           display_priority?: number;
-        }>;
-        rent?: Array<{
+        }[];
+        rent?: {
           provider_id?: number;
           provider_name?: string;
           logo_path?: string | null;
           display_priority?: number;
-        }>;
-        buy?: Array<{
+        }[];
+        buy?: {
           provider_id?: number;
           provider_name?: string;
           logo_path?: string | null;
           display_priority?: number;
-        }>;
+        }[];
       };
     };
   };
@@ -302,36 +302,36 @@ type TmdbTituloDetalhesRaw = {
     translations?: TmdbTranslationRaw[];
   };
   release_dates?: {
-    results?: Array<{
+    results?: {
       iso_3166_1?: string;
-      release_dates?: Array<{
+      release_dates?: {
         type?: number;
         release_date?: string;
-      }>;
-    }>;
+      }[];
+    }[];
   };
   'watch/providers'?: {
     results?: {
       BR?: {
         link?: string;
-        flatrate?: Array<{
+        flatrate?: {
           provider_id?: number;
           provider_name?: string;
           logo_path?: string | null;
           display_priority?: number;
-        }>;
-        rent?: Array<{
+        }[];
+        rent?: {
           provider_id?: number;
           provider_name?: string;
           logo_path?: string | null;
           display_priority?: number;
-        }>;
-        buy?: Array<{
+        }[];
+        buy?: {
           provider_id?: number;
           provider_name?: string;
           logo_path?: string | null;
           display_priority?: number;
-        }>;
+        }[];
       };
     };
   };
@@ -351,7 +351,7 @@ export function temTextoLatino(texto?: string | null): boolean {
   return typeof texto === 'string' && /[A-Za-zÀ-ÖØ-öø-ÿ]/.test(texto);
 }
 
-function textoIndicaConteudoAdulto(...textos: Array<string | null | undefined>): boolean {
+function textoIndicaConteudoAdulto(...textos: (string | null | undefined)[]): boolean {
   return textos.some((t) => typeof t === 'string' && PADRAO_CONTEUDO_ADULTO.test(t));
 }
 
@@ -733,12 +733,12 @@ async function salvarCacheComSeguranca(
 }
 
 function mapearProvedoresTmdb(
-  lista?: Array<{
+  lista?: {
     provider_id?: number;
     provider_name?: string;
     logo_path?: string | null;
     display_priority?: number;
-  }>,
+  }[],
 ): ProvedorStreaming[] {
   if (!Array.isArray(lista)) return [];
   const ordenados = [...lista]
@@ -994,11 +994,11 @@ async function buscarMapaImdbPorChave(
     const mapaImdbPorChave = new Map<string, string>();
     const imdbIds = new Set<string>();
 
-    for (const linha of linhasTitulos as Array<{
+    for (const linha of linhasTitulos as {
       media_type?: unknown;
       tmdb_id?: unknown;
       imdb_id?: unknown;
-    }>) {
+    }[]) {
       if (
         (linha.media_type === 'movie' || linha.media_type === 'tv') &&
         typeof linha.tmdb_id === 'number' &&
@@ -1029,10 +1029,10 @@ async function buscarMapaImdbPorChave(
     }
 
     const mapaNotaPorImdb = new Map<string, number>();
-    for (const linha of linhasRatings as Array<{
+    for (const linha of linhasRatings as {
       imdb_id?: unknown;
       imdb_rating?: unknown;
-    }>) {
+    }[]) {
       if (
         typeof linha.imdb_id === 'string' &&
         linha.imdb_rating !== null &&
@@ -1081,11 +1081,11 @@ async function buscarMapaAssisteAiPorChave(
 
     const acumulados = new Map<string, { soma: number; total: number }>();
 
-    for (const linha of linhasNotas as Array<{
+    for (const linha of linhasNotas as {
       media_type?: unknown;
       tmdb_id?: unknown;
       score?: unknown;
-    }>) {
+    }[]) {
       if (
         (linha.media_type === 'movie' || linha.media_type === 'tv') &&
         typeof linha.tmdb_id === 'number'
@@ -1741,7 +1741,7 @@ export async function descobrirNoTmdb(
       : Promise.resolve<TmdbSearchRawResponse>({ results: [], page, total_pages: 1 }),
   ]);
 
-  const pares: Array<{ raw: TmdbSearchRawItem; item: SearchItem }> = [];
+  const pares: { raw: TmdbSearchRawItem; item: SearchItem }[] = [];
   for (const raw of payloadFilmes.results ?? []) {
     const item = mapearItemTmdb(raw, 'movie');
     if (item) pares.push({ raw, item });

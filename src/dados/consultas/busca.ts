@@ -133,9 +133,12 @@ export function useDebouncedValue<T>(
 ): T {
   const [valorDebounced, setValorDebounced] = useState<T>(valorInicial);
 
+  if (ehStringVazia(valor) && valorDebounced !== valor) {
+    setValorDebounced(valor);
+  }
+
   useEffect(() => {
     if (ehStringVazia(valor)) {
-      setValorDebounced(valor);
       return undefined;
     }
 

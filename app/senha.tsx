@@ -59,14 +59,18 @@ export default function SenhaScreen() {
   const [erro, setErro] = useState<string | null>(null);
   const [concluido, setConcluido] = useState(false);
 
+  const [tokenAnterior, setTokenAnterior] = useState(tokenConvite);
+  if (tokenAnterior !== tokenConvite) {
+    setTokenAnterior(tokenConvite);
+    setCarregandoConvite(Boolean(tokenConvite));
+  }
+
   useEffect(() => {
     let ativo = true;
     if (!tokenConvite) {
-      setCarregandoConvite(false);
       return;
     }
 
-    setCarregandoConvite(true);
     void buscarConvitePorToken(tokenConvite)
       .then((res) => {
         if (ativo) {

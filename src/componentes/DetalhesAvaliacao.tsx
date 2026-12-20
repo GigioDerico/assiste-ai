@@ -20,7 +20,7 @@ interface ConfigCategoriaDetalhe {
   descricao: string;
 }
 
-const CATEGORIAS_DETALHE: ReadonlyArray<ConfigCategoriaDetalhe> = [
+const CATEGORIAS_DETALHE: readonly ConfigCategoriaDetalhe[] = [
   {
     chave: 'scoreStory',
     titulo: 'Enredo',

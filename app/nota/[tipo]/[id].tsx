@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -99,9 +99,12 @@ export default function NotaScreen() {
   const [comentarioFocado, setComentarioFocado] = useState(false);
   const [mensagemErro, setMensagemErro] = useState<string | null>(null);
 
-  useEffect(() => {
+  const [temporadaInicialAnterior, setTemporadaInicialAnterior] =
+    useState(temporadaInicial);
+  if (temporadaInicialAnterior !== temporadaInicial) {
+    setTemporadaInicialAnterior(temporadaInicial);
     setTemporadaSelecionada(temporadaInicial);
-  }, [temporadaInicial]);
+  }
 
   const tituloQuery = useTituloDetalhes(tipoParam, mediaType ? tmdbId : null);
   const estadoTitulo = useEstadoTitulo(mediaType, tmdbId);
@@ -116,7 +119,20 @@ export default function NotaScreen() {
     [estadoTitulo.registros, temporadaSelecionada],
   );
 
-  useEffect(() => {
+  const chaveRegistro = JSON.stringify([
+    temporadaSelecionada,
+    registroAtual?.id,
+    registroAtual?.score,
+    registroAtual?.score_story,
+    registroAtual?.score_acting,
+    registroAtual?.score_audiovisual,
+    registroAtual?.comment,
+    registroAtual?.watched_on,
+  ]);
+  // Começa em null para também preencher o formulário na primeira renderização.
+  const [chaveRegistroAnterior, setChaveRegistroAnterior] = useState<string | null>(null);
+  if (chaveRegistroAnterior !== chaveRegistro) {
+    setChaveRegistroAnterior(chaveRegistro);
     if (registroAtual) {
       setNota(registroAtual.score ?? null);
       setDetalhes({
@@ -138,16 +154,7 @@ export default function NotaScreen() {
     }
     setTextoDataInvalido('');
     setMensagemErro(null);
-  }, [
-    temporadaSelecionada,
-    registroAtual?.id,
-    registroAtual?.score,
-    registroAtual?.score_story,
-    registroAtual?.score_acting,
-    registroAtual?.score_audiovisual,
-    registroAtual?.comment,
-    registroAtual?.watched_on,
-  ]);
+  }
 
   function fecharModal() {
     if (typeof router.canGoBack === 'function' && router.canGoBack()) {
@@ -244,7 +251,7 @@ export default function NotaScreen() {
         ? `${nomeTitulo} · filme de ${titulo.year}`
         : `${nomeTitulo} · filme`;
 
-  const opcoesTemporada: ReadonlyArray<{ valor: number | null; rotulo: string }> = [
+  const opcoesTemporada: readonly { valor: number | null; rotulo: string }[] = [
     { valor: null, rotulo: 'Série inteira' },
     ...(titulo?.seasons.map((s) => ({
       valor: s.seasonNumber,

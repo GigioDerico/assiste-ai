@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import type { Session } from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
 
+/* eslint-disable import/no-duplicates -- importa de propósito as versões nativa e .web do mesmo módulo */
 import {
   limparParametrosUrlLogin,
   obterUrlAtualCallback,
@@ -15,6 +16,7 @@ import {
   obterUrlAtualCallback as obterUrlAtualCallbackWeb,
   obterUrlRetornoLogin as obterUrlRetornoLoginWeb,
 } from '../urlRetorno.web';
+
 import { SessionProvider, useSession } from '../sessao';
 import RootLayout from '../../../app/_layout';
 
@@ -50,7 +52,10 @@ jest.mock('expo-router', () => {
   const ReactActual = require('react');
   const StackMock = ({ children }: { children?: React.ReactNode }) =>
     ReactActual.createElement('Stack', { testID: 'expo-stack' }, children);
-  StackMock.Screen = () => null;
+  function TelaMock() {
+    return null;
+  }
+  StackMock.Screen = TelaMock;
   return {
     Slot: () => ReactActual.createElement('Slot', { testID: 'expo-slot' }),
     Stack: StackMock,
