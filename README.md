@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/imagens/logo.svg" alt="Logo do Assiste Aí: três pessoas no sofá com pipoca" width="120" />
+<img src="public/icone.svg" alt="Logo do Assiste Aí: três pessoas no sofá com pipoca" width="120" />
 
 # Assiste Aí
 
@@ -159,7 +159,7 @@ Regras que precisam valer para todo mundo ficam no próprio banco, em gatilhos e
 | Camada | Tecnologia |
 | --- | --- |
 | App | Expo 58, React Native 0.88, React 19, Expo Router, TypeScript em modo estrito |
-| Web | react-native-web, exportado como site estático |
+| Web | react-native-web, exportado como site estático, instalável como PWA (sem service worker) |
 | Dados no app | TanStack Query 5 e supabase-js |
 | Visual | Tokens de tema próprios com `StyleSheet`, `expo-image`, `react-native-svg` e Google Fonts via `expo-font` |
 | Backend | Supabase: Postgres 17, Auth, Storage (avatares) e Edge Functions em Deno |
@@ -273,6 +273,15 @@ cd supabase/functions && deno test --allow-env   # Edge Functions
 ```
 
 O GitHub Actions roda ESLint e Prettier em todo push e pull request.
+
+### Instalar no celular
+
+O site pode ser instalado como app, sem loja:
+
+- **Android (Chrome):** menu ⋮ → **Instalar app**.
+- **iPhone (Safari):** botão Compartilhar → **Adicionar à Tela de Início**.
+
+No iPhone, o app instalado não compartilha o login com o Safari: entre de novo com e-mail e senha dentro dele. O link mágico do e-mail abre no Safari, não no app.
 
 ### Deploy
 
