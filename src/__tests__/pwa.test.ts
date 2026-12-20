@@ -69,3 +69,50 @@ describe('PWA: manifest', () => {
     });
   });
 });
+
+describe('PWA: index.html', () => {
+  const lerHtml = (): string =>
+    fs.readFileSync(path.join(raiz, 'public/index.html'), 'utf8');
+
+  test('mantém o que o Expo precisa para montar o app', () => {
+    const html = lerHtml();
+    expect(html).toContain('<div id="root"></div>');
+    expect(html).toContain('id="expo-reset"');
+  });
+
+  test('está em português', () => {
+    expect(lerHtml()).toMatch(/<html lang="pt-BR">/);
+  });
+
+  test('aponta para o manifest e usa a mesma theme-color', () => {
+    const html = lerHtml();
+    expect(html).toContain('<link rel="manifest" href="/manifest.json" />');
+    expect(html).toContain(
+      `<meta name="theme-color" content="${manifest.theme_color}" />`,
+    );
+  });
+
+  test('tem as tags do iPhone e o favicon, e os arquivos existem', () => {
+    const html = lerHtml();
+    expect(html).toContain(
+      '<link rel="apple-touch-icon" href="/icones/apple-touch-icon.png" />',
+    );
+    expect(html).toContain('<meta name="apple-mobile-web-app-capable" content="yes" />');
+    expect(html).toContain('<meta name="mobile-web-app-capable" content="yes" />');
+    expect(html).toContain(
+      '<meta name="apple-mobile-web-app-title" content="Assiste Aí" />',
+    );
+    expect(html).toContain(
+      '<meta name="apple-mobile-web-app-status-bar-style" content="default" />',
+    );
+    expect(html).toContain(
+      '<link rel="icon" type="image/png" href="/icones/favicon-48.png" />',
+    );
+  });
+
+  test('não usa viewport-fit=cover nem registra service worker', () => {
+    const html = lerHtml();
+    expect(html).not.toContain('viewport-fit=cover');
+    expect(html).not.toContain('serviceWorker');
+  });
+});
