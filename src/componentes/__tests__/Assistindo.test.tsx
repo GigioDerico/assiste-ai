@@ -22,6 +22,10 @@ jest.mock('../../dados/consultas/assistindo', () => ({
   useMarcarAssistindo: jest.fn(),
   usePararAssistindo: jest.fn(),
 }));
+jest.mock('../CartazCompartilhar', () => {
+  const { Text } = require('react-native');
+  return { CartazCompartilhar: () => <Text>cartaz aberto</Text> };
+});
 jest.mock('../../dados/consultas/acaoAssistindo', () => ({
   useAcaoAssistindo: jest.fn(),
 }));
@@ -104,6 +108,13 @@ describe('ControlesAssistindo', () => {
     expect(screen.queryByRole('button', { name: '+1 episódio' })).toBeNull();
     await fireEvent.press(botao('Parar'));
     expect(parar).toHaveBeenCalledWith({ mediaType: 'movie', tmdbId: 1 });
+  });
+
+  test('Compartilhar abre o cartaz', async () => {
+    await comTema(<ControlesAssistindo item={item()} />);
+    expect(screen.queryByText('cartaz aberto')).toBeNull();
+    await fireEvent.press(botao('Compartilhar'));
+    expect(screen.getByText('cartaz aberto')).toBeTruthy();
   });
 
   test('falha ao gravar mostra o aviso', async () => {

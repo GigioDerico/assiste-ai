@@ -12,6 +12,7 @@ import {
 import { avancarEpisodio, diasParado, rotuloEpisodio } from '../dominio/assistindo';
 import { useTema } from '../temas/ThemeProvider';
 import { Botao } from './Botao';
+import { CartazCompartilhar } from './CartazCompartilhar';
 import { IconeProjecao } from './Icones';
 import { FolhaEpisodio } from './FolhaEpisodio';
 
@@ -23,6 +24,7 @@ export function ControlesAssistindo({ item }: { item: ItemAssistindo }) {
   const parar = usePararAssistindo();
   const [temporadaConcluida, setTemporadaConcluida] = useState<number | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [compartilhando, setCompartilhando] = useState(false);
   const [agora] = useState(() => new Date());
 
   const ocupado = marcar.isPending || parar.isPending;
@@ -84,7 +86,20 @@ export function ControlesAssistindo({ item }: { item: ItemAssistindo }) {
             void gravar(() => parar.mutateAsync(alvo));
           }}
         />
+        <Botao
+          titulo="Compartilhar"
+          variante="fantasma"
+          onPress={() => setCompartilhando(true)}
+        />
       </View>
+      {compartilhando ? (
+        <CartazCompartilhar
+          titulo={item.title}
+          posterPath={item.posterPath}
+          ponto={item.ponto}
+          aoFechar={() => setCompartilhando(false)}
+        />
+      ) : null}
 
       {temporadaConcluida !== null ? (
         <Botao
