@@ -3,6 +3,7 @@ import {
   diasParado,
   proximoEpisodio,
   rotuloEpisodio,
+  tempoRelativo,
 } from '../assistindo';
 
 const T = [
@@ -63,4 +64,19 @@ describe('diasParado', () => {
 
 it('rotuloEpisodio', () => {
   expect(rotuloEpisodio(2, 5)).toBe('T2 E5');
+});
+
+describe('tempoRelativo', () => {
+  const agora = new Date('2026-12-23T12:00:00Z');
+
+  it.each([
+    ['2026-12-23T12:00:30Z', 'agora'],
+    ['2026-12-23T11:59:30Z', 'agora'],
+    ['2026-12-23T11:55:00Z', 'há 5 min'],
+    ['2026-12-23T10:00:00Z', 'há 2 h'],
+    ['2026-12-22T06:00:00Z', 'ontem'],
+    ['2026-12-20T12:00:00Z', 'há 3 dias'],
+  ])('%s -> %s', (updatedAt, texto) => {
+    expect(tempoRelativo(updatedAt, agora)).toBe(texto);
+  });
 });

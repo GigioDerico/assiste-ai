@@ -46,3 +46,20 @@ export function diasParado(updatedAt: string, agora: Date): number | null {
 export function rotuloEpisodio(temporada: number, episodio: number): string {
   return `T${temporada} E${episodio}`;
 }
+
+/** "agora", "há 5 min", "há 2 h", "ontem", "há 3 dias". Data no futuro conta como agora. */
+export function tempoRelativo(updatedAt: string, agora: Date): string {
+  const minutos = Math.floor((agora.getTime() - Date.parse(updatedAt)) / 60000);
+  if (minutos < 1) {
+    return 'agora';
+  }
+  if (minutos < 60) {
+    return `há ${minutos} min`;
+  }
+  const horas = Math.floor(minutos / 60);
+  if (horas < 24) {
+    return `há ${horas} h`;
+  }
+  const dias = Math.floor(horas / 24);
+  return dias === 1 ? 'ontem' : `há ${dias} dias`;
+}
