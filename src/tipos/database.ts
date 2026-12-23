@@ -34,6 +34,39 @@ export type Database = {
   };
   public: {
     Tables: {
+      chat_group_members: {
+        Row: {
+          group_id: string;
+          joined_at: string;
+          user_id: string;
+        };
+        Insert: {
+          group_id: string;
+          user_id?: string;
+        };
+        Update: {
+          group_id?: string;
+        };
+        Relationships: [];
+      };
+      chat_groups: {
+        Row: {
+          approved_at: string | null;
+          approved_by: string | null;
+          created_at: string;
+          created_by: string;
+          id: string;
+          name: string;
+        };
+        Insert: {
+          name: string;
+          created_by?: string;
+        };
+        Update: {
+          name?: string;
+        };
+        Relationships: [];
+      };
       imdb_imports: {
         Row: {
           created_at: string;
@@ -477,6 +510,24 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      aprovar_grupo: {
+        Args: {
+          p_id: string;
+        };
+        Returns: undefined;
+      };
+      grupos_visiveis: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          aprovado: boolean;
+          created_by: string;
+          criador: string;
+          id: string;
+          membros: number;
+          name: string;
+          sou_membro: boolean;
+        }[];
+      };
       assistindo_agora_feed: {
         Args: {
           limite?: number;
