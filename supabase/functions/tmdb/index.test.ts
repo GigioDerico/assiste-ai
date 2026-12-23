@@ -816,7 +816,7 @@ Deno.test(
     const seriesMock = Array.from({ length: 12 }, (_, idx) => ({
       id: 200 + idx,
       name: `Série Lançamento ${idx}`,
-      first_air_date: '2026-12-02',
+      first_air_date: dataRelativa(-20),
       poster_path: `/s-${idx}.jpg`,
       genre_ids: [80],
     }));
@@ -840,7 +840,7 @@ Deno.test(
     const fakeFetch: typeof fetch = (input) => {
       const url = String(input);
       urlsChamadas.push(url);
-      if (url.includes('/movie/now_playing')) {
+      if (url.includes('with_release_type=')) {
         return Promise.resolve(
           new Response(JSON.stringify({ results: filmesMock }), {
             status: 200,
@@ -901,7 +901,7 @@ Deno.test(
 
     assertEquals(
       urlsChamadas.some((u) =>
-        u.includes('/movie/now_playing?language=pt-BR&region=BR&page=1'),
+        u.includes('/discover/movie?language=pt-BR&region=BR&with_release_type='),
       ),
       true,
     );
@@ -1299,7 +1299,7 @@ Deno.test(
             : input.url;
       urlsChamadas.push(url);
 
-      if (url.includes('/movie/now_playing')) {
+      if (url.includes('with_release_type=')) {
         return Promise.resolve(
           new Response(
             JSON.stringify({
@@ -1364,7 +1364,7 @@ Deno.test(
                 {
                   id: 301,
                   name: 'Série Streaming BR',
-                  first_air_date: '2026-05-10',
+                  first_air_date: dataRelativa(-10),
                   genre_ids: [18],
                   vote_average: 8.2,
                 },
@@ -1415,7 +1415,7 @@ Deno.test(
       { token: 'tmdb-secret-token', allowMock: false, fetchImpl: fakeFetch },
     );
     assertEquals(
-      urlsChamadas.some((u) => u.includes('/movie/now_playing') && u.includes('page=2')),
+      urlsChamadas.some((u) => u.includes('with_release_type=') && u.includes('page=2')),
       true,
     );
     assertEquals(
@@ -1711,5 +1711,181 @@ Deno.test(
 
     assertEquals(fetchChamado, true);
     assertEquals(res.watchProviders?.inTheaters, true);
+  },
+);
+
+/** Data ISO (`YYYY-MM-DD`) deslocada em dias a partir de hoje. */
+function dataRelativa(dias: number): string {
+  return new Date(Date.now() + dias * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Simula o TMDB para o feed de séries: páginas do discover e detalhes por id. */
+function criarFetchSeries(
+  paginas: Record<number, unknown[]>,
+  detalhes: Record<number, unknown>,
+  urlsChamadas: string[] = [],
+): typeof fetch {
+  return (input) => {
+    const url = new URL(String(input));
+    urlsChamadas.push(url.toString());
+    const idDetalhe = url.pathname.match(/\/tv\/(\d+)$/)?.[1];
+    if (idDetalhe) {
+      const corpo = detalhes[Number(idDetalhe)];
+      return Promise.resolve(
+        corpo
+          ? new Response(JSON.stringify(corpo), { status: 200 })
+          : new Response('{}', { status: 429 }),
+      );
+    }
+    const page = Number(url.searchParams.get('page') ?? '1');
+    const results = url.pathname.endsWith('/discover/tv') ? (paginas[page] ?? []) : [];
+    return Promise.resolve(
+      new Response(
+        JSON.stringify({ page, total_pages: Object.keys(paginas).length || 1, results }),
+        { status: 200 },
+      ),
+    );
+  };
+}
+
+Deno.test(
+  'lançamentos de filmes nos cinemas exigem estreia original nos últimos 12 meses',
+  async () => {
+    const urlsChamadas: string[] = [];
+    await buscarPaginaFeed(
+      { category: 'filmes', page: 1 },
+      {
+        token: 'tmdb-secret-token',
+        allowMock: false,
+        fetchImpl: criarFetchSeries({}, {}, urlsChamadas),
+      },
+    );
+
+    const urlCinemas = urlsChamadas.find((u) => u.includes('with_release_type='));
+    assertEquals(urlCinemas !== undefined, true);
+    const params = new URL(urlCinemas as string).searchParams;
+    assertEquals(params.get('region'), 'BR');
+    assertEquals(params.get('with_release_type'), '2|3');
+    assertEquals(params.get('release_date.gte'), dataRelativa(-45));
+    assertEquals(params.get('release_date.lte'), dataRelativa(0));
+    assertEquals(params.get('primary_release_date.gte'), dataRelativa(-365));
+    assertEquals(
+      urlsChamadas.some((u) => u.includes('/movie/now_playing')),
+      false,
+    );
+  },
+);
+
+Deno.test(
+  'lançamentos de séries só incluem estreia de série ou de temporada na janela',
+  async () => {
+    const antiga = '1971-04-03';
+    const fetchImpl = criarFetchSeries(
+      {
+        1: [
+          { id: 1, name: 'Série nova', first_air_date: dataRelativa(-5) },
+          { id: 2, name: 'Só episódio novo', first_air_date: antiga },
+          { id: 3, name: 'Temporada nova', first_air_date: antiga },
+          { id: 4, name: 'Só especial novo', first_air_date: antiga },
+          { id: 5, name: 'Detalhe indisponível', first_air_date: antiga },
+          { id: 6, name: 'Temporada em breve', first_air_date: antiga },
+          { id: 7, name: 'Temporada distante', first_air_date: antiga },
+        ],
+      },
+      {
+        2: { seasons: [{ season_number: 37, air_date: dataRelativa(-107) }] },
+        3: {
+          seasons: [
+            { season_number: 1, air_date: antiga },
+            { season_number: 2, air_date: dataRelativa(-30) },
+          ],
+        },
+        4: {
+          seasons: [
+            { season_number: 0, air_date: dataRelativa(-10) },
+            { season_number: 1, air_date: null },
+          ],
+        },
+        6: { seasons: [{ season_number: 5, air_date: dataRelativa(15) }] },
+        7: { seasons: [{ season_number: 5, air_date: dataRelativa(60) }] },
+      },
+    );
+
+    const pagina = await buscarPaginaFeed(
+      { category: 'series', page: 1 },
+      { token: 'tmdb-secret-token', allowMock: false, fetchImpl },
+    );
+    assertEquals(
+      pagina.results.map((r) => r.id),
+      [1, 3, 6],
+    );
+  },
+);
+
+Deno.test(
+  'buscarLancamentosSemana busca mais páginas de séries quando a primeira não completa 10',
+  async () => {
+    const nova = (id: number) => ({
+      id,
+      name: `Série ${id}`,
+      first_air_date: dataRelativa(-5),
+    });
+    const res = await buscarLancamentosSemana({
+      token: 'tmdb-secret-token',
+      allowMock: false,
+      fetchImpl: criarFetchSeries(
+        {
+          1: [{ id: 99, name: 'Antiga', first_air_date: '1971-04-03' }, nova(1)],
+          2: Array.from({ length: 12 }, (_, idx) => nova(idx + 1)),
+        },
+        { 99: { seasons: [] } },
+      ),
+    });
+    assertEquals(
+      res.series.map((r) => r.id),
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    );
+  },
+);
+
+Deno.test(
+  'mais bem avaliados usam nota ponderada por votos no carrossel e na paginação',
+  async () => {
+    const results = [
+      { id: 1, media_type: 'movie', title: 'A', vote_average: 10, vote_count: 3 },
+      { id: 2, media_type: 'tv', name: 'B', vote_average: 8.5, vote_count: 2000 },
+      { id: 3, media_type: 'movie', title: 'C', vote_average: 8.6, vote_count: 400 },
+      { id: 4, media_type: 'movie', title: 'Sem votos' },
+      { id: 5, media_type: 'movie', title: 'Ruim', vote_average: 3, vote_count: 5000 },
+    ];
+    const opcoes = {
+      token: 'tmdb-secret-token',
+      allowMock: false,
+      fetchImpl: ((input) =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify({
+              results: String(input).includes('/trending/all/week') ? results : [],
+            }),
+            { status: 200 },
+          ),
+        )) as typeof fetch,
+    };
+
+    const inicial = await buscarLancamentosSemana(opcoes);
+    const pagina = await buscarPaginaFeed(
+      { category: 'maisBemAvaliados', page: 1 },
+      opcoes,
+    );
+    const esperado = [2, 3, 1, 5, 4];
+    assertEquals(
+      inicial.maisBemAvaliados.map((r) => r.id),
+      esperado,
+    );
+    assertEquals(
+      pagina.results.map((r) => r.id),
+      esperado,
+    );
+    assertEquals(pagina.results.find((r) => r.id === 1)?.tmdbVoteAverage, 10);
   },
 );

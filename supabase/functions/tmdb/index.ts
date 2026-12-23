@@ -1328,6 +1328,13 @@ export async function buscarDetalhesTitulo(
 }
 
 const MAX_LANCAMENTOS_SEMANA = 10;
+const JANELA_EM_CARTAZ_DIAS = 45;
+const JANELA_ESTREIA_ORIGINAL_DIAS = 365;
+const JANELA_SERIES_PASSADO_DIAS = 60;
+const JANELA_SERIES_FUTURO_DIAS = 30;
+const MAX_PAGINAS_SERIES_INICIAIS = 3;
+const NOTA_MEDIA_REFERENCIA = 6.5;
+const PESO_VOTOS_REFERENCIA = 300;
 
 function formatarDataIsoDeslocada(dias: number, agoraMs = Date.now()): string {
   return new Date(agoraMs + dias * MS_POR_DIA).toISOString().slice(0, 10);
@@ -1338,7 +1345,14 @@ function construirUrlsLancamentosFilmes(page: number): {
   urlStreaming: string;
 } {
   return {
-    urlCinemas: `${TMDB_BASE_URL}/movie/now_playing?language=pt-BR&region=BR&page=${page}&include_adult=false`,
+    // A estreia original (`primary_release_date`) exclui relançamentos de filmes antigos.
+    urlCinemas:
+      `${TMDB_BASE_URL}/discover/movie?language=pt-BR&region=BR` +
+      `&with_release_type=${encodeURIComponent('2|3')}` +
+      `&release_date.gte=${formatarDataIsoDeslocada(-JANELA_EM_CARTAZ_DIAS)}` +
+      `&release_date.lte=${formatarDataIsoDeslocada(0)}` +
+      `&primary_release_date.gte=${formatarDataIsoDeslocada(-JANELA_ESTREIA_ORIGINAL_DIAS)}` +
+      `&sort_by=popularity.desc&page=${page}&include_adult=false`,
     urlStreaming:
       `${TMDB_BASE_URL}/discover/movie?language=pt-BR&watch_region=BR` +
       `&with_watch_monetization_types=${encodeURIComponent('flatrate|rent|buy|free|ads')}` +
@@ -1352,11 +1366,91 @@ function construirUrlLancamentosSeries(page: number): string {
   return (
     `${TMDB_BASE_URL}/discover/tv?language=pt-BR&watch_region=BR` +
     `&with_watch_monetization_types=${encodeURIComponent('flatrate|rent|buy|free|ads')}` +
-    `&air_date.gte=${formatarDataIsoDeslocada(-60)}` +
-    `&air_date.lte=${formatarDataIsoDeslocada(30)}` +
+    `&air_date.gte=${formatarDataIsoDeslocada(-JANELA_SERIES_PASSADO_DIAS)}` +
+    `&air_date.lte=${formatarDataIsoDeslocada(JANELA_SERIES_FUTURO_DIAS)}` +
     `&without_genres=${encodeURIComponent('10763,10767')}` +
     `&sort_by=popularity.desc&page=${page}&include_adult=false`
   );
+}
+
+/** Nota ponderada: com poucos votos, a nota é puxada para a média de referência. */
+function notaPonderada(item: TmdbSearchRawItem): number {
+  const votos = item.vote_count ?? 0;
+  if (votos <= 0) return 0;
+  return (
+    (votos * (item.vote_average ?? 0) + PESO_VOTOS_REFERENCIA * NOTA_MEDIA_REFERENCIA) /
+    (votos + PESO_VOTOS_REFERENCIA)
+  );
+}
+
+function dentroJanelaSeries(data?: string | null): boolean {
+  if (!data) return false;
+  return (
+    data >= formatarDataIsoDeslocada(-JANELA_SERIES_PASSADO_DIAS) &&
+    data <= formatarDataIsoDeslocada(JANELA_SERIES_FUTURO_DIAS)
+  );
+}
+
+/** Verifica se a série ou uma temporada regular dela (sem especiais) estreia na janela. */
+async function serieEhLancamento(
+  item: TmdbSearchRawItem,
+  token: string,
+  fetchFn: typeof fetch,
+): Promise<boolean> {
+  if (dentroJanelaSeries(item.first_air_date)) return true;
+
+  try {
+    const detalhes = await buscarJsonTmdb<{
+      seasons?: { season_number?: number; air_date?: string | null }[];
+    }>(`${TMDB_BASE_URL}/tv/${item.id}?language=pt-BR`, token, fetchFn);
+    return (detalhes.seasons ?? []).some(
+      (temporada) =>
+        (temporada.season_number ?? 0) > 0 && dentroJanelaSeries(temporada.air_date),
+    );
+  } catch (err) {
+    console.error(`Falha ao verificar temporadas da série ${item.id}:`, err);
+    return false;
+  }
+}
+
+/** Busca uma página de séries e mantém só estreias de série ou de temporada. */
+async function buscarPaginaLancamentosSeries(
+  page: number,
+  token: string,
+  fetchFn: typeof fetch,
+): Promise<TmdbSearchRawResponse> {
+  const payload = await buscarJsonTmdb<TmdbSearchRawResponse>(
+    construirUrlLancamentosSeries(page),
+    token,
+    fetchFn,
+  );
+  const candidatas = payload.results ?? [];
+  const aprovadas = await Promise.all(
+    candidatas.map((item) => serieEhLancamento(item, token, fetchFn)),
+  );
+  return { ...payload, results: candidatas.filter((_, idx) => aprovadas[idx]) };
+}
+
+/** Percorre as páginas de séries até completar o carrossel inicial. */
+async function buscarSeriesIniciais(
+  token: string,
+  fetchFn: typeof fetch,
+): Promise<SearchItem[]> {
+  let brutas: TmdbSearchRawItem[] = [];
+  let series: SearchItem[] = [];
+
+  for (let page = 1; page <= MAX_PAGINAS_SERIES_INICIAIS; page += 1) {
+    const payload = await buscarPaginaLancamentosSeries(page, token, fetchFn);
+    brutas = mesclarResultadosSemDuplicatas(brutas, payload.results ?? []);
+    series = brutas
+      .map((item) => mapearItemTmdb(item, 'tv'))
+      .filter((item): item is SearchItem => item !== null);
+    if (series.length >= MAX_LANCAMENTOS_SEMANA || page >= (payload.total_pages ?? 1)) {
+      break;
+    }
+  }
+
+  return series.slice(0, MAX_LANCAMENTOS_SEMANA);
 }
 
 function mesclarResultadosSemDuplicatas(
@@ -1383,7 +1477,7 @@ export type RespostaLancamentosSemana = {
 
 /**
  * Busca 10 lançamentos de filmes (nos cinemas ou streamings do Brasil),
- * 10 lançamentos de séries (em streamings do Brasil) e 10 mais bem avaliados
+ * 10 lançamentos de séries (estreia de série ou temporada, no Brasil) e 10 mais bem avaliados
  * da semana no TMDB em paralelo.
  */
 export async function buscarLancamentosSemana(opcoes?: {
@@ -1405,13 +1499,12 @@ export async function buscarLancamentosSemana(opcoes?: {
 
   const fetchFn = opcoes?.fetchImpl ?? fetch;
   const { urlCinemas, urlStreaming } = construirUrlsLancamentosFilmes(1);
-  const urlSeriesBr = construirUrlLancamentosSeries(1);
 
-  const [rawFilmesCinemas, rawFilmesStreaming, rawSeries, rawTrending, rawPessoas] =
+  const [rawFilmesCinemas, rawFilmesStreaming, seriesMapeadas, rawTrending, rawPessoas] =
     await Promise.all([
       buscarJsonTmdb<TmdbSearchRawResponse>(urlCinemas, token, fetchFn),
       buscarJsonTmdb<TmdbSearchRawResponse>(urlStreaming, token, fetchFn),
-      buscarJsonTmdb<TmdbSearchRawResponse>(urlSeriesBr, token, fetchFn),
+      buscarSeriesIniciais(token, fetchFn),
       buscarJsonTmdb<TmdbSearchRawResponse>(
         `${TMDB_BASE_URL}/trending/all/week?language=pt-BR&include_adult=false`,
         token,
@@ -1434,18 +1527,9 @@ export async function buscarLancamentosSemana(opcoes?: {
     .filter((item): item is SearchItem => item !== null)
     .slice(0, MAX_LANCAMENTOS_SEMANA);
 
-  const seriesMapeadas = (rawSeries.results ?? [])
-    .map((item) => mapearItemTmdb(item, 'tv'))
-    .filter((item): item is SearchItem => item !== null)
-    .slice(0, MAX_LANCAMENTOS_SEMANA);
-
   const maisBemAvaliadosMapeados = [...(rawTrending.results ?? [])]
     .filter((item) => item.media_type === 'movie' || item.media_type === 'tv')
-    .sort((a, b) => {
-      const diffNota = (b.vote_average ?? 0) - (a.vote_average ?? 0);
-      if (diffNota !== 0) return diffNota;
-      return (b.vote_count ?? 0) - (a.vote_count ?? 0);
-    })
+    .sort((a, b) => notaPonderada(b) - notaPonderada(a))
     .map((item) => mapearItemTmdb(item, 'all'))
     .filter((item): item is SearchItem => item !== null)
     .slice(0, MAX_LANCAMENTOS_SEMANA);
@@ -1542,32 +1626,28 @@ export async function buscarPaginaFeed(
     };
   }
 
-  let url = '';
+  let payload: TmdbSearchRawResponse;
   let filtroMapeamento: SearchFilter = 'all';
 
   if (category === 'series') {
-    url = construirUrlLancamentosSeries(page);
+    payload = await buscarPaginaLancamentosSeries(page, token, fetchFn);
     filtroMapeamento = 'tv';
   } else if (category === 'maisBemAvaliados') {
-    url = `${TMDB_BASE_URL}/trending/all/week?language=pt-BR&page=${page}&include_adult=false`;
-    filtroMapeamento = 'all';
+    const url = `${TMDB_BASE_URL}/trending/all/week?language=pt-BR&page=${page}&include_adult=false`;
+    payload = await buscarJsonTmdb<TmdbSearchRawResponse>(url, token, fetchFn);
   } else {
-    url = `${TMDB_BASE_URL}/trending/person/week?language=pt-BR&page=${page}&include_adult=false`;
+    const url = `${TMDB_BASE_URL}/trending/person/week?language=pt-BR&page=${page}&include_adult=false`;
+    payload = await buscarJsonTmdb<TmdbSearchRawResponse>(url, token, fetchFn);
     filtroMapeamento = 'person';
   }
 
-  const payload = await buscarJsonTmdb<TmdbSearchRawResponse>(url, token, fetchFn);
   const brutos = payload.results ?? [];
 
   let ordenados = brutos;
   if (category === 'maisBemAvaliados') {
     ordenados = [...brutos]
       .filter((item) => item.media_type === 'movie' || item.media_type === 'tv')
-      .sort((a, b) => {
-        const diffNota = (b.vote_average ?? 0) - (a.vote_average ?? 0);
-        if (diffNota !== 0) return diffNota;
-        return (b.vote_count ?? 0) - (a.vote_count ?? 0);
-      });
+      .sort((a, b) => notaPonderada(b) - notaPonderada(a));
   }
 
   const mapeados = ordenados
