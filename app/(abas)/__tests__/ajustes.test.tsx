@@ -119,6 +119,17 @@ describe('Tela 7 · Ajustes (app/(abas)/ajustes.tsx)', () => {
     jest.restoreAllMocks();
   });
 
+  test('mostra os gêneros favoritos e oferece trocar', async () => {
+    mockUsePerfil.mockReturnValue({
+      ...mockUsePerfil(),
+      favoriteGenres: ['terror', 'acao'],
+    });
+    await renderizarAjustes();
+
+    expect(screen.getByText('Terror, Ação')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Editar gêneros' })).toBeTruthy();
+  });
+
   test('exibe os 4 temas, créditos TMDB/OMDb, Conta, switch Traduzir e oculta importação CSV (A1-A5)', async () => {
     await renderizarAjustes();
 

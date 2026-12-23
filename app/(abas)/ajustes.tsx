@@ -14,6 +14,7 @@ import { SeloDiretor } from '../../src/componentes/SeloDiretor';
 import { derivarNomeUsuario } from '../../src/dados/avatar';
 import { useAssistidos } from '../../src/dados/consultas/listas';
 import { useAtualizarPerfil, usePerfil } from '../../src/dados/consultas/perfil';
+import { obterGenerosSelecionados } from '../../src/dominio/generos';
 import { useSession } from '../../src/dados/sessao';
 import { formatarNotaDecimal } from '../../src/dominio/notas';
 import { LISTA_TEMAS } from '../../src/temas/indice';
@@ -250,6 +251,39 @@ export default function AjustesScreen() {
                 />
               </View>
             ) : null}
+
+            <View style={estilos.secao}>
+              <Text
+                style={[
+                  estilos.subtituloSecao,
+                  { fontSize: ehDesktop ? 22 : 18 },
+                  estiloTituloSecao,
+                ]}
+              >
+                Gêneros favoritos
+              </Text>
+              <Cartao
+                style={[estilos.cartaoLinha, !ehDesktop && estilos.cartaoEmpilhado]}
+              >
+                <Text
+                  style={[
+                    estilos.textoPreferencia,
+                    !ehDesktop && estilos.textoEmpilhado,
+                    { color: tema.cor.texto, fontFamily: tema.fonte.texto },
+                  ]}
+                >
+                  {obterGenerosSelecionados(perfil.favoriteGenres)
+                    .map((genero) => genero.nome)
+                    .join(', ') || 'Nenhum gênero escolhido.'}
+                </Text>
+                <Botao
+                  titulo="Editar"
+                  accessibilityLabel="Editar gêneros"
+                  variante="secundario"
+                  onPress={() => router.push('/generos')}
+                />
+              </Cartao>
+            </View>
 
             <View style={estilos.secao}>
               <View style={estilos.cabecalhoSecao}>
