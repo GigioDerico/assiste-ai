@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import type { AcoesCardPoster } from '../../componentes/CardPoster';
 import { chaveTitulo } from '../../dominio/listas';
 import { supabase } from '../supabase';
+import { useAcaoAssistindo } from './acaoAssistindo';
 import {
   useDesmarcarAssistido,
   useMarcarAssistido,
@@ -54,6 +55,7 @@ export function useAcoesCardTitulo() {
   const desmarcarAssistido = useDesmarcarAssistido();
   const toggleQueroAssistir = useToggleQueroAssistir();
   const toggleSelo = useToggleSelo();
+  const acaoAssistindo = useAcaoAssistindo();
 
   // Popup e marca no mesmo estado: fechar de novo (ex.: salvar após voltar) não reanima.
   const [{ itemClassificar, recemMarcado }, setMarcacao] = useState<{
@@ -184,6 +186,8 @@ export function useAcoesCardTitulo() {
       onAlternarQueroAssistir: () => alternarQueroAssistir(item),
       onAlternarAssistido: () => alternarAssistido(item),
       onAlternarSelo: () => alternarSelo(item),
+      assistindo: acaoAssistindo.estaAssistindo(item.mediaType, item.tmdbId),
+      onAlternarAssistindo: () => acaoAssistindo.alternar(item),
     };
   }
 
@@ -206,5 +210,6 @@ export function useAcoesCardTitulo() {
     itemClassificar,
     fecharClassificar,
     construirAcoesCard,
+    folhaEpisodio: acaoAssistindo.folha,
   };
 }

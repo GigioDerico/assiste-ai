@@ -17,7 +17,7 @@ import { useTema } from '../temas/ThemeProvider';
 import { useResponsivo } from '../temas/useResponsivo';
 import { BordaRasgada } from './BordaRasgada';
 import { CarimboVisto } from './CarimboVisto';
-import { IconeBookmark, IconeOlho, IconeSelo } from './Icones';
+import { IconeBookmark, IconeOlho, IconeProjecao, IconeSelo } from './Icones';
 import { PicoteHorizontal } from './Picote';
 import { Poster } from './Poster';
 import { useSolturaCanhoto } from './useSolturaCanhoto';
@@ -36,6 +36,9 @@ export interface AcoesCardPoster {
   onAlternarQueroAssistir: () => void | Promise<void>;
   onAlternarAssistido: () => void | Promise<void>;
   onAlternarSelo: () => void | Promise<void>;
+  assistindo?: boolean;
+  /** Sem ela o quarto ícone não aparece. */
+  onAlternarAssistindo?: () => void | Promise<void>;
 }
 
 export interface CardPosterProps {
@@ -91,6 +94,14 @@ export function CardPoster({
 }: CardPosterProps) {
   const { tema } = useTema();
   const { ehDesktop } = useResponsivo();
+  const quatroIcones = Boolean(acoesCard?.onAlternarAssistindo);
+  const ladoIcone = quatroIcones ? (ehDesktop ? 30 : 22) : 34;
+  const tamanhoIcone = {
+    width: ladoIcone,
+    height: ladoIcone,
+    borderRadius: ladoIcone / 2,
+  };
+  const folga = quatroIcones ? { top: 11, bottom: 11, left: 2, right: 2 } : 8;
   const [emHover, setEmHover] = useState(false);
   const [iconeHover, setIconeHover] = useState<'lista' | 'assistido' | 'selo' | null>(
     null,
@@ -483,7 +494,7 @@ export function CardPoster({
               disabled: Boolean(acoesCard.ocupado || queroAssistirDesabilitado),
             }}
             disabled={Boolean(acoesCard.ocupado || queroAssistirDesabilitado)}
-            hitSlop={8}
+            hitSlop={folga}
             onHoverIn={() => {
               setEmHover(true);
               setIconeHover('lista');
@@ -498,6 +509,7 @@ export function CardPoster({
             }}
             style={({ pressed }) => [
               estilos.botaoIconeTopo,
+              tamanhoIcone,
               estiloTransicaoIconeWeb,
               {
                 backgroundColor: acoesCard.naLista
@@ -532,7 +544,7 @@ export function CardPoster({
               disabled: Boolean(acoesCard.ocupado),
             }}
             disabled={Boolean(acoesCard.ocupado)}
-            hitSlop={8}
+            hitSlop={folga}
             onHoverIn={() => {
               setEmHover(true);
               setIconeHover('assistido');
@@ -547,6 +559,7 @@ export function CardPoster({
             }}
             style={({ pressed }) => [
               estilos.botaoIconeTopo,
+              tamanhoIcone,
               estiloTransicaoIconeWeb,
               {
                 backgroundColor: acoesCard.assistido
@@ -578,7 +591,7 @@ export function CardPoster({
               disabled: Boolean(acoesCard.ocupado || seloDesabilitado),
             }}
             disabled={Boolean(acoesCard.ocupado || seloDesabilitado)}
-            hitSlop={8}
+            hitSlop={folga}
             onHoverIn={() => {
               setEmHover(true);
               setIconeHover('selo');
@@ -593,6 +606,7 @@ export function CardPoster({
             }}
             style={({ pressed }) => [
               estilos.botaoIconeTopo,
+              tamanhoIcone,
               estiloTransicaoIconeWeb,
               {
                 backgroundColor: acoesCard.seloDado
@@ -614,6 +628,46 @@ export function CardPoster({
               tamanho={16}
             />
           </Pressable>
+          {acoesCard.onAlternarAssistindo ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                !acoesCard.assistindo
+                  ? `Marcar ${titulo} como Assistindo agora`
+                  : acoesCard.mediaType === 'movie'
+                    ? `Parar de assistir ${titulo}`
+                    : `Atualizar episódio de ${titulo}`
+              }
+              accessibilityState={{
+                selected: Boolean(acoesCard.assistindo),
+                disabled: Boolean(acoesCard.ocupado),
+              }}
+              disabled={Boolean(acoesCard.ocupado)}
+              hitSlop={folga}
+              onPress={(evento) => {
+                evento?.stopPropagation?.();
+                void acoesCard.onAlternarAssistindo?.();
+              }}
+              style={({ pressed }) => [
+                estilos.botaoIconeTopo,
+                tamanhoIcone,
+                estiloTransicaoIconeWeb,
+                {
+                  backgroundColor: acoesCard.assistindo
+                    ? tema.cor.destaque
+                    : tema.cor.superficie,
+                  borderColor: acoesCard.assistindo ? tema.cor.destaque : tema.cor.borda,
+                  shadowColor: tema.extras.sombraCor,
+                  opacity: pressed ? 0.7 : 1,
+                },
+              ]}
+            >
+              <IconeProjecao
+                cor={acoesCard.assistindo ? tema.cor.sobreDestaque : tema.cor.texto}
+                tamanho={quatroIcones && !ehDesktop ? 13 : 16}
+              />
+            </Pressable>
+          ) : null}
         </View>
       ) : acaoTopoDireito ? (
         <View style={estilos.acaoTopoDireito}>{acaoTopoDireito}</View>

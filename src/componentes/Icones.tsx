@@ -39,6 +39,18 @@ export function IconeBookmark({ cor, tamanho = 18 }: IconeProps) {
   );
 }
 
+/** Projetor rodando: ação "Assistindo agora". */
+export function IconeProjecao({ cor, tamanho = 16 }: IconeProps) {
+  return (
+    <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
+      <Circle cx={7} cy={6} r={3} stroke={cor} strokeWidth={2} />
+      <Circle cx={15} cy={6} r={3} stroke={cor} strokeWidth={2} />
+      <Rect x={3} y={11} width={13} height={9} rx={2} stroke={cor} strokeWidth={2} />
+      <Path d="m16 15.5 5-3v6z" stroke={cor} strokeWidth={2} strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
 /** Ícone de porta/seta para sair do aplicativo. */
 export function IconeSair({ cor, tamanho = 20 }: IconeProps) {
   return (

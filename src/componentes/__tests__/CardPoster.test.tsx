@@ -236,3 +236,42 @@ describe('CardPoster', () => {
     expect(onAlternarSelo).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('ícone Assistindo agora', () => {
+  test('só aparece quando há ação e reflete o estado', async () => {
+    const onAlternarAssistindo = jest.fn();
+    await render(card({ acoesCard: acoes({ assistido: true, onAlternarAssistindo }) }));
+
+    const icone = screen.getByRole('button', {
+      name: 'Marcar Oppenheimer como Assistindo agora',
+    });
+    await fireEvent.press(icone);
+    expect(onAlternarAssistindo).toHaveBeenCalled();
+  });
+
+  test('filme em exibição oferece parar; série oferece atualizar', async () => {
+    await render(
+      card({
+        acoesCard: acoes({ assistindo: true, onAlternarAssistindo: jest.fn() }),
+      }),
+    );
+    expect(
+      screen.getByRole('button', { name: 'Parar de assistir Oppenheimer' }),
+    ).toBeTruthy();
+  });
+
+  test('série em exibição', async () => {
+    await render(
+      card({
+        acoesCard: acoes({
+          mediaType: 'tv',
+          assistindo: true,
+          onAlternarAssistindo: jest.fn(),
+        }),
+      }),
+    );
+    expect(
+      screen.getByRole('button', { name: 'Atualizar episódio de Oppenheimer' }),
+    ).toBeTruthy();
+  });
+});

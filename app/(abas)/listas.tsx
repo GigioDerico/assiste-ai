@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Botao } from '../../src/componentes/Botao';
 import { CarimboVisto } from '../../src/componentes/CarimboVisto';
 import { CardPoster } from '../../src/componentes/CardPoster';
+import { FolhaEpisodio } from '../../src/componentes/FolhaEpisodio';
 import { IconeLixeira, IconeOlho } from '../../src/componentes/Icones';
 import { ModalClassificarRapido } from '../../src/componentes/ModalClassificarRapido';
 import { PicoteVertical } from '../../src/componentes/Picote';
@@ -626,6 +627,7 @@ export default function ListasScreen() {
         </View>
       </ScrollView>
 
+      <FolhaEpisodio {...acoesCard.folhaEpisodio} />
       <ModalClassificarRapido
         item={acoesCard.itemClassificar}
         seloDado={

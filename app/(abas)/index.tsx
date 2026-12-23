@@ -20,6 +20,7 @@ import { Botao } from '../../src/componentes/Botao';
 import { CampoDataBr } from '../../src/componentes/CampoDataBr';
 import { CarimboVisto } from '../../src/componentes/CarimboVisto';
 import { CardPoster } from '../../src/componentes/CardPoster';
+import { FolhaEpisodio } from '../../src/componentes/FolhaEpisodio';
 import { CarrosselHorizontal } from '../../src/componentes/CarrosselHorizontal';
 import {
   FaixaEmCartaz,
@@ -2142,6 +2143,7 @@ export default function BuscaScreen() {
         </View>
       </Modal>
 
+      <FolhaEpisodio {...acoesCard.folhaEpisodio} />
       <ModalClassificarRapido
         item={acoesCard.itemClassificar}
         seloDado={

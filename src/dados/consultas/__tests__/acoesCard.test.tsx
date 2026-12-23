@@ -24,6 +24,14 @@ jest.mock('../avaliacoes', () => ({
   useToggleQueroAssistir: () => ({ mutateAsync: jest.fn(), isPending: false }),
 }));
 
+jest.mock('../acaoAssistindo', () => ({
+  useAcaoAssistindo: () => ({
+    estaAssistindo: () => false,
+    alternar: jest.fn(),
+    folha: { visivel: false },
+  }),
+}));
+
 jest.mock('../listas', () => ({
   useEstadoTitulosUsuario: () => ({ mapaEstados: mockMapaEstados }),
 }));
