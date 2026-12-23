@@ -11,6 +11,7 @@ import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Botao } from '../../src/componentes/Botao';
+import { CarimboVisto } from '../../src/componentes/CarimboVisto';
 import { CardPoster } from '../../src/componentes/CardPoster';
 import { IconeLixeira, IconeOlho } from '../../src/componentes/Icones';
 import { ModalClassificarRapido } from '../../src/componentes/ModalClassificarRapido';
@@ -162,7 +163,8 @@ export default function ListasScreen() {
               <Pressable
                 key={`${item.mediaType}-${item.tmdbId}`}
                 accessibilityRole="button"
-                accessibilityLabel={`${item.title}. ${subtitulo}. Nota ${item.rotuloNota}`}
+                // O rótulo da linha substitui o dos filhos: o carimbo é dito aqui.
+                accessibilityLabel={`${item.title}. ${subtitulo}. Nota ${item.rotuloNota}. Visto`}
                 onPress={() => router.push(rotaTitulo(item.mediaType, item.tmdbId))}
                 style={({ pressed }) => [
                   estilos.ingressoMobile,
@@ -176,13 +178,19 @@ export default function ListasScreen() {
                 ]}
               >
                 <View style={estilos.ingressoPosterMobile}>
-                  <Poster
-                    caminho={item.posterPath}
-                    largura={44}
-                    altura={66}
-                    raio={8}
-                    textoAlternativo={`Capa de ${item.title}`}
-                  />
+                  {/* Do tamanho do pôster: a coluna cresce com o texto ao lado. */}
+                  <View>
+                    <Poster
+                      caminho={item.posterPath}
+                      largura={44}
+                      altura={66}
+                      raio={8}
+                      textoAlternativo={`Capa de ${item.title}`}
+                    />
+                    <View style={estilos.carimboMobile} pointerEvents="none">
+                      <CarimboVisto tamanho={32} />
+                    </View>
+                  </View>
                 </View>
 
                 <PicoteVertical tamanhoCorte={14} />
@@ -705,6 +713,11 @@ const estilos = StyleSheet.create({
     paddingRight: 2,
     paddingVertical: 10,
     justifyContent: 'center',
+  },
+  carimboMobile: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
   },
   ingressoCorpoMobile: {
     flex: 1,

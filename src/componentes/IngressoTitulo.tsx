@@ -29,6 +29,8 @@ const VALIDADE_MARCA_MS = 1000;
 export interface IngressoTituloProps {
   mediaType: 'movie' | 'tv';
   assistido: boolean;
+  /** Só visual: ingresso usado mesmo sem `assistido` (série com temporada vista). */
+  visto?: boolean;
   naLista: boolean;
   nota: number | null;
   scoreStory?: number | null;
@@ -59,6 +61,7 @@ export interface IngressoTituloProps {
 export function IngressoTitulo({
   mediaType,
   assistido,
+  visto = assistido,
   naLista,
   nota,
   scoreStory = null,
@@ -100,8 +103,13 @@ export function IngressoTitulo({
   }
 
   const temNota = nota !== null && Number.isFinite(nota);
-  const estado = estadoIngresso({ assistido, temNota, acabouDeMarcar });
-  const visto = estado !== 'normal';
+  // Só anima depois de gravar: com `visto` o ingresso já parece usado antes disso.
+  const estado = estadoIngresso({
+    assistido: visto || assistido,
+    temNota,
+    acabouDeMarcar: acabouDeMarcar && assistido,
+  });
+  const usado = estado !== 'normal';
   const soltura = useSolturaCanhoto(
     estado,
     ehDesktop ? CANHOTO_SOLTO_LADO : CANHOTO_SOLTO_EMPILHADO,
@@ -147,10 +155,11 @@ export function IngressoTitulo({
           ? { borderTopLeftRadius: raio, borderBottomLeftRadius: raio }
           : { borderTopLeftRadius: raio, borderTopRightRadius: raio },
         ehDesktop ? estilos.pecaEsquerda : estilos.pecaCima,
-        visto && (ehDesktop ? estilos.rasgoDireita : estilos.rasgoBase),
+        usado && (ehDesktop ? estilos.rasgoDireita : estilos.rasgoBase),
       ]}
     >
-      {visto ? <BordaRasgada lado={ehDesktop ? 'direita' : 'base'} /> : null}
+      {usado ? <BordaRasgada lado={ehDesktop ? 'direita' : 'base'} /> : null}
+      {usado ? linhaCarimbo : null}
       {!assistido && !naLista ? (
         <View style={estilos.blocoEstado}>
           <Text
@@ -249,8 +258,6 @@ export function IngressoTitulo({
 
       {assistido ? (
         <View style={estilos.blocoEstado}>
-          {linhaCarimbo}
-
           {temNota ? (
             <>
               <View style={estilos.linhaLinksAcao}>
@@ -458,10 +465,10 @@ export function IngressoTitulo({
           ? { borderTopRightRadius: raio, borderBottomRightRadius: raio }
           : { borderBottomLeftRadius: raio, borderBottomRightRadius: raio },
         ehDesktop ? estilos.pecaDireita : estilos.pecaBaixo,
-        visto && [ehDesktop ? estilos.rasgoEsquerda : estilos.rasgoTopo, soltura],
+        usado && [ehDesktop ? estilos.rasgoEsquerda : estilos.rasgoTopo, soltura],
       ]}
     >
-      {visto ? <BordaRasgada lado={ehDesktop ? 'esquerda' : 'topo'} /> : null}
+      {usado ? <BordaRasgada lado={ehDesktop ? 'esquerda' : 'topo'} /> : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={
@@ -564,6 +571,7 @@ export function IngressoTitulo({
       style={[
         estilos.ingresso,
         ehDesktop ? estilos.ingressoDesktop : estilos.ingressoMobile,
+        usado && !ehDesktop && estilos.folgaCanhotoSolto,
         {
           borderRadius: raio,
           shadowColor: tema.extras.sombraCor,
@@ -572,7 +580,7 @@ export function IngressoTitulo({
       ]}
     >
       {corpoEsquerdo}
-      {visto ? null : (
+      {usado ? null : (
         // Segura os recortes do picote dentro da largura do ingresso.
         <View
           testID="picote-ingresso"
@@ -608,6 +616,10 @@ const estilos = StyleSheet.create({
   },
   ingressoMobile: {
     flexDirection: 'column',
+  },
+  // O canhoto solto desce além da caixa e passaria por baixo do que vem depois.
+  folgaCanhotoSolto: {
+    marginBottom: 16,
   },
   corpoPrincipal: {
     flex: 1,

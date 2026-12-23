@@ -426,4 +426,55 @@ describe('IngressoTitulo', () => {
       jest.useRealTimers();
     }
   });
+
+  test('visto sem registro geral carimba, mantém Já assisti e só anima depois de gravar', async () => {
+    const timing = espiarAnimacao();
+    const { rerender } = await render(ingresso({ mediaType: 'tv', visto: true }));
+
+    expect(screen.getByLabelText('Visto')).toBeTruthy();
+    expect(screen.queryByTestId('picote-ingresso')).toBeNull();
+    expect(transformCanhoto()).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Desmarcar' })).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Já assisti' }));
+    await act(async () => {});
+    expect(timing).not.toHaveBeenCalled();
+
+    await rerender(ingresso({ mediaType: 'tv', visto: true, assistido: true }));
+    await waitFor(() => expect(timing).toHaveBeenCalledTimes(2));
+  });
+
+  test('desmarcar tira o carimbo sem animar', async () => {
+    const timing = espiarAnimacao();
+    const { rerender } = await render(ingresso({ assistido: true, nota: 9 }));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Desmarcar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar' }));
+    await rerender(ingresso());
+    await act(async () => {});
+
+    expect(screen.queryByTestId('carimbo-visto')).toBeNull();
+    expect(transformCanhoto()).toBeUndefined();
+    expect(timing).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    { empilhado: true, assistido: true, margem: 16 },
+    { empilhado: true, assistido: false, margem: undefined },
+    { empilhado: false, assistido: true, margem: undefined },
+  ])(
+    'folga embaixo do canhoto solto (empilhado $empilhado, assistido $assistido)',
+    async ({ empilhado, assistido, margem }) => {
+      if (empilhado) {
+        usarLayoutEmpilhado();
+      }
+
+      await render(ingresso({ assistido }));
+
+      expect(
+        StyleSheet.flatten(screen.getByTestId('ingresso-titulo').props.style)
+          .marginBottom,
+      ).toBe(margem);
+    },
+  );
 });

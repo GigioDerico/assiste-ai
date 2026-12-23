@@ -246,7 +246,7 @@ const estilos = StyleSheet.create({
   lista: {
     paddingTop: 6,
     paddingBottom: 14,
-    paddingRight: 4,
+    paddingRight: 12,
     alignItems: 'stretch',
   },
   cartaoCarregarMais: {

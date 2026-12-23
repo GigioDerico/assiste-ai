@@ -38,7 +38,10 @@ function tracarDentes(lado: BordaRasgadaProps['lado']) {
   return { traco, area: `${traco} L${ponto(COMPRIMENTO, 0)} Z` };
 }
 
-/** Borda de ingresso destacado, sobreposta a um dos lados da peça pai. */
+/**
+ * Borda de ingresso destacado, sobreposta a um dos lados da peça pai.
+ * A pai precisa de borda de 1 px nesse lado e não pode ter `overflow: 'hidden'`.
+ */
 export function BordaRasgada({ lado, corFundo }: BordaRasgadaProps) {
   const { tema } = useTema();
   const horizontal = lado === 'topo' || lado === 'base';

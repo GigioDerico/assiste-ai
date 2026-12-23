@@ -954,6 +954,50 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
     expect(screen.getByText('Assiste Aí · 2 avaliações')).toBeTruthy();
   });
 
+  test('série só com uma temporada vista parece usada e mantém Já assisti', async () => {
+    mockUseLocalSearchParams.mockReturnValue({ tipo: 'serie', id: '60574' });
+    mockUseTituloDetalhes.mockReturnValue(
+      criarQueryResultado<DetalhesTitulo>({
+        data: PEAKY_BLINDERS,
+      }) as unknown as ReturnType<typeof useTituloDetalhes>,
+    );
+    mockUseNotasExternas.mockReturnValue(
+      criarQueryResultado<NotasExternas | null>({ data: null }) as unknown as ReturnType<
+        typeof useNotasExternas
+      >,
+    );
+    mockUseEstadoTitulo.mockReturnValue({
+      registros: [
+        {
+          id: 'r-t2',
+          user_id: 'u1',
+          media_type: 'tv',
+          tmdb_id: 60574,
+          season_number: 2,
+          score: 8,
+          score_story: null,
+          score_acting: null,
+          score_audiovisual: null,
+          comment: null,
+          watched_on: '2026-12-17',
+          created_at: '',
+          updated_at: '',
+        },
+      ],
+      naLista: false,
+      isLoading: false,
+      isError: false,
+      refetch: jest.fn(),
+    });
+
+    await renderizarTela();
+
+    expect(screen.getByLabelText('Visto')).toBeTruthy();
+    expect(screen.queryByTestId('picote-ingresso')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Já assisti' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Desmarcar' })).toBeNull();
+  });
+
   test('marcação pendente não anima o carimbo de outro título já assistido', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
     const timing = jest.spyOn(Animated, 'timing');

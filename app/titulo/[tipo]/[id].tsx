@@ -1244,6 +1244,7 @@ export default function TituloScreen() {
                 key={`${titulo.mediaType}-${titulo.tmdbId}`}
                 mediaType={titulo.mediaType}
                 assistido={Boolean(registroPrincipal)}
+                visto={estadoTitulo.registros.length > 0}
                 naLista={estadoTitulo.naLista}
                 nota={registroPrincipal?.score ?? null}
                 scoreStory={registroPrincipal?.score_story ?? null}

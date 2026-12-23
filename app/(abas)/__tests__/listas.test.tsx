@@ -180,6 +180,25 @@ describe('Tela 6 · Minhas listas (app/(abas)/listas.tsx)', () => {
     expect(mockPush).toHaveBeenCalledWith('/titulo/serie/136315');
   });
 
+  test('no celular carimba só as linhas assistidas e diz Visto no rótulo', async () => {
+    jest.spyOn(responsivo, 'useResponsivo').mockReturnValue({
+      largura: 390,
+      altura: 844,
+      ehDesktop: false,
+      ehTelaLarga: false,
+    });
+
+    await renderizarListas();
+
+    expect(screen.getAllByTestId('carimbo-visto')).toHaveLength(2);
+    expect(
+      screen.getByRole('button', { name: /^Oppenheimer\..*Nota 9\. Visto$/ }),
+    ).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Próximas atrações (1)' }));
+    expect(screen.queryByTestId('carimbo-visto')).toBeNull();
+  });
+
   test('alterna para Quero assistir, remove item direto na aba sem abrir título e exibe estado vazio (L1, L3)', async () => {
     await renderizarListas();
 
