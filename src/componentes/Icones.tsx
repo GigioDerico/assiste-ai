@@ -401,3 +401,18 @@ export function IconeCinema({ cor, tamanho = 26 }: IconeProps) {
     </Svg>
   );
 }
+
+/** Duas pessoas: aba Cineclube. */
+export function IconeCineclube({ cor, tamanho = 24 }: IconeProps) {
+  return (
+    <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
+      <Circle cx={9} cy={8} r={3.5} stroke={cor} strokeWidth={2} />
+      <Path
+        d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5c1.9.9 3 3 3 5.5"
+        stroke={cor}
+        strokeWidth={2}
+        strokeLinecap="round"
+      />
+    </Svg>
+  );
+}

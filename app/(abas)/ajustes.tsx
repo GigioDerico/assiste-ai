@@ -286,23 +286,6 @@ export default function AjustesScreen() {
                   estiloTituloSecao,
                 ]}
               >
-                Conversa
-              </Text>
-              <Botao
-                titulo="Grupos"
-                variante="secundario"
-                onPress={() => router.push('/grupos' as never)}
-              />
-            </View>
-
-            <View style={estilos.secao}>
-              <Text
-                style={[
-                  estilos.subtituloSecao,
-                  { fontSize: ehDesktop ? 22 : 18 },
-                  estiloTituloSecao,
-                ]}
-              >
                 Gêneros favoritos
               </Text>
               <Cartao

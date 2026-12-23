@@ -23,7 +23,8 @@ export function juntarMensagens(
   apagadas: ReadonlySet<string>,
   editadas: ReadonlyMap<string, string>,
 ): MensagemSala[] {
-  const porId = new Map(historico.concat(novas).map((m) => [m.id, m]));
+  // O que veio do banco vence: a cópia ao vivo pode ser anterior a uma edição.
+  const porId = new Map(novas.concat(historico).map((m) => [m.id, m]));
   return [...porId.values()]
     .map((m) => {
       if (apagadas.has(m.id)) {
@@ -72,4 +73,38 @@ export function podeEditar(
     mensagem.userId === userId &&
     agoraMs - Date.parse(mensagem.enviadaEm) <= PRAZO_EDICAO_MS
   );
+}
+
+type GrupoSeparavel = {
+  criadoPor: string;
+  aprovado: boolean;
+  souMembro: boolean;
+  ultimaEm: string | null;
+};
+
+/** Cada grupo cai em uma lista só; os meus, do mais movimentado para o mais quieto. */
+export function separarGrupos<T extends GrupoSeparavel>(
+  grupos: T[],
+  userId: string | undefined,
+  ehDiretor: boolean,
+): { pendentes: T[]; meus: T[]; explorar: T[] } {
+  const pendentes: T[] = [];
+  const meus: T[] = [];
+  const explorar: T[] = [];
+  for (const g of grupos) {
+    if (!g.aprovado) {
+      if (ehDiretor) {
+        pendentes.push(g);
+      } else if (g.criadoPor === userId) {
+        meus.push(g);
+      }
+    } else if (g.souMembro) {
+      meus.push(g);
+    } else {
+      explorar.push(g);
+    }
+  }
+  const quando = (g: T) => (g.ultimaEm ? Date.parse(g.ultimaEm) : 0);
+  meus.sort((a, b) => quando(b) - quando(a));
+  return { pendentes, meus, explorar };
 }

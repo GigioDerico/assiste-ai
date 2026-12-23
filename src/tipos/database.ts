@@ -596,6 +596,9 @@ export type Database = {
           sou_membro: boolean;
           titulo: string | null;
           tmdb_id: number | null;
+          ultima_autor: string | null;
+          ultima_em: string | null;
+          ultima_texto: string | null;
         }[];
       };
       assistindo_agora_feed: {

@@ -98,7 +98,7 @@ export default function GrupoScreen() {
   }
 
   return (
-    <ShellWeb abaAtiva="ajustes">
+    <ShellWeb abaAtiva="cineclube">
       <SafeAreaView style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}>
         <KeyboardAvoidingView
           style={[estilos.tela, ehDesktop && estilos.salaDesktop]}
@@ -111,7 +111,9 @@ export default function GrupoScreen() {
             <Botao
               titulo="Voltar"
               variante="fantasma"
-              onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+              onPress={() =>
+                router.canGoBack() ? router.back() : router.replace('/cineclube' as never)
+              }
             />
             <Text
               style={[

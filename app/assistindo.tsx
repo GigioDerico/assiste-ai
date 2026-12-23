@@ -17,13 +17,15 @@ export default function AssistindoScreen() {
   const suave = { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto };
 
   return (
-    <ShellWeb abaAtiva="buscar">
+    <ShellWeb abaAtiva="cineclube">
       <SafeAreaView style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}>
         <ScrollView contentContainerStyle={[estilos.conteudo, estilos.largura]}>
           <Botao
             titulo="Voltar"
             variante="fantasma"
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+            onPress={() =>
+              router.canGoBack() ? router.back() : router.replace('/cineclube' as never)
+            }
           />
           <Text
             style={[

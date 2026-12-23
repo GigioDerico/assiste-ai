@@ -16,6 +16,7 @@ import { useTema } from '../temas/ThemeProvider';
 import { useResponsivo } from '../temas/useResponsivo';
 import { AvatarUsuario } from './AvatarUsuario';
 import {
+  IconeCineclube,
   IconeExpandirMenu,
   IconeProjetor,
   IconeRetrairMenu,
@@ -30,7 +31,7 @@ const CHAVE_SIDEBAR_RETRAIDA = 'assiste-ai:sidebar-retraida';
 
 /** Identificadores das abas principais exibidas na navegação. */
 export type AbaPrincipal =
-  'buscar' | 'em-cartaz' | 'listas' | 'ajustes' | 'perfil' | 'cabine';
+  'buscar' | 'em-cartaz' | 'cineclube' | 'listas' | 'ajustes' | 'perfil' | 'cabine';
 
 /** Propriedades aceitas pelo contêiner responsivo `ShellWeb`. */
 export interface ShellWebProps {
@@ -39,10 +40,10 @@ export interface ShellWebProps {
 }
 
 interface ItemNavegacao {
-  id: 'buscar' | 'em-cartaz' | 'listas' | 'ajustes';
+  id: 'buscar' | 'em-cartaz' | 'cineclube' | 'listas' | 'ajustes';
   rotulo: string;
   subtitulo: string;
-  rota: '/' | '/em-cartaz' | '/listas' | '/ajustes';
+  rota: '/' | '/em-cartaz' | '/cineclube' | '/listas' | '/ajustes';
   renderizarIcone: (cor: ColorValue) => React.ReactNode;
 }
 
@@ -97,6 +98,13 @@ const ITENS_NAVEGACAO: readonly ItemNavegacao[] = [
     subtitulo: 'ranking',
     rota: '/em-cartaz',
     renderizarIcone: (cor) => <IconeSelo cor={cor} tamanho={22} />,
+  },
+  {
+    id: 'cineclube',
+    rotulo: 'Cineclube',
+    subtitulo: 'grupos',
+    rota: '/cineclube',
+    renderizarIcone: (cor) => <IconeCineclube cor={cor} tamanho={22} />,
   },
   {
     id: 'listas',

@@ -26,6 +26,9 @@ export interface Grupo {
   posterPath: string | null;
   mediaType: 'movie' | 'tv' | null;
   tmdbId: number | null;
+  ultimaTexto: string | null;
+  ultimaAutor: string | null;
+  ultimaEm: string | null;
 }
 
 const SEM_GRUPOS: Grupo[] = [];
@@ -54,12 +57,16 @@ export function useGrupos() {
         posterPath: g.poster_path,
         mediaType: g.media_type,
         tmdbId: g.tmdb_id,
+        ultimaTexto: g.ultima_texto ?? null,
+        ultimaAutor: g.ultima_autor ?? null,
+        ultimaEm: g.ultima_em ?? null,
       }));
     },
   });
 
   return {
     grupos: consulta.data ?? SEM_GRUPOS,
+    atualizadoEm: consulta.dataUpdatedAt,
     isLoading: userId ? consulta.isLoading : false,
     isError: consulta.isError,
     refetch: consulta.refetch,

@@ -72,7 +72,7 @@ export function ItemSala({ item, agora }: { item: ItemFeed; agora: Date }) {
   );
 }
 
-/** Bloco da Bilheteria; some quando ninguém está assistindo nada. */
+/** Bloco do Cineclube; some quando ninguém está assistindo nada. */
 export function NaSalaAgora() {
   const { tema } = useTema();
   const router = useRouter();

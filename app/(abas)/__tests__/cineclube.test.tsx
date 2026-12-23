@@ -1,11 +1,15 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
-import { useAcoesGrupo, useGrupos, type Grupo } from '../../src/dados/consultas/conversa';
-import { useBusca } from '../../src/dados/consultas/busca';
-import { usePerfil } from '../../src/dados/consultas/perfil';
-import { ThemeProvider } from '../../src/temas/ThemeProvider';
-import GruposScreen from '../grupos';
+import {
+  useAcoesGrupo,
+  useGrupos,
+  type Grupo,
+} from '../../../src/dados/consultas/conversa';
+import { useBusca } from '../../../src/dados/consultas/busca';
+import { usePerfil } from '../../../src/dados/consultas/perfil';
+import { ThemeProvider } from '../../../src/temas/ThemeProvider';
+import CineclubeScreen from '../cineclube';
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), back: jest.fn(), canGoBack: () => true }),
@@ -14,19 +18,19 @@ jest.mock('expo-router', () => ({
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
-jest.mock('../../src/componentes/ShellWeb', () => ({
-  ShellWeb: ({ children }: { children: React.ReactNode }) => children,
+jest.mock('../../../src/componentes/NaSalaAgora', () => ({
+  NaSalaAgora: () => null,
 }));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
 }));
-jest.mock('../../src/dados/consultas/conversa', () => ({
+jest.mock('../../../src/dados/consultas/conversa', () => ({
   useGrupos: jest.fn(),
   useAcoesGrupo: jest.fn(),
 }));
-jest.mock('../../src/dados/consultas/busca', () => ({ useBusca: jest.fn() }));
-jest.mock('../../src/dados/consultas/perfil', () => ({ usePerfil: jest.fn() }));
-jest.mock('../../src/dados/sessao', () => ({
+jest.mock('../../../src/dados/consultas/busca', () => ({ useBusca: jest.fn() }));
+jest.mock('../../../src/dados/consultas/perfil', () => ({ usePerfil: jest.fn() }));
+jest.mock('../../../src/dados/sessao', () => ({
   useSession: () => ({ sessao: { user: { id: 'eu' } } }),
 }));
 
@@ -49,6 +53,9 @@ const grupo = (extra: Partial<Grupo> = {}): Grupo => ({
   posterPath: null,
   mediaType: 'tv',
   tmdbId: 70523,
+  ultimaTexto: null,
+  ultimaAutor: null,
+  ultimaEm: null,
   ...extra,
 });
 
@@ -69,7 +76,7 @@ async function abrir(grupos: Grupo[], ehDiretor = false) {
   });
   await render(
     <ThemeProvider>
-      <GruposScreen />
+      <CineclubeScreen />
     </ThemeProvider>,
   );
 }
@@ -105,7 +112,7 @@ test('o grupo precisa de um título e de um nome válido', async () => {
 });
 
 test('o grupo mostra o título a que pertence', async () => {
-  await abrir([grupo()]);
+  await abrir([grupo({ aprovado: true })]);
   expect(screen.getByText('Dark')).toBeTruthy();
 });
 
@@ -126,4 +133,27 @@ test('Diretor aprova; recusar pede confirmação', async () => {
     screen.getByRole('button', { name: 'Confirmar recusa de Terror' }),
   );
   expect(acoes.apagar).toHaveBeenCalledWith('g1');
+});
+
+test('separa meus grupos, os para explorar e os pendentes', async () => {
+  await abrir(
+    [
+      grupo({
+        id: 'm',
+        nome: 'Meu',
+        aprovado: true,
+        souMembro: true,
+        ultimaTexto: 'que final!',
+        ultimaAutor: 'Bia',
+        ultimaEm: new Date().toISOString(),
+      }),
+      grupo({ id: 'e', nome: 'Outro', aprovado: true }),
+      grupo({ id: 'p', nome: 'Novo' }),
+    ],
+    true,
+  );
+  expect(screen.getByText('Meus grupos')).toBeTruthy();
+  expect(screen.getByText('Explorar grupos')).toBeTruthy();
+  expect(screen.getByText('Pendentes de aprovação')).toBeTruthy();
+  expect(screen.getByText(/Bia: que final!/)).toBeTruthy();
 });

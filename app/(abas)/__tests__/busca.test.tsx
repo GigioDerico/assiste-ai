@@ -37,10 +37,6 @@ jest.mock('expo-router', () => ({
   }),
 }));
 
-jest.mock('../../../src/componentes/NaSalaAgora', () => ({
-  NaSalaAgora: () => null,
-}));
-
 jest.mock('react-native-safe-area-context', () => {
   const React = require('react');
   const { View } = require('react-native');

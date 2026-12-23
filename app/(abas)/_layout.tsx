@@ -3,7 +3,7 @@ import type { ColorValue } from 'react-native';
 import { Tabs, usePathname } from 'expo-router';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { IconeSelo } from '../../src/componentes/Icones';
+import { IconeCineclube, IconeSelo } from '../../src/componentes/Icones';
 import { ShellWeb, type AbaPrincipal } from '../../src/componentes/ShellWeb';
 import { useTema } from '../../src/temas/ThemeProvider';
 import { useResponsivo } from '../../src/temas/useResponsivo';
@@ -48,6 +48,9 @@ function IconeAjustes({ cor }: { cor: ColorValue }) {
 function resolverAbaAtiva(pathname: string): AbaPrincipal {
   if (pathname.startsWith('/em-cartaz')) {
     return 'em-cartaz';
+  }
+  if (pathname.startsWith('/cineclube')) {
+    return 'cineclube';
   }
   if (pathname.startsWith('/listas')) {
     return 'listas';
@@ -104,6 +107,13 @@ export default function AbasLayout() {
           options={{
             title: 'Em cartaz',
             tabBarIcon: ({ color }) => <IconeSelo cor={color} tamanho={24} />,
+          }}
+        />
+        <Tabs.Screen
+          name="cineclube"
+          options={{
+            title: 'Cineclube',
+            tabBarIcon: ({ color }) => <IconeCineclube cor={color} />,
           }}
         />
         <Tabs.Screen
