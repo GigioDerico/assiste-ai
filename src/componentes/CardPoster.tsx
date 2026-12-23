@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useState } from 'react';
 import {
+  Animated,
   Platform,
   Pressable,
   StyleSheet,
@@ -9,9 +10,13 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { estadoIngresso, type EstadoIngresso } from '../dominio/listas';
 import { formatarNotaDecimal } from '../dominio/notas';
 import { estiloHoverCardWeb } from '../temas/estiloWeb';
 import { useTema } from '../temas/ThemeProvider';
+import { usePreferenciaReduzirMovimento } from '../temas/useReduzirMovimento';
+import { BordaRasgada } from './BordaRasgada';
+import { CarimboVisto } from './CarimboVisto';
 import { IconeBookmark, IconeOlho, IconeSelo } from './Icones';
 import { PicoteHorizontal } from './Picote';
 import { Poster } from './Poster';
@@ -23,6 +28,10 @@ export interface AcoesCardPoster {
   assistido: boolean;
   seloDado: boolean;
   ocupado?: boolean;
+  /** A pessoa acabou de marcar: carimbo e canhoto entram animando. */
+  acabouDeMarcar?: boolean;
+  /** Chamado quando a entrada do carimbo termina. */
+  onFimAnimacao?: () => void;
   onAlternarQueroAssistir: () => void | Promise<void>;
   onAlternarAssistido: () => void | Promise<void>;
   onAlternarSelo: () => void | Promise<void>;
@@ -56,6 +65,46 @@ export interface CardPosterProps {
   corFundoCorte?: string;
   /** Largura fixa opcional (útil em carrosséis ou grades pequenas). */
   style?: StyleProp<ViewStyle>;
+}
+
+/** Deslocamento do canhoto: 0 no lugar, 1 solto. Só anima em `visto_animando`. */
+function useSolturaCanhoto(estado: EstadoIngresso) {
+  const reduzir = usePreferenciaReduzirMovimento();
+  const animar = estado === 'visto_animando';
+  const [progresso] = useState(() => new Animated.Value(animar ? 0 : 1));
+
+  // Layout effect: volta ao início antes da pintura, junto com o carimbo.
+  useLayoutEffect(() => {
+    if (!animar || reduzir) {
+      progresso.setValue(1);
+      return undefined;
+    }
+    progresso.setValue(0);
+    if (reduzir === null) {
+      return undefined;
+    }
+    const animacao = Animated.timing(progresso, {
+      toValue: 1,
+      duration: 350,
+      useNativeDriver: Platform.OS !== 'web',
+    });
+    animacao.start();
+
+    return () => animacao.stop();
+  }, [animar, reduzir, progresso]);
+
+  return {
+    transform: [
+      { translateX: progresso.interpolate({ inputRange: [0, 1], outputRange: [0, 4] }) },
+      { translateY: progresso.interpolate({ inputRange: [0, 1], outputRange: [0, 8] }) },
+      {
+        rotate: progresso.interpolate({
+          inputRange: [0, 1],
+          outputRange: ['0deg', '2.5deg'],
+        }),
+      },
+    ],
+  };
 }
 
 /** Cartão de pôster estilo ingresso com fundo tonal `--card` e divisória picotada. */
@@ -96,6 +145,16 @@ export function CardPoster({
     acoesCard && acoesCard.mediaType === 'movie' && !acoesCard.assistido,
   );
   const queroAssistirDesabilitado = Boolean(acoesCard?.assistido);
+  const estado = estadoIngresso({
+    assistido: Boolean(acoesCard?.assistido || statusAssistido),
+    temNota: badgeNota !== null,
+    acabouDeMarcar: Boolean(acoesCard?.acabouDeMarcar),
+  });
+  const visto = estado !== 'normal';
+  const soltura = useSolturaCanhoto(estado);
+  const corBorda = emHover ? tema.cor.textoSuave : tema.cor.borda;
+  const raio = tema.raio.pequeno;
+  const raioRecorte = Math.max(0, raio - 1);
 
   function opacidadeIcone(
     id: 'lista' | 'assistido' | 'selo',
@@ -122,14 +181,21 @@ export function CardPoster({
         } as unknown as ViewStyle)
       : undefined;
 
+  const estiloTransicaoBordaWeb =
+    Platform.OS === 'web'
+      ? ({
+          transitionProperty: 'border-color',
+          transitionDuration: '150ms',
+          transitionTimingFunction: 'ease',
+        } as unknown as ViewStyle)
+      : undefined;
+
   return (
     <View
       style={[
         estilos.cartao,
         {
-          backgroundColor: tema.cor.cartao,
-          borderColor: emHover ? tema.cor.textoSuave : tema.cor.borda,
-          borderRadius: tema.raio.pequeno,
+          borderRadius: raio,
           shadowColor: tema.extras.sombraCor,
         },
         estiloHoverCardWeb(tema, emHover, -4),
@@ -147,21 +213,49 @@ export function CardPoster({
           pressed && estilos.pressionado,
         ]}
       >
-        <View style={estilos.caixaPoster}>
-          <Poster
-            caminho={posterPath}
-            largura={160}
-            altura={240}
-            preencher
-            raio={0}
-            textoAlternativo={`Pôster de ${titulo}`}
-          />
+        <View
+          testID="topo-card"
+          style={[
+            estilos.topo,
+            estiloTransicaoBordaWeb,
+            {
+              backgroundColor: tema.cor.cartao,
+              borderColor: corBorda,
+              borderTopLeftRadius: raio,
+              borderTopRightRadius: raio,
+              borderBottomLeftRadius: 0,
+              borderBottomRightRadius: 0,
+              borderBottomWidth: visto ? 1 : 0,
+            },
+          ]}
+        >
+          {/* Só o pôster é recortado: carimbo e badge precisam poder passar da peça. */}
+          <View
+            style={[
+              estilos.recortePoster,
+              {
+                borderTopLeftRadius: raioRecorte,
+                borderTopRightRadius: raioRecorte,
+              },
+            ]}
+          >
+            <Poster
+              caminho={posterPath}
+              largura={160}
+              altura={240}
+              preencher
+              raio={0}
+              textoAlternativo={`Pôster de ${titulo}`}
+            />
+          </View>
 
           {badgeNota !== null && badgeNota !== undefined ? (
             <View
+              testID="badge-card"
               style={[
                 estilos.badgeNota,
                 acoesCard ? estilos.badgeNotaInferior : estilos.badgeNotaSuperior,
+                acoesCard && visto ? estilos.badgeNotaEsquerda : null,
                 {
                   backgroundColor: tema.cor.destaque,
                   shadowColor: tema.extras.sombraCor,
@@ -183,11 +277,52 @@ export function CardPoster({
               </Text>
             </View>
           ) : null}
+
+          {visto ? (
+            <>
+              <BordaRasgada lado="base" corFundo={corFundoCorte} />
+              <View style={estilos.carimbo} pointerEvents="none">
+                <CarimboVisto
+                  tamanho={76}
+                  animar={estado === 'visto_animando'}
+                  onFimAnimacao={acoesCard?.onFimAnimacao}
+                />
+              </View>
+            </>
+          ) : null}
         </View>
 
-        <PicoteHorizontal corFundoCorte={corFundoCorte} tamanhoCorte={18} />
+        {visto ? null : (
+          <View
+            testID="picote-card"
+            style={[
+              estilos.faixaPicote,
+              estiloTransicaoBordaWeb,
+              { backgroundColor: tema.cor.cartao, borderColor: corBorda },
+            ]}
+          >
+            <PicoteHorizontal corFundoCorte={corFundoCorte} tamanhoCorte={18} />
+          </View>
+        )}
 
-        <View style={estilos.corpo}>
+        <Animated.View
+          testID="canhoto-card"
+          style={[
+            estilos.corpo,
+            estiloTransicaoBordaWeb,
+            {
+              backgroundColor: tema.cor.cartao,
+              borderColor: visto ? tema.cor.destaqueTexto : corBorda,
+              borderTopLeftRadius: 0,
+              borderTopRightRadius: 0,
+              borderBottomLeftRadius: raio,
+              borderBottomRightRadius: raio,
+            },
+            visto ? [estilos.corpoVisto, soltura] : null,
+          ]}
+        >
+          {visto ? <BordaRasgada lado="topo" corFundo={corFundoCorte} /> : null}
+
           <View style={estilos.blocoTopo}>
             <Text
               numberOfLines={2}
@@ -351,7 +486,7 @@ export function CardPoster({
               </Text>
             </View>
           ) : null}
-        </View>
+        </Animated.View>
       </Pressable>
 
       {acoesCard ? (
@@ -512,8 +647,6 @@ const estilos = StyleSheet.create({
     flex: 1,
     width: '100%',
     position: 'relative',
-    borderWidth: 1,
-    overflow: 'hidden',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.14,
     shadowRadius: 14,
@@ -523,9 +656,28 @@ const estilos = StyleSheet.create({
     flex: 1,
     width: '100%',
   },
-  caixaPoster: {
+  // zIndex: o carimbo entra maior que o pôster e não pode ficar sob o canhoto.
+  topo: {
     position: 'relative',
     width: '100%',
+    borderWidth: 1,
+    zIndex: 1,
+  },
+  recortePoster: {
+    overflow: 'hidden',
+  },
+  carimbo: {
+    position: 'absolute',
+    right: 8,
+    bottom: 8,
+    zIndex: 3,
+  },
+  // Segura os recortes laterais do picote dentro da largura do ingresso.
+  faixaPicote: {
+    width: '100%',
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    overflow: 'hidden',
   },
   badgeNota: {
     position: 'absolute',
@@ -547,15 +699,19 @@ const estilos = StyleSheet.create({
   badgeNotaInferior: {
     bottom: 8,
   },
+  badgeNotaEsquerda: {
+    left: 8,
+    right: 'auto',
+  },
   badgeNotaTexto: {
     fontSize: 15,
     fontWeight: '700',
   },
   barraAcoesTopo: {
     position: 'absolute',
-    top: 8,
-    left: 8,
-    right: 8,
+    top: 9,
+    left: 9,
+    right: 9,
     zIndex: 4,
     flexDirection: 'row',
     alignItems: 'center',
@@ -576,8 +732,8 @@ const estilos = StyleSheet.create({
   },
   acaoTopoDireito: {
     position: 'absolute',
-    top: 8,
-    right: 8,
+    top: 9,
+    right: 9,
     zIndex: 3,
   },
   corpo: {
@@ -587,6 +743,13 @@ const estilos = StyleSheet.create({
     paddingBottom: 14,
     justifyContent: 'space-between',
     gap: 6,
+    borderWidth: 1,
+    borderTopWidth: 0,
+  },
+  // Repõe a altura do picote (18 px menos as 2 bordas) e afasta o título dos dentes.
+  corpoVisto: {
+    borderTopWidth: 1,
+    paddingTop: 22,
   },
   blocoTopo: {
     gap: 3,
