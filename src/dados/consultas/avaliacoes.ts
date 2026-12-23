@@ -37,6 +37,7 @@ function invalidarConsultasTitulo(
     }),
     queryClient.invalidateQueries({ queryKey: ['watch_entries'] }),
     queryClient.invalidateQueries({ queryKey: ['watchlist'] }),
+    queryClient.invalidateQueries({ queryKey: ['watching_now'] }),
     queryClient.invalidateQueries({ queryKey: ['estado-titulos-usuario'] }),
     queryClient.invalidateQueries({ queryKey: ['selos-titulo', tipoSelo, tmdbId] }),
     queryClient.invalidateQueries({ queryKey: ['meus-selos'] }),

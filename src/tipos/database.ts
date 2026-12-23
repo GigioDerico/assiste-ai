@@ -115,6 +115,7 @@ export type Database = {
           id: string;
           role: string;
           show_translate: boolean;
+          show_watching: boolean;
           theme: string;
         };
         ComputedFields: never;
@@ -127,6 +128,7 @@ export type Database = {
           id: string;
           role?: string;
           show_translate?: boolean;
+          show_watching?: boolean;
           theme?: string;
         };
         Update: {
@@ -138,6 +140,7 @@ export type Database = {
           id?: string;
           role?: string;
           show_translate?: boolean;
+          show_watching?: boolean;
           theme?: string;
         };
         Relationships: [];
@@ -357,6 +360,37 @@ export type Database = {
           updated_at?: string;
           user_id?: string;
           watched_on?: string;
+        };
+        Relationships: [];
+      };
+      watching_now: {
+        Row: {
+          episode_number: number | null;
+          media_type: Database['public']['Enums']['media_type'];
+          season_number: number | null;
+          started_at: string;
+          tmdb_id: number;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          episode_number?: number | null;
+          media_type: Database['public']['Enums']['media_type'];
+          season_number?: number | null;
+          started_at?: string;
+          tmdb_id: number;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          episode_number?: number | null;
+          media_type?: Database['public']['Enums']['media_type'];
+          season_number?: number | null;
+          started_at?: string;
+          tmdb_id?: number;
+          updated_at?: string;
+          user_id?: string;
         };
         Relationships: [];
       };
