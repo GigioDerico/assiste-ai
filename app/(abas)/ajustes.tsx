@@ -556,10 +556,13 @@ export default function AjustesScreen() {
               >
                 Beta
               </Text>
-              <Cartao style={estilos.cartaoLinha}>
+              <Cartao
+                style={[estilos.cartaoLinha, !ehDesktop && estilos.cartaoEmpilhado]}
+              >
                 <Text
                   style={[
                     estilos.textoPreferencia,
+                    !ehDesktop && estilos.textoEmpilhado,
                     { color: tema.cor.texto, fontFamily: tema.fonte.texto },
                   ]}
                 >
@@ -885,6 +888,16 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 16,
+  },
+  // Celular: ao lado do botão o texto fica com poucos pixels e quebra letra a letra.
+  cartaoEmpilhado: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: 12,
+    paddingVertical: 16,
+  },
+  textoEmpilhado: {
+    flex: 0,
   },
   textoPreferencia: {
     flex: 1,
