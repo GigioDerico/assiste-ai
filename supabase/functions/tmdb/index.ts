@@ -1687,6 +1687,7 @@ function montarUrlDiscover(params: {
   dateTo: string | null;
   sortBy: string;
   page: number;
+  genreMode?: 'any';
 }): string {
   const qs: string[] = [
     'language=pt-BR',
@@ -1696,7 +1697,9 @@ function montarUrlDiscover(params: {
     `sort_by=${params.sortBy}`,
   ];
   if (params.genreIds.length > 0) {
-    qs.push(`with_genres=${params.genreIds.join(',')}`);
+    // "," exige todos os gêneros; "|" aceita qualquer um.
+    const separador = params.genreMode === 'any' ? '%7C' : ',';
+    qs.push(`with_genres=${params.genreIds.join(separador)}`);
   }
   if (params.withoutGenreIds.length > 0) {
     qs.push(`without_genres=${params.withoutGenreIds.join(',')}`);
@@ -1724,6 +1727,7 @@ export async function descobrirNoTmdb(
     dateFrom?: string | null;
     dateTo?: string | null;
     topRated?: boolean;
+    genreMode?: 'any';
     page?: number;
   },
   opcoes?: { token?: string; allowMock?: boolean; fetchImpl?: typeof fetch },
@@ -1774,6 +1778,7 @@ export async function descobrirNoTmdb(
       mediaType: 'movie',
       genreIds: movieGenreIds,
       withoutGenreIds,
+      genreMode: params.genreMode,
       dateFrom,
       dateTo,
       sortBy: criterioOrdenacao,
@@ -1798,6 +1803,7 @@ export async function descobrirNoTmdb(
       mediaType: 'tv',
       genreIds: tvGenreIds,
       withoutGenreIds,
+      genreMode: params.genreMode,
       dateFrom,
       dateTo,
       sortBy: criterioOrdenacao,
@@ -1825,6 +1831,7 @@ export async function descobrirNoTmdb(
             mediaType: 'movie',
             genreIds: movieGenreIds,
             withoutGenreIds,
+            genreMode: params.genreMode,
             dateFrom,
             dateTo,
             sortBy: criterioOrdenacao,
@@ -1840,6 +1847,7 @@ export async function descobrirNoTmdb(
             mediaType: 'tv',
             genreIds: tvGenreIds,
             withoutGenreIds,
+            genreMode: params.genreMode,
             dateFrom,
             dateTo,
             sortBy: criterioOrdenacao,
@@ -2054,6 +2062,7 @@ export async function handler(req: Request): Promise<Response> {
         dateFrom: typeof body.dateFrom === 'string' ? body.dateFrom : null,
         dateTo: typeof body.dateTo === 'string' ? body.dateTo : null,
         topRated: Boolean(body.topRated),
+        genreMode: body.genreMode === 'any' ? 'any' : undefined,
         page: typeof body.page === 'number' ? body.page : undefined,
       });
       return jsonResposta(resultado, 200);
