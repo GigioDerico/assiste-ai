@@ -83,4 +83,17 @@ describe('CarimboVisto', () => {
     expect(timing.mock.calls[0][1]).toMatchObject({ toValue: 1, duration: 350 });
     expect(onFim).toHaveBeenCalledTimes(1);
   });
+
+  test('com reduzir movimento, avisa o callback passado junto com animar', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    const timing = espiarAnimacao();
+    const onFim = jest.fn();
+
+    const { rerender } = await render(carimbo({ animar: false }));
+    await act(async () => {});
+    await rerender(carimbo({ animar: true, onFimAnimacao: onFim }));
+
+    expect(onFim).toHaveBeenCalledTimes(1);
+    expect(timing).not.toHaveBeenCalled();
+  });
 });

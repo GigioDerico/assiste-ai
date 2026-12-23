@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Platform, StyleSheet } from 'react-native';
 import Svg, { Circle, Defs, G, Mask, Path, Rect, Text } from 'react-native-svg';
 
@@ -76,7 +76,8 @@ export function CarimboVisto({
   const jaAnimouRef = useRef(false);
   const onFimRef = useRef(onFimAnimacao);
 
-  useEffect(() => {
+  // Também layout effect, e antes do de baixo: ele pode chamar o callback na hora.
+  useLayoutEffect(() => {
     onFimRef.current = onFimAnimacao;
   });
 
