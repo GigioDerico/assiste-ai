@@ -1,5 +1,5 @@
 import React from 'react';
-import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Animated, StyleSheet, Text } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
@@ -59,6 +59,16 @@ function espiarAnimacao() {
 }
 
 describe('IngressoTitulo', () => {
+  test.each([
+    ['não visto', {}],
+    ['na lista', { naLista: true }],
+    ['assistido sem nota', { assistido: true }],
+    ['assistido com nota', { assistido: true, nota: 8 }],
+  ])('mostra a ação extra dentro do ingresso: %s', async (_nome, props) => {
+    await render(ingresso({ ...props, acaoExtra: <Text>extra</Text> }));
+    expect(screen.getByText('extra')).toBeTruthy();
+  });
+
   beforeEach(async () => {
     await AsyncStorage.clear();
     jest.spyOn(responsivo, 'useResponsivo').mockReturnValue({

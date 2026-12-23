@@ -12,6 +12,7 @@ import {
 import { avancarEpisodio, diasParado, rotuloEpisodio } from '../dominio/assistindo';
 import { useTema } from '../temas/ThemeProvider';
 import { Botao } from './Botao';
+import { IconeProjecao } from './Icones';
 import { FolhaEpisodio } from './FolhaEpisodio';
 
 /** Ponto em que a pessoa parou, com "+1 episódio" e "Parar". */
@@ -113,6 +114,7 @@ export function AssistindoNoTitulo(alvo: {
   tmdbId: number;
   title: string;
 }) {
+  const { tema } = useTema();
   const { itens } = useAssistindoAgora();
   const acao = useAcaoAssistindo();
   const item = itens.find(
@@ -138,6 +140,7 @@ export function AssistindoNoTitulo(alvo: {
         <Botao
           titulo="Assistindo agora"
           variante="secundario"
+          icone={<IconeProjecao cor={tema.cor.destaqueTexto} tamanho={18} />}
           onPress={() => {
             void acao.alternar(alvo);
           }}

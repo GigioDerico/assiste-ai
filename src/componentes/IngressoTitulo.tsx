@@ -49,6 +49,8 @@ export interface IngressoTituloProps {
   onAbrirNota: () => void;
   onDesmarcarAssistido: () => void | Promise<void>;
   onAlternarSelo?: () => void | Promise<void>;
+  /** Ação a mais no corpo do ingresso, visível em todos os estados. */
+  acaoExtra?: React.ReactNode;
 }
 
 /**
@@ -80,6 +82,7 @@ export function IngressoTitulo({
   onAbrirNota,
   onDesmarcarAssistido,
   onAlternarSelo,
+  acaoExtra = null,
 }: IngressoTituloProps) {
   const { tema } = useTema();
   const { ehDesktop } = useResponsivo();
@@ -407,6 +410,8 @@ export function IngressoTitulo({
           )}
         </View>
       ) : null}
+
+      {acaoExtra}
 
       {confirmandoRemover ? (
         <View

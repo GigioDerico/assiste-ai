@@ -57,9 +57,10 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
-jest.mock('../../../src/componentes/Assistindo', () => ({
-  AssistindoNoTitulo: () => null,
-}));
+jest.mock('../../../src/componentes/Assistindo', () => {
+  const { Text } = require('react-native');
+  return { AssistindoNoTitulo: () => <Text>bloco assistindo</Text> };
+});
 
 jest.mock('../../../src/dados/consultas/titulo', () => {
   const actual = jest.requireActual('../../../src/dados/consultas/titulo');

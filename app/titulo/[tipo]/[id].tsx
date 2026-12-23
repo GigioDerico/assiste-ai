@@ -1272,13 +1272,13 @@ export default function TituloScreen() {
                     ? () => aoAlternarSelo(null, resumoSelosFilme?.meuSelo ?? false)
                     : undefined
                 }
-              />
-
-              <AssistindoNoTitulo
-                key={`assistindo-${titulo.mediaType}-${titulo.tmdbId}`}
-                mediaType={titulo.mediaType}
-                tmdbId={titulo.tmdbId}
-                title={titulo.title}
+                acaoExtra={
+                  <AssistindoNoTitulo
+                    mediaType={titulo.mediaType}
+                    tmdbId={titulo.tmdbId}
+                    title={titulo.title}
+                  />
+                }
               />
 
               {resumoSelosFilme &&
