@@ -406,9 +406,14 @@ describe('Cabine de Projeção (app/cabine.tsx)', () => {
     await fireEvent.press(screen.getByRole('button', { name: BOTAO }));
 
     expect(Linking.openURL).not.toHaveBeenCalled();
-    expect(
-      screen.getByText('Este convite venceu. Reenvie para renovar o link.'),
-    ).toBeTruthy();
+    expect(screen.getByText('Este convite venceu. Crie um novo convite.')).toBeTruthy();
+  });
+
+  test('sem link do servidor não há botão', async () => {
+    comConvite({ inviteUrl: undefined });
+    await abrirTela();
+
+    expect(screen.queryByRole('button', { name: BOTAO })).toBeNull();
   });
 
   test('cria o convite com o número normalizado', async () => {

@@ -165,7 +165,7 @@ export default function CabineScreen() {
   // O link abre antes de qualquer `await`: o navegador bloqueia pop-up fora do toque.
   function enviarPorWhatsApp(convite: ConviteCabine) {
     if (conviteVenceu(convite.expiresAt)) {
-      setErroAcao('Este convite venceu. Reenvie para renovar o link.');
+      setErroAcao('Este convite venceu. Crie um novo convite.');
       return;
     }
     void Linking.openURL(
@@ -181,7 +181,8 @@ export default function CabineScreen() {
   }
 
   function botaoWhatsApp(convite: ConviteCabine) {
-    if (conviteVenceu(convite.expiresAt, abertaEm)) {
+    // Sem `inviteUrl` a função `cabine` publicada ainda é a antiga.
+    if (!convite.inviteUrl || conviteVenceu(convite.expiresAt, abertaEm)) {
       return null;
     }
     return (
