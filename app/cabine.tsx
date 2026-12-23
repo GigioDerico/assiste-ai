@@ -1945,6 +1945,7 @@ const estilos = StyleSheet.create({
   caixaLinkConvite: { borderWidth: 1, padding: 12 },
   linkConviteTexto: { fontSize: 13 },
   acoesModal: { flexDirection: 'row', gap: 10, marginTop: 4 },
-  acaoModalFlex: { flex: 1 },
-  acaoModalSalvar: { flex: 2 },
+  // Largura do próprio rótulo: em 1/3 da linha, "Cancelar" quebrava no celular.
+  acaoModalFlex: { flexShrink: 0 },
+  acaoModalSalvar: { flex: 1 },
 });
