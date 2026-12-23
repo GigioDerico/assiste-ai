@@ -142,9 +142,13 @@ function useInvalidarAssistindo() {
   // O gatilho tira o título de Quero assistir no servidor.
   return () =>
     Promise.all(
-      ['watching_now', 'watchlist', 'estado-titulo', 'estado-titulos-usuario'].map(
-        (chave) => queryClient.invalidateQueries({ queryKey: [chave] }),
-      ),
+      [
+        'watching_now',
+        'feed-assistindo',
+        'watchlist',
+        'estado-titulo',
+        'estado-titulos-usuario',
+      ].map((chave) => queryClient.invalidateQueries({ queryKey: [chave] })),
     );
 }
 
@@ -200,4 +204,57 @@ export function usePararAssistindo() {
     },
     onSuccess: invalidar,
   });
+}
+
+export interface ItemFeed {
+  userId: string;
+  nome: string;
+  avatarUrl: string | null;
+  mediaType: 'movie' | 'tv';
+  tmdbId: number;
+  ponto: Ponto | null;
+  updatedAt: string;
+  title: string;
+  posterPath: string | null;
+}
+
+const FEED_VAZIO: ItemFeed[] = [];
+
+/** O que os membros estão assistindo, só pela função do banco. */
+export function useAssistindoAgoraFeed(limite = 20) {
+  const { sessao } = useSession();
+  const userId = sessao?.user?.id ?? null;
+
+  const consulta = useQuery<ItemFeed[]>({
+    queryKey: ['feed-assistindo', limite],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('assistindo_agora_feed', { limite });
+      if (error) {
+        throw error;
+      }
+      return (data ?? []).map((l) => ({
+        userId: l.user_id,
+        nome: l.display_name,
+        avatarUrl: l.avatar_url,
+        mediaType: l.media_type,
+        tmdbId: l.tmdb_id,
+        ponto:
+          l.season_number && l.episode_number
+            ? { temporada: l.season_number, episodio: l.episode_number }
+            : null,
+        updatedAt: l.updated_at,
+        title: l.title,
+        posterPath: l.poster_path,
+      }));
+    },
+    enabled: Boolean(userId),
+    staleTime: 60_000,
+  });
+
+  return {
+    itens: consulta.data ?? FEED_VAZIO,
+    isLoading: userId ? consulta.isLoading : false,
+    isError: consulta.isError,
+    refetch: consulta.refetch,
+  };
 }

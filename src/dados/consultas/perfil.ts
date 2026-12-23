@@ -19,6 +19,7 @@ export type PapelUsuario = 'director' | 'critic';
 export interface PreferenciasPerfil {
   theme: TemaId;
   showTranslate: boolean;
+  showWatching: boolean;
   displayName: string | null;
   avatarUrl: string | null;
   role: PapelUsuario;
@@ -29,6 +30,7 @@ export interface PreferenciasPerfil {
 const PERFIL_PADRAO: PreferenciasPerfil = {
   theme: 'neutro',
   showTranslate: true,
+  showWatching: true,
   displayName: null,
   avatarUrl: null,
   role: 'critic',
@@ -68,7 +70,7 @@ export function usePerfil() {
       const { data, error } = await supabase
         .from('profiles')
         .select(
-          'theme, show_translate, display_name, avatar_url, role, favorite_genres, genres_prompted_at',
+          'theme, show_translate, show_watching, display_name, avatar_url, role, favorite_genres, genres_prompted_at',
         )
         .eq('id', userId)
         .maybeSingle();
@@ -85,6 +87,7 @@ export function usePerfil() {
         theme: normalizarTemaId(data.theme),
         showTranslate:
           typeof data.show_translate === 'boolean' ? data.show_translate : true,
+        showWatching: data.show_watching !== false,
         displayName:
           typeof data.display_name === 'string' && data.display_name.trim()
             ? data.display_name.trim()
@@ -107,6 +110,7 @@ export function usePerfil() {
   return {
     theme: dados.theme,
     showTranslate: dados.showTranslate,
+    showWatching: dados.showWatching,
     displayName: dados.displayName,
     avatarUrl: dados.avatarUrl,
     role: dados.role,
@@ -156,6 +160,7 @@ export function useAtualizarPerfil() {
     mutationFn: async (params: {
       theme?: TemaId;
       showTranslate?: boolean;
+      showWatching?: boolean;
       displayName?: string | null;
       avatarUrl?: string | null;
       favoriteGenres?: string[];
@@ -174,6 +179,7 @@ export function useAtualizarPerfil() {
         id: string;
         theme?: string;
         show_translate?: boolean;
+        show_watching?: boolean;
         display_name?: string | null;
         avatar_url?: string | null;
         favorite_genres?: string[];
@@ -185,6 +191,9 @@ export function useAtualizarPerfil() {
       }
       if (params.showTranslate !== undefined) {
         payload.show_translate = params.showTranslate;
+      }
+      if (params.showWatching !== undefined) {
+        payload.show_watching = params.showWatching;
       }
       if (params.displayName !== undefined) {
         const limpo = params.displayName?.trim() ?? '';
@@ -217,6 +226,7 @@ export function useAtualizarPerfil() {
       queryClient.setQueryData<PreferenciasPerfil>(['perfil', userId], (atual) => ({
         theme: params.theme ?? atual?.theme ?? 'neutro',
         showTranslate: params.showTranslate ?? atual?.showTranslate ?? true,
+        showWatching: params.showWatching ?? atual?.showWatching ?? true,
         displayName:
           params.displayName !== undefined
             ? params.displayName?.trim() || null
@@ -228,6 +238,9 @@ export function useAtualizarPerfil() {
         genresPromptedAt: params.genresPromptedAt ?? atual?.genresPromptedAt ?? null,
       }));
       await queryClient.invalidateQueries({ queryKey: ['perfil', userId] });
+      if (params.showWatching !== undefined) {
+        await queryClient.invalidateQueries({ queryKey: ['feed-assistindo'] });
+      }
     },
   });
 }
@@ -268,6 +281,7 @@ export function useAtualizarAvatar() {
       queryClient.setQueryData<PreferenciasPerfil>(['perfil', userId], (atual) => ({
         theme: atual?.theme ?? 'neutro',
         showTranslate: atual?.showTranslate ?? true,
+        showWatching: atual?.showWatching ?? true,
         displayName: atual?.displayName ?? null,
         avatarUrl: urlPublica,
         role: atual?.role ?? 'critic',
@@ -310,6 +324,7 @@ export function useRemoverAvatar() {
       queryClient.setQueryData<PreferenciasPerfil>(['perfil', userId], (atual) => ({
         theme: atual?.theme ?? 'neutro',
         showTranslate: atual?.showTranslate ?? true,
+        showWatching: atual?.showWatching ?? true,
         displayName: atual?.displayName ?? null,
         avatarUrl: null,
         role: atual?.role ?? 'critic',

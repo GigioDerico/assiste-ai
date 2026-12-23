@@ -116,6 +116,7 @@ describe('Tela de Perfil (app/(abas)/perfil.tsx)', () => {
     mockUsePerfil.mockReturnValue({
       theme: 'neutro',
       showTranslate: true,
+      showWatching: true,
       displayName: 'Giorgio',
       avatarUrl: null,
       role: 'director',
@@ -214,6 +215,7 @@ describe('Tela de Perfil (app/(abas)/perfil.tsx)', () => {
     mockUsePerfil.mockReturnValue({
       theme: 'neutro',
       showTranslate: true,
+      showWatching: true,
       displayName: 'Giorgio',
       avatarUrl: 'https://exemplo.com/avatar.jpg',
       role: 'critic',

@@ -1,0 +1,88 @@
+import React from 'react';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import { useAssistindoAgoraFeed, type ItemFeed } from '../../dados/consultas/assistindo';
+import { ThemeProvider } from '../../temas/ThemeProvider';
+import { NaSalaAgora } from '../NaSalaAgora';
+
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush }),
+  useFocusEffect: jest.fn(),
+}));
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+jest.mock('../../dados/consultas/assistindo', () => ({
+  useAssistindoAgoraFeed: jest.fn(),
+}));
+
+const item = (extra: Partial<ItemFeed> = {}): ItemFeed => ({
+  userId: 'u1',
+  nome: 'Bia',
+  avatarUrl: null,
+  mediaType: 'tv',
+  tmdbId: 1,
+  ponto: { temporada: 2, episodio: 5 },
+  updatedAt: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
+  title: 'Dark',
+  posterPath: null,
+  ...extra,
+});
+
+const refetch = jest.fn();
+function feed(extra: object) {
+  (useAssistindoAgoraFeed as jest.Mock).mockReturnValue({
+    itens: [],
+    isLoading: false,
+    isError: false,
+    refetch,
+    ...extra,
+  });
+}
+const abrir = () =>
+  render(
+    <ThemeProvider>
+      <NaSalaAgora />
+    </ThemeProvider>,
+  );
+
+beforeEach(() => jest.clearAllMocks());
+
+test('mostra pessoa, episódio e tempo; pôster e foto abrem o título', async () => {
+  feed({
+    itens: [
+      item(),
+      item({
+        userId: 'u2',
+        nome: 'Caio',
+        mediaType: 'movie',
+        tmdbId: 2,
+        ponto: null,
+        title: 'Duna',
+      }),
+    ],
+  });
+  await abrir();
+
+  for (const texto of ['Na sala agora', 'Bia', 'T2 E5', 'Caio', 'Filme']) {
+    expect(screen.getByText(texto)).toBeTruthy();
+  }
+  expect(screen.getAllByText('há 2 h')).toHaveLength(2);
+  await fireEvent.press(screen.getByRole('button', { name: 'Abrir Dark' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Ver o que Caio assiste' }));
+  expect(mockPush.mock.calls).toEqual([['/titulo/serie/1'], ['/titulo/filme/2']]);
+});
+
+test('sem ninguém o bloco some', async () => {
+  feed({});
+  await abrir();
+  expect(screen.queryByText('Na sala agora')).toBeNull();
+});
+
+test('falha mostra Tentar novamente', async () => {
+  feed({ isError: true });
+  await abrir();
+  await fireEvent.press(screen.getByRole('button', { name: 'Tentar novamente' }));
+  expect(refetch).toHaveBeenCalled();
+});

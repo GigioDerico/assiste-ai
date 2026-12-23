@@ -26,6 +26,7 @@ import {
   FaixaEmCartaz,
   MOSTRAR_FAIXA_EM_CARTAZ,
 } from '../../src/componentes/FaixaEmCartaz';
+import { NaSalaAgora } from '../../src/componentes/NaSalaAgora';
 import { IconeOlho, IconeVoltar } from '../../src/componentes/Icones';
 import { ModalClassificarRapido } from '../../src/componentes/ModalClassificarRapido';
 import { PicoteVertical } from '../../src/componentes/Picote';
@@ -944,6 +945,7 @@ export default function BuscaScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={estilos.listaConteudo}
       >
+        <NaSalaAgora />
         {MOSTRAR_FAIXA_EM_CARTAZ ? <FaixaEmCartaz /> : null}
         {renderizarLancamentosSemana()}
 

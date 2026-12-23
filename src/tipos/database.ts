@@ -421,6 +421,23 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      assistindo_agora_feed: {
+        Args: {
+          limite?: number;
+        };
+        Returns: {
+          avatar_url: string | null;
+          display_name: string;
+          episode_number: number | null;
+          media_type: Database['public']['Enums']['media_type'];
+          poster_path: string | null;
+          season_number: number | null;
+          title: string;
+          tmdb_id: number;
+          updated_at: string;
+          user_id: string;
+        }[];
+      };
       avaliacoes_do_titulo: {
         Args: {
           p_media_type: string;

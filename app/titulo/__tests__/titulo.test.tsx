@@ -328,6 +328,7 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
     mockUsePerfil.mockReturnValue({
       theme: 'neutro',
       showTranslate: true,
+      showWatching: true,
       displayName: null,
       avatarUrl: null,
       role: 'critic',
@@ -724,6 +725,7 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
     mockUsePerfil.mockReturnValue({
       theme: 'neutro',
       showTranslate: false,
+      showWatching: true,
       displayName: null,
       avatarUrl: null,
       role: 'critic',

@@ -102,6 +102,7 @@ describe('Tela 7 · Ajustes (app/(abas)/ajustes.tsx)', () => {
       inicial: 'G',
       email: 'giorgio@exemplo.com',
       favoriteGenres: [],
+      showWatching: true,
       genresPromptedAt: null,
       carregado: true,
       isLoading: false,
@@ -117,6 +118,16 @@ describe('Tela 7 · Ajustes (app/(abas)/ajustes.tsx)', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  test('a chave de compartilhar o que assiste grava showWatching', async () => {
+    await renderizarAjustes();
+    await fireEvent(
+      screen.getByRole('switch', { name: 'Mostrar o que estou assistindo' }),
+      'valueChange',
+      false,
+    );
+    expect(mockMutatePerfil).toHaveBeenCalledWith({ showWatching: false });
   });
 
   test('mostra os gêneros favoritos e oferece trocar', async () => {

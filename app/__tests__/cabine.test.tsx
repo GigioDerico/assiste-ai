@@ -159,6 +159,7 @@ describe('Cabine de Projeção (app/cabine.tsx)', () => {
     mockUsePerfil.mockReturnValue({
       theme: 'neutro',
       showTranslate: true,
+      showWatching: true,
       displayName: 'Giorgio',
       avatarUrl: null,
       role: 'director',
@@ -255,6 +256,7 @@ describe('Cabine de Projeção (app/cabine.tsx)', () => {
     mockUsePerfil.mockReturnValue({
       theme: 'neutro',
       showTranslate: true,
+      showWatching: true,
       displayName: 'Ana',
       avatarUrl: null,
       role: 'critic',

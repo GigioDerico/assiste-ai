@@ -102,6 +102,15 @@ export default function AjustesScreen() {
     }
   }
 
+  async function alternarAssistindo(showWatching: boolean) {
+    setErroAcao(null);
+    try {
+      await atualizarPerfil.mutateAsync({ showWatching });
+    } catch {
+      setErroAcao('Não foi possível atualizar essa preferência.');
+    }
+  }
+
   async function aoSair() {
     if (saindo) {
       return;
@@ -640,6 +649,26 @@ export default function AjustesScreen() {
                     false: tema.cor.borda,
                     true: tema.cor.destaque,
                   }}
+                  thumbColor={tema.cor.superficie}
+                />
+              </Cartao>
+              <Cartao style={estilos.cartaoLinha}>
+                <Text
+                  style={[
+                    estilos.textoPreferencia,
+                    { color: tema.cor.texto, fontFamily: tema.fonte.texto },
+                  ]}
+                >
+                  Mostrar o que estou assistindo
+                </Text>
+                <Switch
+                  accessibilityRole="switch"
+                  accessibilityLabel="Mostrar o que estou assistindo"
+                  value={perfil.showWatching}
+                  onValueChange={(valor) => {
+                    void alternarAssistindo(valor);
+                  }}
+                  trackColor={{ false: tema.cor.borda, true: tema.cor.destaque }}
                   thumbColor={tema.cor.superficie}
                 />
               </Cartao>
