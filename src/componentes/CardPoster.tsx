@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Animated,
   Platform,
@@ -10,16 +10,16 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { estadoIngresso, type EstadoIngresso } from '../dominio/listas';
+import { estadoIngresso } from '../dominio/listas';
 import { formatarNotaDecimal } from '../dominio/notas';
 import { estiloHoverCardWeb } from '../temas/estiloWeb';
 import { useTema } from '../temas/ThemeProvider';
-import { usePreferenciaReduzirMovimento } from '../temas/useReduzirMovimento';
 import { BordaRasgada } from './BordaRasgada';
 import { CarimboVisto } from './CarimboVisto';
 import { IconeBookmark, IconeOlho, IconeSelo } from './Icones';
 import { PicoteHorizontal } from './Picote';
 import { Poster } from './Poster';
+import { useSolturaCanhoto } from './useSolturaCanhoto';
 
 /** Estado e callbacks dos 3 ícones de ação rápida exibidos na parte superior do card. */
 export interface AcoesCardPoster {
@@ -67,45 +67,7 @@ export interface CardPosterProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Deslocamento do canhoto: 0 no lugar, 1 solto. Só anima em `visto_animando`. */
-function useSolturaCanhoto(estado: EstadoIngresso) {
-  const reduzir = usePreferenciaReduzirMovimento();
-  const animar = estado === 'visto_animando';
-  const [progresso] = useState(() => new Animated.Value(animar ? 0 : 1));
-
-  // Layout effect: volta ao início antes da pintura, junto com o carimbo.
-  useLayoutEffect(() => {
-    if (!animar || reduzir) {
-      progresso.setValue(1);
-      return undefined;
-    }
-    progresso.setValue(0);
-    if (reduzir === null) {
-      return undefined;
-    }
-    const animacao = Animated.timing(progresso, {
-      toValue: 1,
-      duration: 350,
-      useNativeDriver: Platform.OS !== 'web',
-    });
-    animacao.start();
-
-    return () => animacao.stop();
-  }, [animar, reduzir, progresso]);
-
-  return {
-    transform: [
-      { translateX: progresso.interpolate({ inputRange: [0, 1], outputRange: [0, 4] }) },
-      { translateY: progresso.interpolate({ inputRange: [0, 1], outputRange: [0, 8] }) },
-      {
-        rotate: progresso.interpolate({
-          inputRange: [0, 1],
-          outputRange: ['0deg', '2.5deg'],
-        }),
-      },
-    ],
-  };
-}
+const CANHOTO_SOLTO = { x: 4, y: 8, graus: 2.5 };
 
 /** Cartão de pôster estilo ingresso com fundo tonal `--card` e divisória picotada. */
 export function CardPoster({
@@ -151,7 +113,7 @@ export function CardPoster({
     acabouDeMarcar: Boolean(acoesCard?.acabouDeMarcar),
   });
   const visto = estado !== 'normal';
-  const soltura = useSolturaCanhoto(estado);
+  const soltura = useSolturaCanhoto(estado, CANHOTO_SOLTO);
   const corBorda = emHover ? tema.cor.textoSuave : tema.cor.borda;
   const raio = tema.raio.pequeno;
   const raioRecorte = Math.max(0, raio - 1);

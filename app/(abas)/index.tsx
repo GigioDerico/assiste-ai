@@ -18,6 +18,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { Botao } from '../../src/componentes/Botao';
 import { CampoDataBr } from '../../src/componentes/CampoDataBr';
+import { CarimboVisto } from '../../src/componentes/CarimboVisto';
 import { CardPoster } from '../../src/componentes/CardPoster';
 import { CarrosselHorizontal } from '../../src/componentes/CarrosselHorizontal';
 import {
@@ -574,9 +575,10 @@ export default function BuscaScreen() {
               <Pressable
                 key={`${chavePrefixo}-${item.kind}-${item.id}`}
                 accessibilityRole="button"
-                accessibilityLabel={
+                // O rótulo do botão substitui o dos filhos: o carimbo é dito aqui.
+                accessibilityLabel={`${
                   subtitulo ? `${item.title}. ${subtitulo}. Abrir página` : item.title
-                }
+                }${statusAssistido ? '. Visto' : ''}`}
                 onPress={() => router.push(rotaParaItem(item))}
                 style={({ pressed }) => [
                   estilos.ingressoResultadoMobile,
@@ -597,6 +599,11 @@ export default function BuscaScreen() {
                     raio={8}
                     textoAlternativo={textoAlternativoItem(item)}
                   />
+                  {statusAssistido ? (
+                    <View style={estilos.carimboResultadoMobile} pointerEvents="none">
+                      <CarimboVisto tamanho={36} />
+                    </View>
+                  ) : null}
                 </View>
 
                 <PicoteVertical tamanhoCorte={14} />
@@ -2471,6 +2478,11 @@ const estilos = StyleSheet.create({
     paddingRight: 2,
     paddingVertical: 10,
     justifyContent: 'center',
+  },
+  carimboResultadoMobile: {
+    position: 'absolute',
+    right: 0,
+    bottom: 8,
   },
   ingressoCorpoMobile: {
     flex: 1,

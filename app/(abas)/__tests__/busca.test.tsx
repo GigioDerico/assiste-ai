@@ -21,6 +21,7 @@ import { criarMapaEstadosUsuario } from '../../../src/dominio/listas';
 import { type ItemRankingSelo } from '../../../src/dominio/selos';
 import { ThemeProvider } from '../../../src/temas/ThemeProvider';
 import { temaNeutro } from '../../../src/temas/neutro';
+import * as responsivo from '../../../src/temas/useResponsivo';
 import BuscaScreen from '../index';
 
 const mockPush = jest.fn();
@@ -686,5 +687,59 @@ describe('Tela 2 · Bilheteria e Buscar (app/(abas)/index.tsx)', () => {
 
     expect(screen.getByText('Assiste Aí')).toBeTruthy();
     expect(screen.getByText('8,5')).toBeTruthy();
+  });
+
+  test('no celular, só o resultado assistido leva o carimbo VISTO no pôster', async () => {
+    const espiao = jest.spyOn(responsivo, 'useResponsivo').mockReturnValue({
+      largura: 390,
+      altura: 844,
+      ehDesktop: false,
+      ehTelaLarga: false,
+    });
+    mockUseEstadoTitulosUsuario.mockReturnValue({
+      mapaEstados: criarMapaEstadosUsuario(
+        [
+          {
+            mediaType: 'movie',
+            tmdbId: 872585,
+            title: 'Oppenheimer',
+            year: 2023,
+            posterPath: null,
+            score: 9,
+            temporadaNota: null,
+            rotuloNota: '9',
+            watchedOn: '2026-12-17',
+          },
+        ],
+        [{ mediaType: 'tv', tmdbId: 60574 }],
+      ),
+      isLoading: false,
+    });
+    mockUseBuscaPorNomeSubmetida.mockReturnValue(
+      criarResultadoQuery<RespostaBuscaTmdb>({
+        data: { results: ITENS_BUSCA, page: 1, totalPages: 1 },
+      }),
+    );
+
+    try {
+      await renderizarBusca();
+      await fireEvent.changeText(
+        screen.getByLabelText('Buscar filmes, séries e pessoas'),
+        'cillian',
+      );
+      await fireEvent.press(screen.getByRole('button', { name: 'Buscar' }));
+
+      expect(screen.getByLabelText('Visto')).toBeTruthy();
+      expect(
+        screen.getByRole('button', {
+          name: /^Oppenheimer\..*Abrir página\. Visto$/,
+        }),
+      ).toBeTruthy();
+      expect(
+        screen.getByRole('button', { name: /^Peaky Blinders\..*Abrir página$/ }),
+      ).toBeTruthy();
+    } finally {
+      espiao.mockRestore();
+    }
   });
 });

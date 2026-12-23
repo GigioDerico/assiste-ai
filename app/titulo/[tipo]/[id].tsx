@@ -1240,6 +1240,8 @@ export default function TituloScreen() {
 
             <View style={estilos.blocoAcoes}>
               <IngressoTitulo
+                // Outro título começa do zero: marca pendente não passa adiante.
+                key={`${titulo.mediaType}-${titulo.tmdbId}`}
                 mediaType={titulo.mediaType}
                 assistido={Boolean(registroPrincipal)}
                 naLista={estadoTitulo.naLista}

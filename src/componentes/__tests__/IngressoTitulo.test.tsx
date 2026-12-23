@@ -1,14 +1,62 @@
 import React from 'react';
+import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { ThemeProvider } from '../../temas/ThemeProvider';
 import * as responsivo from '../../temas/useResponsivo';
-import { IngressoTitulo } from '../IngressoTitulo';
+import { IngressoTitulo, type IngressoTituloProps } from '../IngressoTitulo';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+
+function ingresso(props: Partial<IngressoTituloProps> = {}) {
+  return (
+    <ThemeProvider>
+      <IngressoTitulo
+        mediaType="movie"
+        assistido={false}
+        naLista={false}
+        nota={null}
+        dataTexto={null}
+        temComentario={false}
+        onMarcarAssistido={jest.fn()}
+        onAlternarQueroAssistir={jest.fn()}
+        onDarNotaRapida={jest.fn()}
+        onAbrirNota={jest.fn()}
+        onDesmarcarAssistido={jest.fn()}
+        {...props}
+      />
+    </ThemeProvider>
+  );
+}
+
+function transformCanhoto() {
+  return StyleSheet.flatten(screen.getByTestId('canhoto-ingresso').props.style).transform;
+}
+
+function usarLayoutEmpilhado() {
+  jest.spyOn(responsivo, 'useResponsivo').mockReturnValue({
+    largura: 390,
+    altura: 844,
+    ehDesktop: false,
+    ehTelaLarga: false,
+  });
+}
+
+/** Substitui `Animated.timing` por uma animação que termina assim que começa. */
+function espiarAnimacao() {
+  jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+  return jest.spyOn(Animated, 'timing').mockImplementation(
+    () =>
+      ({
+        start: (fim?: (resultado: { finished: boolean }) => void) =>
+          fim?.({ finished: true }),
+        stop: () => {},
+      }) as Animated.CompositeAnimation,
+  );
+}
 
 describe('IngressoTitulo', () => {
   beforeEach(async () => {
@@ -79,7 +127,7 @@ describe('IngressoTitulo', () => {
     expect(onAlternarQueroAssistir).toHaveBeenCalledTimes(2);
   });
 
-  test('st2 e st3 exibem carimbo ASSISTIDO, estrelas inline, canhoto DE 10 e confirmação ao desmarcar', async () => {
+  test('st2 e st3 exibem carimbo VISTO, estrelas inline, canhoto DE 10 e confirmação ao desmarcar', async () => {
     const onDarNotaRapida = jest.fn();
     const onAbrirNota = jest.fn();
     const onDesmarcarAssistido = jest.fn().mockResolvedValue(undefined);
@@ -102,7 +150,7 @@ describe('IngressoTitulo', () => {
       </ThemeProvider>,
     );
 
-    expect(screen.getByText('ASSISTIDO')).toBeTruthy();
+    expect(screen.getByLabelText('Visto')).toBeTruthy();
     expect(screen.getByText('?')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Nota 9' }));
@@ -273,5 +321,105 @@ describe('IngressoTitulo', () => {
     expect(screen.getByLabelText('Enredo: 5 de 5')).toBeTruthy();
     expect(screen.getByLabelText('Atuação: 4 de 5')).toBeTruthy();
     expect(screen.queryByLabelText(/Imagem e som:/)).toBeNull();
+  });
+
+  test.each([null, 9])('assistido (nota %p) carimba e solta o canhoto', async (nota) => {
+    await render(ingresso({ assistido: true, nota, dataTexto: 'Assistido hoje' }));
+
+    expect(screen.getByLabelText('Visto')).toBeTruthy();
+    expect(screen.queryByText('ASSISTIDO')).toBeNull();
+    expect(screen.getByText('Assistido hoje')).toBeTruthy();
+    expect(transformCanhoto()).toEqual([
+      { translateX: 16 },
+      { translateY: 6 },
+      { rotate: '4deg' },
+    ]);
+  });
+
+  test('no layout empilhado o canhoto se solta menos', async () => {
+    usarLayoutEmpilhado();
+
+    await render(ingresso({ assistido: true }));
+
+    expect(transformCanhoto()).toEqual([
+      { translateX: 4 },
+      { translateY: 8 },
+      { rotate: '2.5deg' },
+    ]);
+  });
+
+  test('não assistido não tem carimbo nem rotação', async () => {
+    await render(ingresso());
+
+    expect(screen.queryByTestId('carimbo-visto')).toBeNull();
+    expect(transformCanhoto()).toBeUndefined();
+  });
+
+  test('já assistido na abertura não anima', async () => {
+    const timing = espiarAnimacao();
+
+    await render(ingresso({ assistido: true, nota: 9 }));
+    await act(async () => {});
+
+    expect(timing).not.toHaveBeenCalled();
+  });
+
+  test.each([false, true])(
+    'Já assisti (naLista %p) anima carimbo e canhoto uma vez',
+    async (naLista) => {
+      const timing = espiarAnimacao();
+      const { rerender } = await render(ingresso({ naLista }));
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Já assisti' }));
+      await rerender(ingresso({ assistido: true }));
+      await waitFor(() => expect(timing).toHaveBeenCalledTimes(2));
+
+      await rerender(ingresso({ assistido: true, nota: 9 }));
+      await act(async () => {});
+      expect(timing).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  test('gravação lenta ainda anima quando o dado chega', async () => {
+    jest.useFakeTimers();
+    try {
+      const timing = espiarAnimacao();
+      const { rerender } = await render(ingresso());
+
+      await fireEvent.press(screen.getByRole('button', { name: 'Já assisti' }));
+      await rerender(ingresso({ ocupado: true }));
+      await act(async () => {
+        jest.advanceTimersByTime(5000);
+      });
+      await rerender(ingresso({ assistido: true }));
+      await act(async () => {});
+
+      expect(timing).toHaveBeenCalledTimes(2);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  test('falha ao gravar não deixa a animação para depois', async () => {
+    jest.useFakeTimers();
+    try {
+      const timing = espiarAnimacao();
+      const { rerender } = await render(ingresso());
+
+      // A tela trata o erro: a gravação termina e `assistido` continua falso.
+      await fireEvent.press(screen.getByRole('button', { name: 'Já assisti' }));
+      await rerender(ingresso({ ocupado: true }));
+      await rerender(ingresso());
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      await rerender(ingresso({ assistido: true }));
+      await act(async () => {});
+
+      expect(timing).not.toHaveBeenCalled();
+      expect(screen.getByLabelText('Visto')).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
