@@ -353,6 +353,10 @@ describe('IngressoTitulo', () => {
 
     expect(screen.queryByTestId('carimbo-visto')).toBeNull();
     expect(transformCanhoto()).toBeUndefined();
+    // O picote vertical só ganha altura se a faixa for uma linha.
+    expect(
+      StyleSheet.flatten(screen.getByTestId('picote-ingresso').props.style),
+    ).toMatchObject({ flexDirection: 'row' });
   });
 
   test('já assistido na abertura não anima', async () => {

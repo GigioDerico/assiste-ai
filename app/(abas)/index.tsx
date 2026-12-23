@@ -592,18 +592,21 @@ export default function BuscaScreen() {
                 ]}
               >
                 <View style={estilos.ingressoPosterMobile}>
-                  <Poster
-                    caminho={item.posterOrProfilePath}
-                    largura={52}
-                    altura={78}
-                    raio={8}
-                    textoAlternativo={textoAlternativoItem(item)}
-                  />
-                  {statusAssistido ? (
-                    <View style={estilos.carimboResultadoMobile} pointerEvents="none">
-                      <CarimboVisto tamanho={36} />
-                    </View>
-                  ) : null}
+                  {/* Do tamanho do pôster: a coluna cresce com o texto ao lado. */}
+                  <View>
+                    <Poster
+                      caminho={item.posterOrProfilePath}
+                      largura={52}
+                      altura={78}
+                      raio={8}
+                      textoAlternativo={textoAlternativoItem(item)}
+                    />
+                    {statusAssistido ? (
+                      <View style={estilos.carimboResultadoMobile} pointerEvents="none">
+                        <CarimboVisto tamanho={36} />
+                      </View>
+                    ) : null}
+                  </View>
                 </View>
 
                 <PicoteVertical tamanhoCorte={14} />
@@ -2482,7 +2485,7 @@ const estilos = StyleSheet.create({
   carimboResultadoMobile: {
     position: 'absolute',
     right: 0,
-    bottom: 8,
+    bottom: 0,
   },
   ingressoCorpoMobile: {
     flex: 1,

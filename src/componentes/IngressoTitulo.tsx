@@ -640,6 +640,8 @@ const estilos = StyleSheet.create({
   rasgoEsquerda: { borderLeftWidth: 1 },
   rasgoTopo: { borderTopWidth: 1 },
   faixaPicoteVertical: {
+    // O picote vertical estica pelo eixo cruzado: precisa de uma linha.
+    flexDirection: 'row',
     borderTopWidth: 1,
     borderBottomWidth: 1,
     overflow: 'hidden',
