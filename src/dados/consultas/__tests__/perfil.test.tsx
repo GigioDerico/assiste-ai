@@ -158,3 +158,72 @@ describe('hooks de perfil (profiles.theme e profiles.show_translate)', () => {
     );
   });
 });
+
+describe('gêneros favoritos no perfil', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockUseSession.mockReturnValue({
+      sessao: criarSessao(),
+      carregando: false,
+    } as unknown as ReturnType<typeof useSession>);
+  });
+
+  test('lê as duas colunas, grava e atualiza o cache sem perdê-las', async () => {
+    const mockUpsert = jest.fn().mockResolvedValue({ error: null });
+    let linha: Record<string, unknown> = {
+      favorite_genres: ['drama'],
+      genres_prompted_at: null,
+    };
+    mockSupabaseFrom.mockImplementation(() => ({
+      select: jest.fn().mockReturnThis(),
+      eq: jest.fn().mockReturnThis(),
+      maybeSingle: jest.fn(async () => ({ data: linha, error: null })),
+      upsert: mockUpsert,
+    }));
+
+    let atualizar!: ReturnType<typeof useAtualizarPerfil>['mutateAsync'];
+
+    function Captura() {
+      const perfil = usePerfil();
+      atualizar = useAtualizarPerfil().mutateAsync;
+      return (
+        <Text testID="generos">
+          {`${perfil.favoriteGenres.join(',')}|${perfil.genresPromptedAt ?? 'nunca'}`}
+        </Text>
+      );
+    }
+
+    await render(
+      <QueryClientProvider client={criarQueryClientTeste()}>
+        <ThemeProvider>
+          <Captura />
+        </ThemeProvider>
+      </QueryClientProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('generos').props.children).toBe('drama|nunca'),
+    );
+
+    linha = { favorite_genres: ['acao'], genres_prompted_at: '2026-12-23T10:00:00Z' };
+    await act(async () => {
+      await atualizar({
+        favoriteGenres: ['acao'],
+        genresPromptedAt: '2026-12-23T10:00:00Z',
+      });
+    });
+
+    expect(mockUpsert).toHaveBeenCalledWith(
+      {
+        id: 'user-123',
+        favorite_genres: ['acao'],
+        genres_prompted_at: '2026-12-23T10:00:00Z',
+      },
+      { onConflict: 'id' },
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('generos').props.children).toBe(
+        'acao|2026-12-23T10:00:00Z',
+      ),
+    );
+  });
+});

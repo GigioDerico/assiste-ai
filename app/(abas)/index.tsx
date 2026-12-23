@@ -36,6 +36,7 @@ import {
   useBuscaComFiltros,
   useBuscaPorNomeSubmetida,
   useLancamentosSemana,
+  useParaVoce,
   useVistosPorUltimo,
 } from '../../src/dados/consultas/busca';
 import { useQueroAssistir } from '../../src/dados/consultas/listas';
@@ -334,6 +335,9 @@ export default function BuscaScreen() {
   const queroAssistir = useQueroAssistir();
   const acoesCard = useAcoesCardTitulo();
   const { estadoTitulos } = acoesCard;
+  const sugestoes = useParaVoce(estadoTitulos.mapaEstados);
+  // Sem os estados ainda, a faixa mostraria o que a pessoa já viu.
+  const itensParaVoce = estadoTitulos.isLoading ? [] : sugestoes;
 
   const chaveBuscaAtiva = useMemo(() => {
     if (!buscaAtiva) return null;
@@ -1042,6 +1046,51 @@ export default function BuscaScreen() {
             })}
           </CarrosselHorizontal>
         )}
+
+        {itensParaVoce.length > 0 ? (
+          <CarrosselHorizontal
+            titulo="Para você"
+            subtitulo="Sugestões dos seus gêneros favoritos, sem o que você já viu ou quer ver."
+            estiloTitulo={estiloTituloSecao}
+            gap={ehDesktop ? 16 : 12}
+          >
+            {itensParaVoce.map((item) => {
+              const tipoRotulo = item.kind === 'tv' ? 'Série' : 'Filme';
+              const subtituloCurto = item.year
+                ? `${tipoRotulo} · ${item.year}`
+                : tipoRotulo;
+              const acoesItem =
+                item.kind === 'movie' || item.kind === 'tv'
+                  ? acoesCard.construirAcoesCard({
+                      mediaType: item.kind,
+                      tmdbId: item.id,
+                      title: item.title,
+                      year: item.year,
+                      posterPath: item.posterOrProfilePath,
+                    })
+                  : null;
+
+              return (
+                <View
+                  key={`para-voce-${item.kind}-${item.id}`}
+                  style={{ width: larguraCarrossel, alignSelf: 'stretch' }}
+                >
+                  <CardPoster
+                    titulo={item.title}
+                    subtitulo={subtituloCurto}
+                    posterPath={item.posterOrProfilePath}
+                    acoesCard={acoesItem}
+                    notaTmdb={item.tmdbVoteAverage}
+                    notaImdb={item.imdbRating}
+                    notaAssisteAi={item.assisteAiRating}
+                    accessibilityLabel={`${item.title}. ${subtituloCurto}. Abrir página`}
+                    onPress={() => router.push(rotaParaItem(item))}
+                  />
+                </View>
+              );
+            })}
+          </CarrosselHorizontal>
+        ) : null}
 
         {itensProximasAtracoes.length > 0 ? (
           <View style={estilos.blocoSecao}>

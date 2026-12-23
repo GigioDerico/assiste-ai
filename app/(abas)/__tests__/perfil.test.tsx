@@ -19,6 +19,10 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
+const mockPush = jest.fn();
+
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+
 jest.mock('react-native-safe-area-context', () => {
   const React = require('react');
   const { View } = require('react-native');
@@ -119,6 +123,8 @@ describe('Tela de Perfil (app/(abas)/perfil.tsx)', () => {
       nomeExibicao: 'Giorgio',
       inicial: 'G',
       email: 'giorgio@exemplo.com',
+      favoriteGenres: ['drama', 'terror'],
+      genresPromptedAt: '2026-12-23T10:00:00Z',
       carregado: true,
       isLoading: false,
       isError: false,
@@ -191,6 +197,19 @@ describe('Tela de Perfil (app/(abas)/perfil.tsx)', () => {
     expect(mockSair).toHaveBeenCalledTimes(1);
   });
 
+  test('mostra os gêneros favoritos e abre a edição', async () => {
+    await render(
+      <ThemeProvider>
+        <PerfilScreen />
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByText('Drama')).toBeTruthy();
+    expect(screen.getByText('Terror')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Editar gêneros' }));
+    expect(mockPush).toHaveBeenCalledWith('/generos');
+  });
+
   test('exibe foto existente e permite remover foto de avatar', async () => {
     mockUsePerfil.mockReturnValue({
       theme: 'neutro',
@@ -202,6 +221,8 @@ describe('Tela de Perfil (app/(abas)/perfil.tsx)', () => {
       nomeExibicao: 'Giorgio',
       inicial: 'G',
       email: 'giorgio@exemplo.com',
+      favoriteGenres: ['drama', 'terror'],
+      genresPromptedAt: '2026-12-23T10:00:00Z',
       carregado: true,
       isLoading: false,
       isError: false,

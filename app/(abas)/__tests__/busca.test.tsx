@@ -9,6 +9,7 @@ import {
   type DestaquesSemana,
   useBuscaComFiltros,
   useBuscaPorNomeSubmetida,
+  useParaVoce,
   useLancamentosSemana,
   useVistosPorUltimo,
 } from '../../../src/dados/consultas/busca';
@@ -52,6 +53,7 @@ jest.mock('../../../src/dados/consultas/busca', () => ({
   useBuscaComFiltros: jest.fn(),
   useLancamentosSemana: jest.fn(),
   useVistosPorUltimo: jest.fn(),
+  useParaVoce: jest.fn(() => []),
 }));
 
 jest.mock('../../../src/dados/consultas/listas', () => ({
@@ -277,6 +279,16 @@ describe('Tela 2 · Bilheteria e Buscar (app/(abas)/index.tsx)', () => {
 
     await fireEvent.press(screen.getByText('Oppenheimer'));
     expect(mockPush).toHaveBeenCalledWith('/titulo/filme/872585');
+  });
+
+  test('mostra a faixa Para você só quando há sugestões', async () => {
+    await renderizarBusca();
+    expect(screen.queryByText('Para você')).toBeNull();
+
+    (useParaVoce as jest.Mock).mockReturnValue([ITENS_BUSCA[1]]);
+    await renderizarBusca();
+    expect(screen.getByText('Para você')).toBeTruthy();
+    (useParaVoce as jest.Mock).mockReturnValue([]);
   });
 
   test('exibe Próximas atrações no fim do feed com até 3 títulos e link Ver a Programação', async () => {

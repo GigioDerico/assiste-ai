@@ -101,6 +101,8 @@ describe('Tela 7 · Ajustes (app/(abas)/ajustes.tsx)', () => {
       nomeExibicao: 'Giorgio',
       inicial: 'G',
       email: 'giorgio@exemplo.com',
+      favoriteGenres: [],
+      genresPromptedAt: null,
       carregado: true,
       isLoading: false,
       isError: false,

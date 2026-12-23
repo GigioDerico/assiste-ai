@@ -22,6 +22,8 @@ export interface PreferenciasPerfil {
   displayName: string | null;
   avatarUrl: string | null;
   role: PapelUsuario;
+  favoriteGenres: string[];
+  genresPromptedAt: string | null;
 }
 
 const PERFIL_PADRAO: PreferenciasPerfil = {
@@ -30,6 +32,8 @@ const PERFIL_PADRAO: PreferenciasPerfil = {
   displayName: null,
   avatarUrl: null,
   role: 'critic',
+  favoriteGenres: [],
+  genresPromptedAt: null,
 };
 
 function normalizarPapel(valor: string | null | undefined): PapelUsuario {
@@ -63,7 +67,9 @@ export function usePerfil() {
 
       const { data, error } = await supabase
         .from('profiles')
-        .select('theme, show_translate, display_name, avatar_url, role')
+        .select(
+          'theme, show_translate, display_name, avatar_url, role, favorite_genres, genres_prompted_at',
+        )
         .eq('id', userId)
         .maybeSingle();
 
@@ -88,6 +94,8 @@ export function usePerfil() {
             ? data.avatar_url.trim()
             : null,
         role: normalizarPapel(data.role),
+        favoriteGenres: data.favorite_genres ?? [],
+        genresPromptedAt: data.genres_prompted_at ?? null,
       };
     },
     enabled: Boolean(userId),
@@ -102,6 +110,8 @@ export function usePerfil() {
     displayName: dados.displayName,
     avatarUrl: dados.avatarUrl,
     role: dados.role,
+    favoriteGenres: dados.favoriteGenres,
+    genresPromptedAt: dados.genresPromptedAt,
     ehDiretor: dados.role === 'director',
     nomeExibicao,
     inicial: obterInicialUsuario(nomeExibicao),
@@ -148,6 +158,8 @@ export function useAtualizarPerfil() {
       showTranslate?: boolean;
       displayName?: string | null;
       avatarUrl?: string | null;
+      favoriteGenres?: string[];
+      genresPromptedAt?: string;
     }) => {
       if (params.theme) {
         await definirTema(params.theme);
@@ -164,6 +176,8 @@ export function useAtualizarPerfil() {
         show_translate?: boolean;
         display_name?: string | null;
         avatar_url?: string | null;
+        favorite_genres?: string[];
+        genres_prompted_at?: string;
       } = { id: userId };
 
       if (params.theme !== undefined) {
@@ -178,6 +192,12 @@ export function useAtualizarPerfil() {
       }
       if (params.avatarUrl !== undefined) {
         payload.avatar_url = params.avatarUrl;
+      }
+      if (params.favoriteGenres !== undefined) {
+        payload.favorite_genres = params.favoriteGenres;
+      }
+      if (params.genresPromptedAt !== undefined) {
+        payload.genres_prompted_at = params.genresPromptedAt;
       }
 
       const { error } = await supabase
@@ -204,6 +224,8 @@ export function useAtualizarPerfil() {
         avatarUrl:
           params.avatarUrl !== undefined ? params.avatarUrl : (atual?.avatarUrl ?? null),
         role: atual?.role ?? 'critic',
+        favoriteGenres: params.favoriteGenres ?? atual?.favoriteGenres ?? [],
+        genresPromptedAt: params.genresPromptedAt ?? atual?.genresPromptedAt ?? null,
       }));
       await queryClient.invalidateQueries({ queryKey: ['perfil', userId] });
     },
@@ -249,6 +271,8 @@ export function useAtualizarAvatar() {
         displayName: atual?.displayName ?? null,
         avatarUrl: urlPublica,
         role: atual?.role ?? 'critic',
+        favoriteGenres: atual?.favoriteGenres ?? [],
+        genresPromptedAt: atual?.genresPromptedAt ?? null,
       }));
       await queryClient.invalidateQueries({ queryKey: ['perfil', userId] });
     },
@@ -289,6 +313,8 @@ export function useRemoverAvatar() {
         displayName: atual?.displayName ?? null,
         avatarUrl: null,
         role: atual?.role ?? 'critic',
+        favoriteGenres: atual?.favoriteGenres ?? [],
+        genresPromptedAt: atual?.genresPromptedAt ?? null,
       }));
       await queryClient.invalidateQueries({ queryKey: ['perfil', userId] });
     },

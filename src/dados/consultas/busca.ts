@@ -8,16 +8,20 @@ import {
   type ItemBusca,
   type RespostaBuscaTmdb,
 } from '../../dominio/busca';
-import { obterIdsTmdbPorGeneros } from '../../dominio/generos';
+import { montarFaixaParaVoce, obterIdsTmdbPorGeneros } from '../../dominio/generos';
+import type { MapaEstadosUsuario } from '../../dominio/listas';
 import type { Database } from '../../tipos/database';
 import { chamarFuncao } from '../funcoes';
 import { useSession } from '../sessao';
 import { supabase } from '../supabase';
+import { usePerfil } from './perfil';
 
 const ATRASO_DEBOUNCE_PADRAO_MS = 300;
 const TEMPO_CACHE_BUSCA_MS = 60_000;
 const TEMPO_CACHE_LANCAMENTOS_MS = 1_800_000;
 const LIMITE_VISTOS_POR_ULTIMO = 20;
+const LIMITE_PARA_VOCE = 20;
+const TEMPO_CACHE_PARA_VOCE_MS = 3_600_000;
 
 interface RequisicaoBuscaTmdb {
   action: 'search';
@@ -47,6 +51,7 @@ interface RequisicaoDiscoverTmdb {
   dateFrom?: string;
   dateTo?: string;
   topRated: boolean;
+  genreMode?: 'any';
   page: number;
 }
 
@@ -339,4 +344,44 @@ export function useBuscaComFiltros(parametrosAtivos: ParametrosBuscaFiltros | nu
     enabled: parametrosAtivos !== null,
     staleTime: TEMPO_CACHE_BUSCA_MS,
   });
+}
+
+/**
+ * Faixa "Para você": títulos populares de qualquer gênero favorito, sem os já
+ * assistidos ou em Quero assistir. Erro ou nenhum gênero devolvem lista vazia.
+ */
+export function useParaVoce(estados: MapaEstadosUsuario): ItemBusca[] {
+  const { sessao } = useSession();
+  const { favoriteGenres } = usePerfil();
+  const habilitado = Boolean(sessao?.user?.id) && favoriteGenres.length > 0;
+
+  const opcoes = (page: number, enabled: boolean) => ({
+    queryKey: ['para-voce', favoriteGenres, page],
+    enabled,
+    staleTime: TEMPO_CACHE_PARA_VOCE_MS,
+    retry: 0,
+    queryFn: () => {
+      const ids = obterIdsTmdbPorGeneros(favoriteGenres);
+      return chamarFuncao<RequisicaoDiscoverTmdb, RespostaBuscaTmdb>('tmdb', {
+        action: 'discover',
+        filter: 'all',
+        genreMode: 'any',
+        ...ids,
+        topRated: false,
+        page,
+      });
+    },
+  });
+  const montar = (resultados: ItemBusca[] = []) =>
+    montarFaixaParaVoce(resultados, estados, LIMITE_PARA_VOCE);
+
+  const primeira = useQuery<RespostaBuscaTmdb, Error>(opcoes(1, habilitado));
+  const faixa = montar(primeira.data?.results);
+  // Tudo já conhecido na primeira página: tenta a segunda uma única vez.
+  const segunda = useQuery<RespostaBuscaTmdb, Error>(
+    opcoes(2, habilitado && Boolean(primeira.data) && faixa.length === 0),
+  );
+
+  if (!habilitado) return [];
+  return faixa.length > 0 ? faixa : montar(segunda.data?.results);
 }

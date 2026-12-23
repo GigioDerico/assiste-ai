@@ -110,6 +110,8 @@ export type Database = {
           avatar_url: string | null;
           created_at: string;
           display_name: string | null;
+          favorite_genres: string[];
+          genres_prompted_at: string | null;
           id: string;
           role: string;
           show_translate: boolean;
@@ -120,6 +122,8 @@ export type Database = {
           avatar_url?: string | null;
           created_at?: string;
           display_name?: string | null;
+          favorite_genres?: string[];
+          genres_prompted_at?: string | null;
           id: string;
           role?: string;
           show_translate?: boolean;
@@ -129,6 +133,8 @@ export type Database = {
           avatar_url?: string | null;
           created_at?: string;
           display_name?: string | null;
+          favorite_genres?: string[];
+          genres_prompted_at?: string | null;
           id?: string;
           role?: string;
           show_translate?: boolean;
