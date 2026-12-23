@@ -27,6 +27,7 @@ const item = (extra: Partial<ItemFeed> = {}): ItemFeed => ({
   updatedAt: new Date(Date.now() - 2 * 3600 * 1000).toISOString(),
   title: 'Dark',
   posterPath: null,
+  grupo: 'Terror',
   ...extra,
 });
 
@@ -50,7 +51,7 @@ const abrir = () =>
 
 beforeEach(() => jest.clearAllMocks());
 
-test('mostra pessoa, episódio e tempo; pôster e foto abrem o título', async () => {
+test('mostra pessoa, título e tempo; o cartão abre o título', async () => {
   feed({
     itens: [
       item(),
@@ -66,12 +67,12 @@ test('mostra pessoa, episódio e tempo; pôster e foto abrem o título', async (
   });
   await abrir();
 
-  for (const texto of ['Na sala agora', 'Bia', 'T2 E5', 'Caio', 'Filme']) {
+  for (const texto of ['Na sala agora', 'Bia', 'Dark', 'Caio', 'Duna']) {
     expect(screen.getByText(texto)).toBeTruthy();
   }
-  expect(screen.getAllByText('há 2 h')).toHaveLength(2);
+  expect(screen.getAllByText(/há 2 h/)).toHaveLength(2);
   await fireEvent.press(screen.getByRole('button', { name: 'Abrir Dark' }));
-  await fireEvent.press(screen.getByRole('button', { name: 'Ver o que Caio assiste' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Abrir Duna' }));
   expect(mockPush.mock.calls).toEqual([['/titulo/serie/1'], ['/titulo/filme/2']]);
 });
 
@@ -91,10 +92,10 @@ test('o tempo acompanha a hora da última leitura', async () => {
   expect(screen.getByText('há 3 h')).toBeTruthy();
 });
 
-test('sem ninguém o bloco some', async () => {
+test('sem ninguém avisa que a sala está vazia', async () => {
   feed({});
   await abrir();
-  expect(screen.queryByText('Na sala agora')).toBeNull();
+  expect(screen.getByText(/Ninguém dos seus grupos/)).toBeTruthy();
 });
 
 test('falha mostra Tentar novamente', async () => {

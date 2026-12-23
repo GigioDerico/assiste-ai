@@ -90,7 +90,7 @@ export default function AbasLayout() {
               },
           tabBarLabelStyle: {
             fontFamily: tema.fonte.textoSemi,
-            fontSize: 12,
+            fontSize: 11,
             fontWeight: '600',
           },
         }}

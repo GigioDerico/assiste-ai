@@ -3,12 +3,14 @@ import {
   lerMensagem,
   podeEditar,
   separarGrupos,
+  iniciaisDoGrupo,
+  horaDaLista,
   validarNomeGrupo,
 } from '../conversa';
 
 test('validarNomeGrupo exige de 3 a 60 caracteres', () => {
   expect(validarNomeGrupo('  ab  ')).toBeTruthy();
-  expect(validarNomeGrupo('a'.repeat(61))).toBeTruthy();
+  expect(validarNomeGrupo('a'.repeat(41))).toBeTruthy();
   expect(validarNomeGrupo(' Terror ')).toBeNull();
 });
 
@@ -68,7 +70,7 @@ test('podeEditar: só o autor, até 15 minutos, e não apagada', () => {
   expect(podeEditar({ ...msg, apagada: true }, 'u', base)).toBe(false);
 });
 
-test('separarGrupos: cada grupo em uma lista só, meus pelo mais recente', () => {
+test('separarGrupos: pendentes só os meus, meus pela última mensagem', () => {
   const g = (id: string, extra: object = {}) => ({
     id,
     criadoPor: 'outro',
@@ -77,24 +79,38 @@ test('separarGrupos: cada grupo em uma lista só, meus pelo mais recente', () =>
     ultimaEm: null as string | null,
     ...extra,
   });
-  const lista = [
-    g('quieto', { souMembro: true }),
-    g('antigo', { souMembro: true, ultimaEm: '2026-12-20T10:00:00Z' }),
-    g('recente', { souMembro: true, ultimaEm: '2026-12-23T10:00:00Z' }),
-    g('livre'),
-    g('meuPendente', { aprovado: false, souMembro: true, criadoPor: 'eu' }),
-    g('alheioPendente', { aprovado: false }),
-  ];
   const ids = (l: { id: string }[]) => l.map((x) => x.id);
+  const r = separarGrupos(
+    [
+      g('quieto', { souMembro: true }),
+      g('antigo', { souMembro: true, ultimaEm: '2026-12-20T10:00:00Z' }),
+      g('recente', { souMembro: true, ultimaEm: '2026-12-23T10:00:00Z' }),
+      g('livre'),
+      g('meuPendente', { aprovado: false, souMembro: true, criadoPor: 'eu' }),
+      g('alheioPendente', { aprovado: false }),
+    ],
+    'eu',
+  );
+  expect(ids(r.meus)).toEqual(['recente', 'antigo', 'quieto']);
+  expect(ids(r.explorar)).toEqual(['livre']);
+  expect(ids(r.pendentes)).toEqual(['meuPendente']);
+});
 
-  const comum = separarGrupos(lista, 'eu', false);
-  expect(ids(comum.meus)).toEqual(['recente', 'antigo', 'quieto', 'meuPendente']);
-  expect(ids(comum.explorar)).toEqual(['livre']);
-  expect(ids(comum.pendentes)).toEqual([]);
+test('iniciaisDoGrupo ignora preposições', () => {
+  expect(iniciaisDoGrupo('Noite de terror')).toBe('NT');
+  expect(iniciaisDoGrupo('Fãs de Ruptura')).toBe('FR');
+  expect(iniciaisDoGrupo('Nacionais')).toBe('NA');
+});
 
-  const diretor = separarGrupos(lista, 'eu', true);
-  expect(ids(diretor.meus)).toEqual(['recente', 'antigo', 'quieto']);
-  expect(ids(diretor.pendentes)).toEqual(['meuPendente', 'alheioPendente']);
+test('horaDaLista: hora, ontem, dia da semana e data', () => {
+  // Datas locais, para não depender do fuso da máquina.
+  const agora = new Date(2026, 11, 23, 22, 0);
+  const em = (dia: number, h = 9, m = 5) => new Date(2026, 11, dia, h, m).toISOString();
+  expect(horaDaLista(em(23, 21, 40), agora)).toBe('21:40');
+  expect(horaDaLista(em(23), agora)).toBe('09:05');
+  expect(horaDaLista(em(22, 23, 59), agora)).toBe('ontem');
+  expect(horaDaLista(em(21), agora)).toBe('seg.');
+  expect(horaDaLista(em(10), agora)).toBe('10 de dez.');
 });
 
 test('juntarMensagens: o histórico relido vale mais que a cópia ao vivo', () => {

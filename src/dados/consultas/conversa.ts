@@ -29,6 +29,16 @@ export interface Grupo {
   ultimaTexto: string | null;
   ultimaAutor: string | null;
   ultimaEm: string | null;
+  ultimaAutorId: string | null;
+  descricao: string | null;
+  entrada: 'open' | 'approval';
+  criadoEm: string;
+  naoLidas: number;
+  /** Já pedi para entrar. */
+  pedi: boolean;
+  /** Pedidos esperando resposta; só o dono recebe o número. */
+  pedidos: number;
+  amostra: { nome: string; avatarUrl: string | null }[];
 }
 
 const SEM_GRUPOS: Grupo[] = [];
@@ -60,6 +70,14 @@ export function useGrupos() {
         ultimaTexto: g.ultima_texto ?? null,
         ultimaAutor: g.ultima_autor ?? null,
         ultimaEm: g.ultima_em ?? null,
+        ultimaAutorId: g.ultima_autor_id ?? null,
+        descricao: g.descricao ?? null,
+        entrada: g.entrada === 'approval' ? 'approval' : 'open',
+        criadoEm: g.criado_em ?? '',
+        naoLidas: Number(g.nao_lidas ?? 0),
+        pedi: Boolean(g.pedi),
+        pedidos: Number(g.pedidos ?? 0),
+        amostra: g.amostra ?? [],
       }));
     },
   });
@@ -112,8 +130,32 @@ export function useMembrosGrupo(id: string | null) {
 
 export interface NovoGrupo {
   nome: string;
-  mediaType: 'movie' | 'tv';
-  tmdbId: number;
+  descricao: string;
+  entrada: 'open' | 'approval';
+  titulo: { mediaType: 'movie' | 'tv'; tmdbId: number } | null;
+}
+
+/** Pedidos para entrar; o banco só devolve algo ao dono do grupo. */
+export function usePedidosGrupo(id: string | null) {
+  const consulta = useQuery<MembroGrupo[]>({
+    queryKey: ['grupos', 'pedidos', id],
+    enabled: Boolean(id),
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('pedidos_do_grupo', {
+        p_id: id as string,
+      });
+      if (error) {
+        throw error;
+      }
+      return (data ?? []).map((m) => ({
+        userId: m.user_id,
+        nome: m.display_name,
+        avatarUrl: m.avatar_url,
+      }));
+    },
+  });
+
+  return { pedidos: consulta.data ?? SEM_MEMBROS };
 }
 
 export function useAcoesGrupo() {
@@ -127,15 +169,40 @@ export function useAcoesGrupo() {
   }
 
   return {
-    criar: async ({ nome, mediaType, tmdbId }: NovoGrupo) => {
+    criar: async ({ nome, descricao, entrada, titulo }: NovoGrupo) => {
       // A chave estrangeira pede o título já salvo no app.
-      await garantirTitulo({ mediaType, tmdbId });
+      if (titulo) {
+        await garantirTitulo(titulo);
+      }
       await fazer(
-        supabase
-          .from('chat_groups')
-          .insert({ name: nome, media_type: mediaType, tmdb_id: tmdbId }),
+        supabase.from('chat_groups').insert({
+          name: nome,
+          description: descricao || null,
+          entry: entrada,
+          media_type: titulo?.mediaType ?? null,
+          tmdb_id: titulo?.tmdbId ?? null,
+        }),
       );
     },
+    pedir: (id: string) =>
+      fazer(supabase.from('chat_join_requests').insert({ group_id: id })),
+    cancelarPedido: (id: string) =>
+      fazer(
+        supabase
+          .from('chat_join_requests')
+          .delete()
+          .eq('group_id', id)
+          .eq('user_id', userId),
+      ),
+    responder: (grupoId: string, usuarioId: string, aceitar: boolean) =>
+      fazer(
+        supabase.rpc('responder_pedido', {
+          p_grupo: grupoId,
+          p_usuario: usuarioId,
+          p_aceitar: aceitar,
+        }),
+      ),
+    marcarLido: (id: string) => fazer(supabase.rpc('marcar_lido', { p_id: id })),
     entrar: (id: string) =>
       fazer(supabase.from('chat_group_members').insert({ group_id: id })),
     sair: (id: string) =>

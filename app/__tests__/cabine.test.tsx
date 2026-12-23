@@ -49,6 +49,9 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
+jest.mock('../../src/componentes/CabineGrupos', () => ({
+  CabineGrupos: () => null,
+}));
 jest.mock('../../src/dados/consultas/perfil', () => ({
   usePerfil: jest.fn(),
 }));

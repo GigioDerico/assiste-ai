@@ -18,7 +18,7 @@ export function GruposDoTitulo({
   const { tema } = useTema();
   const router = useRouter();
   const { grupos } = useGrupos();
-  const { entrar } = useAcoesGrupo();
+  const { entrar, pedir } = useAcoesGrupo();
   const [falhou, setFalhou] = useState(false);
   const salas = grupos.filter(
     (g) => g.aprovado && g.mediaType === mediaType && g.tmdbId === tmdbId,
@@ -35,6 +35,10 @@ export function GruposDoTitulo({
     setFalhou(false);
     try {
       if (!g.souMembro) {
+        if (g.entrada === 'approval') {
+          await pedir(g.id);
+          return;
+        }
         await entrar(g.id);
       }
       router.push(`/grupo/${g.id}` as never);
@@ -54,14 +58,24 @@ export function GruposDoTitulo({
               {g.membros} {g.membros === 1 ? 'membro' : 'membros'}
             </Text>
           </View>
-          <Botao
-            titulo={g.souMembro ? 'Abrir' : 'Entrar'}
-            accessibilityLabel={`${g.souMembro ? 'Abrir' : 'Entrar na'} sala ${g.nome}`}
-            variante="secundario"
-            onPress={() => {
-              void abrir(g);
-            }}
-          />
+          {!g.souMembro && g.entrada === 'approval' && g.pedi ? (
+            <Text style={suave}>Pedido enviado</Text>
+          ) : (
+            <Botao
+              titulo={
+                g.souMembro
+                  ? 'Abrir'
+                  : g.entrada === 'approval'
+                    ? 'Pedir para entrar'
+                    : 'Entrar'
+              }
+              accessibilityLabel={`${g.souMembro ? 'Abrir' : 'Entrar na'} sala ${g.nome}`}
+              variante="secundario"
+              onPress={() => {
+                void abrir(g);
+              }}
+            />
+          )}
         </View>
       ))}
       {falhou ? <Text style={texto}>Não foi possível entrar agora.</Text> : null}

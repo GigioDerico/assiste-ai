@@ -29,6 +29,8 @@ jest.mock('react-native-safe-area-context', () => ({
   SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
 }));
 jest.mock('../../src/dados/consultas/conversa', () => ({
+  useAcoesGrupo: () => ({ marcarLido: jest.fn().mockResolvedValue(undefined) }),
+  usePedidosGrupo: () => ({ pedidos: [] }),
   useGrupos: jest.fn(),
   useMembrosGrupo: jest.fn(),
   useSalaGrupo: jest.fn(),

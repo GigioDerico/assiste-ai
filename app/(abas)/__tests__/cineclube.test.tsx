@@ -7,7 +7,6 @@ import {
   type Grupo,
 } from '../../../src/dados/consultas/conversa';
 import { useBusca } from '../../../src/dados/consultas/busca';
-import { usePerfil } from '../../../src/dados/consultas/perfil';
 import { ThemeProvider } from '../../../src/temas/ThemeProvider';
 import CineclubeScreen from '../cineclube';
 
@@ -29,7 +28,6 @@ jest.mock('../../../src/dados/consultas/conversa', () => ({
   useAcoesGrupo: jest.fn(),
 }));
 jest.mock('../../../src/dados/consultas/busca', () => ({ useBusca: jest.fn() }));
-jest.mock('../../../src/dados/consultas/perfil', () => ({ usePerfil: jest.fn() }));
 jest.mock('../../../src/dados/sessao', () => ({
   useSession: () => ({ sessao: { user: { id: 'eu' } } }),
 }));
@@ -40,6 +38,8 @@ const acoes = {
   sair: jest.fn(),
   aprovar: jest.fn().mockResolvedValue(undefined),
   apagar: jest.fn().mockResolvedValue(undefined),
+  pedir: jest.fn().mockResolvedValue(undefined),
+  cancelarPedido: jest.fn().mockResolvedValue(undefined),
 };
 const grupo = (extra: Partial<Grupo> = {}): Grupo => ({
   id: 'g1',
@@ -56,10 +56,18 @@ const grupo = (extra: Partial<Grupo> = {}): Grupo => ({
   ultimaTexto: null,
   ultimaAutor: null,
   ultimaEm: null,
+  ultimaAutorId: null,
+  descricao: null,
+  entrada: 'open',
+  criadoEm: new Date().toISOString(),
+  naoLidas: 0,
+  pedi: false,
+  pedidos: 0,
+  amostra: [],
   ...extra,
 });
 
-async function abrir(grupos: Grupo[], ehDiretor = false) {
+async function abrir(grupos: Grupo[]) {
   (useGrupos as jest.Mock).mockReturnValue({
     grupos,
     isLoading: false,
@@ -67,7 +75,6 @@ async function abrir(grupos: Grupo[], ehDiretor = false) {
     refetch: jest.fn(),
   });
   (useAcoesGrupo as jest.Mock).mockReturnValue(acoes);
-  (usePerfil as jest.Mock).mockReturnValue({ ehDiretor });
   (useBusca as jest.Mock).mockReturnValue({
     data: [
       { kind: 'person', id: 9, title: 'Alguém', year: null },
@@ -83,77 +90,84 @@ async function abrir(grupos: Grupo[], ehDiretor = false) {
 
 beforeEach(() => jest.clearAllMocks());
 
-test('o grupo precisa de um título e de um nome válido', async () => {
+const apertar = async (nome: string) => {
+  await act(async () => {
+    await fireEvent.press(screen.getByRole('button', { name: nome }));
+  });
+};
+
+test('cria pelo diálogo, com título opcional e nome válido', async () => {
   await abrir([]);
-  const criarGrupo = async () => {
-    await act(async () => {
-      await fireEvent.press(screen.getByRole('button', { name: 'Criar grupo' }));
-    });
-  };
-  await fireEvent.changeText(screen.getByLabelText('Nome do grupo'), ' Terror ');
-  await criarGrupo();
-  expect(acoes.criar).not.toHaveBeenCalled();
-  expect(screen.getByText('Escolha o filme ou a série do grupo.')).toBeTruthy();
-
-  await fireEvent.changeText(screen.getByLabelText('Filme ou série'), 'dark');
-  expect(screen.queryByText(/Alguém/)).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: 'Escolher Dark' }));
+  await apertar('Criar grupo');
   await fireEvent.changeText(screen.getByLabelText('Nome do grupo'), 'ab');
-  await criarGrupo();
-  expect(screen.getByText('O nome precisa ter de 3 a 60 caracteres.')).toBeTruthy();
+  await apertar('Enviar para aprovação');
+  expect(screen.getByText('O nome precisa ter de 3 a 40 caracteres.')).toBeTruthy();
+  expect(acoes.criar).not.toHaveBeenCalled();
 
   await fireEvent.changeText(screen.getByLabelText('Nome do grupo'), ' Terror ');
-  await criarGrupo();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Com aprovação' }));
+  await apertar('Enviar para aprovação');
   expect(acoes.criar).toHaveBeenCalledWith({
     nome: 'Terror',
-    mediaType: 'tv',
-    tmdbId: 70523,
+    descricao: '',
+    entrada: 'approval',
+    titulo: null,
+  });
+
+  await apertar('Criar grupo');
+  await fireEvent.changeText(screen.getByLabelText('Filme ou série'), 'dark');
+  expect(screen.queryByText(/Alguém/)).toBeNull();
+  await apertar('Escolher Dark');
+  await fireEvent.changeText(screen.getByLabelText('Nome do grupo'), 'Fãs');
+  await apertar('Enviar para aprovação');
+  expect(acoes.criar).toHaveBeenLastCalledWith({
+    nome: 'Fãs',
+    descricao: '',
+    entrada: 'open',
+    titulo: { mediaType: 'tv', tmdbId: 70523 },
   });
 });
 
-test('o grupo mostra o título a que pertence', async () => {
-  await abrir([grupo({ aprovado: true })]);
-  expect(screen.getByText('Dark')).toBeTruthy();
+test('Meus grupos mostra a última mensagem, não lidas e pedidos', async () => {
+  await abrir([
+    grupo({
+      aprovado: true,
+      souMembro: true,
+      ultimaTexto: 'que final!',
+      ultimaAutor: 'Bia',
+      ultimaEm: new Date().toISOString(),
+      naoLidas: 3,
+      pedidos: 1,
+    }),
+  ]);
+  expect(screen.getByText('Bia: que final!')).toBeTruthy();
+  expect(screen.getByText('3')).toBeTruthy();
+  expect(screen.getByText('1 pedido para entrar')).toBeTruthy();
 });
 
-test('pendente mostra Aguardando aprovação e só o Diretor aprova', async () => {
-  await abrir([grupo({ criadoPor: 'eu', souMembro: true })]);
-  expect(screen.getByText(/Aguardando aprovação/)).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Aprovar Terror' })).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Abrir Terror' })).toBeNull();
+test('Explorar: aberto entra, com aprovação pede', async () => {
+  await abrir([
+    grupo({ aprovado: true }),
+    grupo({ id: 'g2', nome: 'Séries', aprovado: true, entrada: 'approval' }),
+    grupo({ id: 'g3', nome: 'Anime', aprovado: true, entrada: 'approval', pedi: true }),
+  ]);
+  await apertar('Entrar: Terror');
+  expect(acoes.entrar).toHaveBeenCalledWith('g1');
+  await apertar('Pedir para entrar: Séries');
+  expect(acoes.pedir).toHaveBeenCalledWith('g2');
+  await apertar('Pedido enviado: Anime');
+  expect(acoes.cancelarPedido).toHaveBeenCalledWith('g3');
 });
 
-test('Diretor aprova; recusar pede confirmação', async () => {
-  await abrir([grupo()], true);
-  await fireEvent.press(screen.getByRole('button', { name: 'Aprovar Terror' }));
-  expect(acoes.aprovar).toHaveBeenCalledWith('g1');
-  await fireEvent.press(screen.getByRole('button', { name: 'Recusar Terror' }));
-  expect(acoes.apagar).not.toHaveBeenCalled();
-  await fireEvent.press(
-    screen.getByRole('button', { name: 'Confirmar recusa de Terror' }),
-  );
-  expect(acoes.apagar).toHaveBeenCalledWith('g1');
-});
-
-test('separa meus grupos, os para explorar e os pendentes', async () => {
-  await abrir(
-    [
-      grupo({
-        id: 'm',
-        nome: 'Meu',
-        aprovado: true,
-        souMembro: true,
-        ultimaTexto: 'que final!',
-        ultimaAutor: 'Bia',
-        ultimaEm: new Date().toISOString(),
-      }),
-      grupo({ id: 'e', nome: 'Outro', aprovado: true }),
-      grupo({ id: 'p', nome: 'Novo' }),
-    ],
-    true,
-  );
-  expect(screen.getByText('Meus grupos')).toBeTruthy();
-  expect(screen.getByText('Explorar grupos')).toBeTruthy();
+test('Pendentes mostra só os meus e cancelar pede confirmação', async () => {
+  await abrir([
+    grupo({ criadoPor: 'eu', souMembro: true }),
+    grupo({ id: 'g2', nome: 'Alheio' }),
+  ]);
   expect(screen.getByText('Pendentes de aprovação')).toBeTruthy();
-  expect(screen.getByText(/Bia: que final!/)).toBeTruthy();
+  expect(screen.queryByText('Alheio')).toBeNull();
+  await apertar('Cancelar pedido de Terror');
+  expect(acoes.apagar).not.toHaveBeenCalled();
+  await apertar('Confirmar cancelamento de Terror');
+  expect(acoes.apagar).toHaveBeenCalledWith('g1');
 });

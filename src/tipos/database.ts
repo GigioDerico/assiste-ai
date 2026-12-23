@@ -72,6 +72,21 @@ export type Database = {
         };
         Relationships: [];
       };
+      chat_join_requests: {
+        Row: {
+          created_at: string;
+          group_id: string;
+          user_id: string;
+        };
+        Insert: {
+          group_id: string;
+          user_id?: string;
+        };
+        Update: {
+          group_id?: string;
+        };
+        Relationships: [];
+      };
       chat_groups: {
         Row: {
           approved_at: string | null;
@@ -84,6 +99,8 @@ export type Database = {
           tmdb_id: number | null;
         };
         Insert: {
+          description?: string | null;
+          entry?: string;
           media_type?: Database['public']['Enums']['media_type'] | null;
           tmdb_id?: number | null;
           name: string;
@@ -572,6 +589,30 @@ export type Database = {
           user_id: string;
         }[];
       };
+      marcar_lido: {
+        Args: {
+          p_id: string;
+        };
+        Returns: undefined;
+      };
+      pedidos_do_grupo: {
+        Args: {
+          p_id: string;
+        };
+        Returns: {
+          avatar_url: string | null;
+          display_name: string;
+          user_id: string;
+        }[];
+      };
+      responder_pedido: {
+        Args: {
+          p_aceitar: boolean;
+          p_grupo: string;
+          p_usuario: string;
+        };
+        Returns: undefined;
+      };
       membros_do_grupo: {
         Args: {
           p_id: string;
@@ -599,6 +640,14 @@ export type Database = {
           ultima_autor: string | null;
           ultima_em: string | null;
           ultima_texto: string | null;
+          amostra: { nome: string; avatarUrl: string | null }[] | null;
+          criado_em: string;
+          descricao: string | null;
+          entrada: string;
+          nao_lidas: number;
+          pedi: boolean;
+          pedidos: number;
+          ultima_autor_id: string | null;
         }[];
       };
       assistindo_agora_feed: {
@@ -612,6 +661,7 @@ export type Database = {
           media_type: Database['public']['Enums']['media_type'];
           poster_path: string | null;
           season_number: number | null;
+          grupo: string;
           title: string;
           tmdb_id: number;
           updated_at: string;

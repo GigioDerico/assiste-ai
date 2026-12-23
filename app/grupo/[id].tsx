@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   KeyboardAvoidingView,
@@ -19,8 +19,10 @@ import { IconeLapis, IconeLixeira } from '../../src/componentes/Icones';
 import { ShellWeb } from '../../src/componentes/ShellWeb';
 import { Poster } from '../../src/componentes/Poster';
 import {
+  useAcoesGrupo,
   useGrupos,
   useMembrosGrupo,
+  usePedidosGrupo,
   useSalaGrupo,
 } from '../../src/dados/consultas/conversa';
 import { usePerfil } from '../../src/dados/consultas/perfil';
@@ -44,9 +46,25 @@ export default function GrupoScreen() {
       void refetch();
     }
   }, [sala.presentes, refetch]);
+  const acoes = useAcoesGrupo();
+  const { sessao } = useSession();
+  const souDono = Boolean(grupo) && grupo?.criadoPor === sessao?.user?.id;
+  const { pedidos } = usePedidosGrupo(souDono ? (grupo?.id ?? null) : null);
+  const [confirmarSaida, setConfirmarSaida] = useState(false);
+  // Com a sala aberta, o que chega já está lido.
+  const marcarLido = useRef(acoes.marcarLido);
+  useEffect(() => {
+    marcarLido.current = acoes.marcarLido;
+  });
+  const grupoId = grupo?.id;
+  const ultimaId = sala.mensagens[sala.mensagens.length - 1]?.id;
+  useEffect(() => {
+    if (grupoId) {
+      void marcarLido.current(grupoId).catch(() => undefined);
+    }
+  }, [grupoId, ultimaId]);
   const [rascunho, setRascunho] = useState('');
   const [confirmar, setConfirmar] = useState<string | null>(null);
-  const { sessao } = useSession();
   const { ehDiretor } = usePerfil();
   const [editando, setEditando] = useState<string | null>(null);
   // Relógio do prazo de edição: o ícone some sozinho.
@@ -95,6 +113,29 @@ export default function GrupoScreen() {
     if (!(await sala.apagar(mensagemId))) {
       setAviso('Não foi possível apagar agora.');
     }
+  }
+
+  async function tentar(acao: () => Promise<void>) {
+    setAviso(null);
+    try {
+      await acao();
+    } catch {
+      setAviso('Não foi possível concluir agora.');
+    }
+  }
+
+  function sairOuApagar() {
+    if (!grupo) {
+      return;
+    }
+    if (souDono && !confirmarSaida) {
+      setConfirmarSaida(true);
+      return;
+    }
+    void tentar(async () => {
+      await (souDono ? acoes.apagar(grupo.id) : acoes.sair(grupo.id));
+      router.replace('/cineclube' as never);
+    });
   }
 
   return (
@@ -165,6 +206,47 @@ export default function GrupoScreen() {
                   ))}
                 </ScrollView>
               </View>
+            ) : null}
+            {grupo && pedidos.length > 0 ? (
+              <View style={estilos.pessoas}>
+                <Text style={texto}>Pedidos para entrar</Text>
+                {pedidos.map((m) => (
+                  <View key={m.userId} style={estilos.pedido}>
+                    <Text numberOfLines={1} style={[estilos.corpo, texto]}>
+                      {m.nome}
+                    </Text>
+                    <Botao
+                      titulo="Aceitar"
+                      accessibilityLabel={`Aceitar ${m.nome}`}
+                      variante="secundario"
+                      onPress={() => {
+                        void tentar(() => acoes.responder(grupo.id, m.userId, true));
+                      }}
+                    />
+                    <Botao
+                      titulo="Recusar"
+                      accessibilityLabel={`Recusar ${m.nome}`}
+                      variante="fantasma"
+                      onPress={() => {
+                        void tentar(() => acoes.responder(grupo.id, m.userId, false));
+                      }}
+                    />
+                  </View>
+                ))}
+              </View>
+            ) : null}
+            {grupo ? (
+              <Botao
+                titulo={
+                  souDono
+                    ? confirmarSaida
+                      ? 'Confirmar'
+                      : 'Apagar grupo'
+                    : 'Sair do grupo'
+                }
+                variante="fantasma"
+                onPress={sairOuApagar}
+              />
             ) : null}
           </ScrollView>
 
@@ -298,6 +380,7 @@ const estilos = StyleSheet.create({
   blocoTitulo: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   nomeTitulo: { flexShrink: 1, fontSize: 16 },
   pessoas: { paddingTop: 8, gap: 6 },
+  pedido: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },
   faixa: { gap: 12 },
   pessoa: { width: 56, alignItems: 'center', gap: 2 },
   nomePessoa: { fontSize: 12 },

@@ -13,7 +13,7 @@ export interface MensagemSala {
 
 export function validarNomeGrupo(nome: string): string | null {
   const tamanho = nome.trim().length;
-  return tamanho < 3 || tamanho > 60 ? 'O nome precisa ter de 3 a 60 caracteres.' : null;
+  return tamanho < 3 || tamanho > 40 ? 'O nome precisa ter de 3 a 40 caracteres.' : null;
 }
 
 /** Histórico e novas numa lista só, da mais antiga para a mais nova. */
@@ -82,29 +82,47 @@ type GrupoSeparavel = {
   ultimaEm: string | null;
 };
 
-/** Cada grupo cai em uma lista só; os meus, do mais movimentado para o mais quieto. */
+/** Meus grupos, os para explorar e os meus pedidos esperando o Diretor. */
 export function separarGrupos<T extends GrupoSeparavel>(
   grupos: T[],
   userId: string | undefined,
-  ehDiretor: boolean,
 ): { pendentes: T[]; meus: T[]; explorar: T[] } {
-  const pendentes: T[] = [];
-  const meus: T[] = [];
-  const explorar: T[] = [];
-  for (const g of grupos) {
-    if (!g.aprovado) {
-      if (ehDiretor) {
-        pendentes.push(g);
-      } else if (g.criadoPor === userId) {
-        meus.push(g);
-      }
-    } else if (g.souMembro) {
-      meus.push(g);
-    } else {
-      explorar.push(g);
-    }
-  }
+  const pendentes = grupos.filter((g) => !g.aprovado && g.criadoPor === userId);
+  const meus = grupos.filter((g) => g.aprovado && g.souMembro);
+  const explorar = grupos.filter((g) => g.aprovado && !g.souMembro);
   const quando = (g: T) => (g.ultimaEm ? Date.parse(g.ultimaEm) : 0);
   meus.sort((a, b) => quando(b) - quando(a));
   return { pendentes, meus, explorar };
+}
+
+const PALAVRAS_SEM_INICIAL = new Set(['a', 'o', 'e', 'de', 'da', 'do', 'das', 'dos']);
+
+export function iniciaisDoGrupo(nome: string): string {
+  const palavras = nome
+    .split(/\s+/)
+    .filter((p) => p && !PALAVRAS_SEM_INICIAL.has(p.toLowerCase()));
+  const letras =
+    palavras.length > 1 ? palavras[0][0] + palavras[1][0] : (palavras[0] ?? nome);
+  return letras.slice(0, 2).toUpperCase();
+}
+
+const DIAS = ['dom.', 'seg.', 'ter.', 'qua.', 'qui.', 'sex.', 'sáb.'];
+const MESES = 'jan. fev. mar. abr. mai. jun. jul. ago. set. out. nov. dez.'.split(' ');
+
+/** Coluna da direita da lista: 21:40, ontem, seg. ou 10 de dez. */
+export function horaDaLista(iso: string, agora: Date): string {
+  const data = new Date(iso);
+  const meiaNoite = (d: Date) =>
+    new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const dias = Math.round((meiaNoite(agora) - meiaNoite(data)) / 86_400_000);
+  if (dias <= 0) {
+    const dois = (n: number) => String(n).padStart(2, '0');
+    return `${dois(data.getHours())}:${dois(data.getMinutes())}`;
+  }
+  if (dias === 1) {
+    return 'ontem';
+  }
+  return dias < 7
+    ? DIAS[data.getDay()]
+    : `${data.getDate()} de ${MESES[data.getMonth()]}`;
 }

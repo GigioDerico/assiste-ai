@@ -1,5 +1,5 @@
 import React, { useCallback } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
 import { useAssistindoAgoraFeed, type ItemFeed } from '../dados/consultas/assistindo';
@@ -8,6 +8,7 @@ import { useTema } from '../temas/ThemeProvider';
 import { AvatarUsuario } from './AvatarUsuario';
 import { Botao } from './Botao';
 import { Poster } from './Poster';
+import { SalaAgoraCartoes } from './SalaAgoraCartoes';
 
 const rotaTitulo = (item: ItemFeed) =>
   item.mediaType === 'tv'
@@ -72,47 +73,33 @@ export function ItemSala({ item, agora }: { item: ItemFeed; agora: Date }) {
   );
 }
 
-/** Bloco do Cineclube; some quando ninguém está assistindo nada. */
+/** Coluna do Cineclube: quem divide um grupo comigo e o que está vendo. */
 export function NaSalaAgora() {
   const { tema } = useTema();
-  const router = useRouter();
   const feed = useAssistindoAgoraFeed(20);
   useRecarregarAoFocar(feed.refetch);
-
-  if (feed.isLoading || (!feed.isError && feed.itens.length === 0)) {
-    return null;
-  }
+  const suave = { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto };
 
   return (
     <View style={estilos.bloco}>
-      <View style={estilos.cabecalho}>
-        <Text
-          style={[
-            estilos.titulo,
-            {
-              color: tema.cor.texto,
-              fontFamily: tema.fonte.titulo,
-              fontWeight: tema.fonte.tituloPeso,
-              textTransform: tema.fonte.tituloTransform,
-              letterSpacing: tema.fonte.tituloEspacamento,
-            },
-          ]}
-        >
-          Na sala agora
-        </Text>
-        {feed.isError ? null : (
-          <Botao
-            titulo="Ver todos"
-            variante="fantasma"
-            onPress={() => router.push('/assistindo' as never)}
-          />
-        )}
-      </View>
+      <Text
+        style={[
+          estilos.titulo,
+          {
+            color: tema.cor.texto,
+            fontFamily: tema.fonte.titulo,
+            fontWeight: tema.fonte.tituloPeso,
+            textTransform: tema.fonte.tituloTransform,
+            letterSpacing: tema.fonte.tituloEspacamento,
+          },
+        ]}
+      >
+        Na sala agora
+      </Text>
+      <Text style={suave}>O que a turma dos seus grupos está assistindo.</Text>
       {feed.isError ? (
         <View style={estilos.erro}>
-          <Text style={{ color: tema.cor.textoSuave, fontFamily: tema.fonte.texto }}>
-            Não foi possível carregar quem está assistindo.
-          </Text>
+          <Text style={suave}>Não foi possível carregar quem está assistindo.</Text>
           <Botao
             titulo="Tentar novamente"
             variante="secundario"
@@ -121,20 +108,10 @@ export function NaSalaAgora() {
             }}
           />
         </View>
+      ) : !feed.isLoading && feed.itens.length === 0 ? (
+        <Text style={suave}>Ninguém dos seus grupos está assistindo agora.</Text>
       ) : (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={estilos.faixa}
-        >
-          {feed.itens.map((item) => (
-            <ItemSala
-              key={`${item.userId}-${item.mediaType}-${item.tmdbId}`}
-              item={item}
-              agora={new Date(feed.atualizadoEm)}
-            />
-          ))}
-        </ScrollView>
+        <SalaAgoraCartoes itens={feed.itens} agora={new Date(feed.atualizadoEm)} />
       )}
     </View>
   );
@@ -142,13 +119,7 @@ export function NaSalaAgora() {
 
 const estilos = StyleSheet.create({
   bloco: { gap: 10 },
-  cabecalho: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
   titulo: { fontSize: 20 },
-  faixa: { gap: 12 },
   erro: { alignItems: 'flex-start', gap: 8 },
   item: { width: 104, gap: 4 },
   pessoa: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },

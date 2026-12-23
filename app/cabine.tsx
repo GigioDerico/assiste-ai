@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AvatarUsuario } from '../src/componentes/AvatarUsuario';
 import { Botao } from '../src/componentes/Botao';
+import { CabineGrupos } from '../src/componentes/CabineGrupos';
 import { Cartao } from '../src/componentes/Cartao';
 import {
   IconeCadeiraDiretor,
@@ -1048,6 +1049,8 @@ export default function CabineScreen() {
                 ))}
               </View>
             </View>
+
+            <CabineGrupos />
 
             <View style={estilos.secao}>
               <Text

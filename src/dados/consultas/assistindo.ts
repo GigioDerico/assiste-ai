@@ -216,6 +216,8 @@ export interface ItemFeed {
   updatedAt: string;
   title: string;
   posterPath: string | null;
+  /** Um grupo que a pessoa divide comigo. */
+  grupo: string | null;
 }
 
 const FEED_VAZIO: ItemFeed[] = [];
@@ -245,6 +247,7 @@ export function useAssistindoAgoraFeed(limite = 20) {
         updatedAt: l.updated_at,
         title: l.title,
         posterPath: l.poster_path,
+        grupo: l.grupo ?? null,
       }));
     },
     enabled: Boolean(userId),
