@@ -2,6 +2,7 @@ import {
   chaveTitulo,
   consolidarAssistidos,
   criarMapaEstadosUsuario,
+  estadoIngresso,
   resolverEstadoFilmografia,
   resolverEstadoTitulo,
   type RegistroAssistidoComTitulo,
@@ -170,5 +171,37 @@ describe('domínio/listas', () => {
     expect(resolverEstadoFilmografia('movie', 27205, mapa)).toBe('Assistido');
     expect(resolverEstadoFilmografia('movie', 1219685, mapa)).toBe('Quero assistir');
     expect(resolverEstadoFilmografia('movie', 999, mapa)).toBeNull();
+  });
+
+  test('estadoIngresso', () => {
+    expect(
+      estadoIngresso({ assistido: false, temNota: false, acabouDeMarcar: true }),
+    ).toBe('normal');
+    expect(
+      estadoIngresso({ assistido: true, temNota: false, acabouDeMarcar: false }),
+    ).toBe('visto');
+    expect(estadoIngresso({ assistido: true, temNota: true, acabouDeMarcar: true })).toBe(
+      'visto_animando',
+    );
+  });
+
+  test('série com registro só da temporada 2 conta como assistida', () => {
+    const { itens } = consolidarAssistidos([
+      {
+        mediaType: 'tv',
+        tmdbId: 136315,
+        title: 'O Urso',
+        year: 2022,
+        posterPath: null,
+        seasonNumber: 2,
+        score: null,
+        watchedOn: '2026-12-10',
+        updatedAt: '2026-12-10T10:00:00.000Z',
+      },
+    ]);
+
+    const mapa = criarMapaEstadosUsuario(itens, []);
+
+    expect(mapa.get(chaveTitulo('tv', 136315))?.assistido).toBe(true);
   });
 });

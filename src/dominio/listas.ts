@@ -261,3 +261,18 @@ export function resolverEstadoFilmografia(
 
   return null;
 }
+
+/** Aparência do ingresso: `normal`, já visto (parado) ou visto recém-marcado (animando). */
+export type EstadoIngresso = 'normal' | 'visto' | 'visto_animando';
+
+/** Resolve o estado do ingresso; a animação só vale no momento em que a pessoa marca. */
+export function estadoIngresso(p: {
+  assistido: boolean;
+  temNota: boolean;
+  acabouDeMarcar: boolean;
+}): EstadoIngresso {
+  if (!p.assistido) {
+    return 'normal';
+  }
+  return p.acabouDeMarcar ? 'visto_animando' : 'visto';
+}

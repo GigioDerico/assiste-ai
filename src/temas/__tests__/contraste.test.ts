@@ -34,6 +34,12 @@ describe('WCAG 2.1 - Contraste dos 4 temas', () => {
       expect(
         razaoContraste(tema.cor.sobreDestaqueSuave, tema.cor.destaqueSuave),
       ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        razaoContraste(tema.cor.destaqueTexto, tema.cor.cartao),
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        razaoContraste(tema.cor.destaqueTexto, tema.cor.superficie),
+      ).toBeGreaterThanOrEqual(4.5);
     },
   );
 });
