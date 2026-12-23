@@ -414,4 +414,30 @@ describe('Cabine de Projeção (app/cabine.tsx)', () => {
     await waitFor(() => expect(mockCancelarLink).toHaveBeenCalled());
     expect(mockAbrir).not.toHaveBeenCalled();
   });
+
+  test('no celular, abrir o convite permite cancelar o envio', async () => {
+    jest.spyOn(responsivo, 'useResponsivo').mockReturnValue({
+      largura: 390,
+      altura: 800,
+      ehDesktop: false,
+      ehTelaLarga: false,
+    });
+    const mockCancelar = jest.fn().mockResolvedValue({ ok: true });
+    mockUseCancelarConvite.mockReturnValue({
+      mutateAsync: mockCancelar,
+      isPending: false,
+    } as unknown as ReturnType<typeof useCancelarConvite>);
+    await render(
+      <ThemeProvider>
+        <CabineScreen />
+      </ThemeProvider>,
+    );
+
+    expect(screen.queryByRole('button', { name: 'Cancelar envio' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Abrir convite de Beto' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar envio' }));
+
+    await waitFor(() => expect(screen.getByText('Convite cancelado.')).toBeTruthy());
+    expect(mockCancelar).toHaveBeenCalledWith('inv-1');
+  });
 });

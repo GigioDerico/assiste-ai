@@ -53,6 +53,12 @@ import { montarLinkWhatsApp, normalizarTelefoneBr } from '../src/dominio/convite
 import { useTema } from '../src/temas/ThemeProvider';
 import { useResponsivo } from '../src/temas/useResponsivo';
 
+/** "hoje" dispensa o "em": evita "enviado em hoje". */
+function rotuloEnvio(criadoEm: string): string {
+  const data = formatarDataCurtaPtBr(criadoEm.slice(0, 10));
+  return data === 'hoje' ? data : `em ${data}`;
+}
+
 /** Tela 8 / Web-Cabine: painel administrativo exclusivo do Diretor (pessoas, convites, APIs e cache). */
 export default function CabineScreen() {
   const { tema } = useTema();
@@ -86,6 +92,7 @@ export default function CabineScreen() {
     null,
   );
 
+  const [conviteAbertoId, setConviteAbertoId] = useState<string | null>(null);
   const [confirmandoRemoverId, setConfirmandoRemoverId] = useState<string | null>(null);
   const [erroAcao, setErroAcao] = useState<string | null>(null);
   const [feedbackAcao, setFeedbackAcao] = useState<string | null>(null);
@@ -183,6 +190,16 @@ export default function CabineScreen() {
     if (abriu) {
       // Só um registro: se falhar, a conversa já está aberta.
       marcarWhatsApp.mutateAsync(convite.id).catch(() => undefined);
+    }
+  }
+
+  async function aoCancelarConvite(conviteId: string) {
+    setErroAcao(null);
+    try {
+      await cancelarConvite.mutateAsync(conviteId);
+      setFeedbackAcao('Convite cancelado.');
+    } catch {
+      setErroAcao('Não foi possível cancelar o convite agora.');
     }
   }
 
@@ -641,21 +658,64 @@ export default function CabineScreen() {
                         </View>
                         <PicoteVertical tamanhoCorte={14} />
                         <View style={estilos.pessoaDados}>
-                          <View style={estilos.pessoaNomeLinha}>
+                          <Pressable
+                            disabled={ehDesktop}
+                            accessibilityRole={ehDesktop ? undefined : 'button'}
+                            accessibilityLabel={
+                              ehDesktop
+                                ? undefined
+                                : `Abrir convite de ${convite.name?.trim() || convite.email}`
+                            }
+                            accessibilityState={{
+                              expanded: conviteAbertoId === convite.id,
+                            }}
+                            onPress={() =>
+                              setConviteAbertoId((atual) =>
+                                atual === convite.id ? null : convite.id,
+                              )
+                            }
+                            style={estilos.conviteToque}
+                          >
+                            <View style={estilos.pessoaNomeLinha}>
+                              <Text
+                                style={[
+                                  estilos.pessoaNome,
+                                  {
+                                    color: tema.cor.texto,
+                                    fontFamily: tema.fonte.textoNegrito,
+                                  },
+                                ]}
+                              >
+                                {tituloConvite}
+                              </Text>
+                              {convite.role === 'director' ? (
+                                <SeloDiretor compacto={!ehDesktop} />
+                              ) : (
+                                <Text
+                                  style={[
+                                    estilos.papelCritico,
+                                    {
+                                      color: tema.cor.destaqueTexto,
+                                      fontFamily: tema.fonte.textoSemi,
+                                    },
+                                  ]}
+                                >
+                                  {rotuloPapel}
+                                </Text>
+                              )}
+                            </View>
                             <Text
                               style={[
-                                estilos.pessoaNome,
+                                estilos.pessoaMeta,
                                 {
-                                  color: tema.cor.texto,
-                                  fontFamily: tema.fonte.textoNegrito,
+                                  color: tema.cor.textoSuave,
+                                  fontFamily: tema.fonte.texto,
                                 },
                               ]}
                             >
-                              {tituloConvite}
+                              {`${convite.email} · enviado ${rotuloEnvio(convite.createdAt)}`}
                             </Text>
-                            {convite.role === 'director' ? (
-                              <SeloDiretor compacto={!ehDesktop} />
-                            ) : (
+                            {!ehDesktop ? (
                               <Text
                                 style={[
                                   estilos.papelCritico,
@@ -665,23 +725,20 @@ export default function CabineScreen() {
                                   },
                                 ]}
                               >
-                                {rotuloPapel}
+                                {conviteAbertoId === convite.id ? 'Fechar ▴' : 'Opções ▾'}
                               </Text>
-                            )}
-                          </View>
-                          <Text
-                            style={[
-                              estilos.pessoaMeta,
-                              {
-                                color: tema.cor.textoSuave,
-                                fontFamily: tema.fonte.texto,
-                              },
-                            ]}
-                          >
-                            {`${convite.email} · enviado em ${formatarDataCurtaPtBr(convite.createdAt.slice(0, 10))}`}
-                          </Text>
+                            ) : null}
+                          </Pressable>
+                          {!ehDesktop && conviteAbertoId === convite.id ? (
+                            <Botao
+                              titulo="Cancelar envio"
+                              variante="secundario"
+                              onPress={() => {
+                                void aoCancelarConvite(convite.id);
+                              }}
+                            />
+                          ) : null}
                         </View>
-
                         {ehDesktop ? (
                           <View style={estilos.pessoaAcoes}>
                             <Botao
@@ -698,7 +755,7 @@ export default function CabineScreen() {
                               titulo="Cancelar"
                               variante="fantasma"
                               onPress={() => {
-                                void cancelarConvite.mutateAsync(convite.id);
+                                void aoCancelarConvite(convite.id);
                               }}
                             />
                           </View>
@@ -1793,10 +1850,10 @@ const estilos = StyleSheet.create({
   pessoaLinhaPrincipal: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
     paddingHorizontal: 12,
   },
-  pessoaAvatarCol: { paddingRight: 4 },
+  // O respiro vertical fica nas colunas: na linha, ele soltava o picote das bordas.
+  pessoaAvatarCol: { paddingRight: 4, paddingVertical: 10 },
   avatarConvite: {
     width: 42,
     height: 42,
@@ -1806,7 +1863,14 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarConviteTexto: { fontSize: 18, fontWeight: '700' },
-  pessoaDados: { flex: 1, minWidth: 0, paddingHorizontal: 8, gap: 2 },
+  pessoaDados: {
+    flex: 1,
+    minWidth: 0,
+    paddingHorizontal: 8,
+    paddingVertical: 12,
+    gap: 8,
+  },
+  conviteToque: { minHeight: 44, gap: 2 },
   pessoaNomeLinha: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1816,7 +1880,12 @@ const estilos = StyleSheet.create({
   pessoaNome: { fontSize: 15, fontWeight: '700' },
   papelCritico: { fontSize: 13, fontWeight: '600' },
   pessoaMeta: { fontSize: 13 },
-  pessoaAcoes: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  pessoaAcoes: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 10,
+  },
   confirmacaoLinha: {
     borderTopWidth: 1,
     padding: 12,
