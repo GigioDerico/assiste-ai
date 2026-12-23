@@ -168,6 +168,7 @@ describe('hooks de avaliações (watch_entries e watchlist)', () => {
       }),
       { onConflict: 'user_id,media_type,tmdb_id,season_number' },
     );
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['feed-assistindo'] });
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: ['estado-titulo', 'movie', 872585],
     });

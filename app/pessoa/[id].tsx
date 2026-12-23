@@ -14,6 +14,7 @@ import Svg, { Path } from 'react-native-svg';
 import { BlocoTraduzivel } from '../../src/componentes/BlocoTraduzivel';
 import { Botao } from '../../src/componentes/Botao';
 import { CardPoster } from '../../src/componentes/CardPoster';
+import { FolhaEpisodio } from '../../src/componentes/FolhaEpisodio';
 import { Cartao } from '../../src/componentes/Cartao';
 import { IconeOlho } from '../../src/componentes/Icones';
 import { ModalClassificarRapido } from '../../src/componentes/ModalClassificarRapido';
@@ -652,6 +653,7 @@ export default function PessoaScreen() {
           </View>
         </ScrollView>
 
+        <FolhaEpisodio {...acoesCard.folhaEpisodio} />
         <ModalClassificarRapido
           item={acoesCard.itemClassificar}
           seloDado={

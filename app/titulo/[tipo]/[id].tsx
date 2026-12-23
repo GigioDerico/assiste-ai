@@ -17,6 +17,8 @@ import { Botao } from '../../../src/componentes/Botao';
 import { Cartao } from '../../../src/componentes/Cartao';
 import { FaixaDeNotas } from '../../../src/componentes/FaixaDeNotas';
 import { IconeSelo, IconeVoltar } from '../../../src/componentes/Icones';
+import { AssistindoNoTitulo } from '../../../src/componentes/Assistindo';
+import { GruposDoTitulo } from '../../../src/componentes/GruposDoTitulo';
 import { IngressoTitulo } from '../../../src/componentes/IngressoTitulo';
 import { OndeAssistir } from '../../../src/componentes/OndeAssistir';
 import { PicoteVertical } from '../../../src/componentes/Picote';
@@ -1240,8 +1242,11 @@ export default function TituloScreen() {
 
             <View style={estilos.blocoAcoes}>
               <IngressoTitulo
+                // Outro título começa do zero: marca pendente não passa adiante.
+                key={`${titulo.mediaType}-${titulo.tmdbId}`}
                 mediaType={titulo.mediaType}
                 assistido={Boolean(registroPrincipal)}
+                visto={estadoTitulo.registros.length > 0}
                 naLista={estadoTitulo.naLista}
                 nota={registroPrincipal?.score ?? null}
                 scoreStory={registroPrincipal?.score_story ?? null}
@@ -1268,7 +1273,16 @@ export default function TituloScreen() {
                     ? () => aoAlternarSelo(null, resumoSelosFilme?.meuSelo ?? false)
                     : undefined
                 }
+                acaoExtra={
+                  <AssistindoNoTitulo
+                    mediaType={titulo.mediaType}
+                    tmdbId={titulo.tmdbId}
+                    title={titulo.title}
+                  />
+                }
               />
+
+              <GruposDoTitulo mediaType={titulo.mediaType} tmdbId={titulo.tmdbId} />
 
               {resumoSelosFilme &&
               (resumoSelosFilme.total > 0 || Boolean(registroPrincipal)) ? (

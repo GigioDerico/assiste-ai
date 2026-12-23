@@ -1889,3 +1889,35 @@ Deno.test(
     assertEquals(pagina.results.find((r) => r.id === 1)?.tmdbVoteAverage, 10);
   },
 );
+
+Deno.test(
+  'discover une os gêneros com "|" só quando genreMode é any, e sem série não busca séries',
+  async () => {
+    const urls: string[] = [];
+    const fakeFetch: typeof fetch = (input) => {
+      urls.push(String(input));
+      return Promise.resolve(
+        new Response(JSON.stringify({ results: [] }), { status: 200 }),
+      );
+    };
+    const opcoes = { token: 'segredo', allowMock: false, fetchImpl: fakeFetch };
+
+    await descobrirNoTmdb(
+      { filter: 'movie', movieGenreIds: [27, 35], genreMode: 'any' },
+      opcoes,
+    );
+    await descobrirNoTmdb({ filter: 'movie', movieGenreIds: [27, 35] }, opcoes);
+    await descobrirNoTmdb(
+      { filter: 'all', movieGenreIds: [27], genreMode: 'any' },
+      opcoes,
+    );
+
+    assertEquals(urls[0].includes('with_genres=27%7C35'), true);
+    assertEquals(urls[1].includes('with_genres=27,35'), true);
+    assertEquals(urls.length, 3);
+    assertEquals(
+      urls.some((u) => u.includes('/discover/tv')),
+      false,
+    );
+  },
+);

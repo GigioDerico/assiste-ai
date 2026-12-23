@@ -1,18 +1,36 @@
-import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Animated,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
+import { estadoIngresso } from '../dominio/listas';
 import { estiloSombraWeb } from '../temas/estiloWeb';
 import { useTema } from '../temas/ThemeProvider';
 import { useResponsivo } from '../temas/useResponsivo';
+import { BordaRasgada } from './BordaRasgada';
 import { Botao } from './Botao';
+import { CarimboVisto } from './CarimboVisto';
 import { DetalhesAvaliacaoResumo } from './DetalhesAvaliacao';
 import { Estrelas } from './Estrelas';
 import { IconeBookmark, IconeOlho, IconeSelo } from './Icones';
 import { PicoteHorizontal, PicoteVertical } from './Picote';
+import { useSolturaCanhoto } from './useSolturaCanhoto';
+
+const CANHOTO_SOLTO_LADO = { x: 16, y: 6, graus: 4 };
+const CANHOTO_SOLTO_EMPILHADO = { x: 4, y: 8, graus: 2.5 };
+/** Depois de gravar, prazo para o título aparecer como assistido e animar. */
+const VALIDADE_MARCA_MS = 1000;
 
 export interface IngressoTituloProps {
   mediaType: 'movie' | 'tv';
   assistido: boolean;
+  /** Só visual: ingresso usado mesmo sem `assistido` (série com temporada vista). */
+  visto?: boolean;
   naLista: boolean;
   nota: number | null;
   scoreStory?: number | null;
@@ -31,18 +49,21 @@ export interface IngressoTituloProps {
   onAbrirNota: () => void;
   onDesmarcarAssistido: () => void | Promise<void>;
   onAlternarSelo?: () => void | Promise<void>;
+  /** Ação a mais no corpo do ingresso, visível em todos os estados. */
+  acaoExtra?: React.ReactNode;
 }
 
 /**
  * Cartão-ingresso de ações do título com 4 estados interativos:
  * - st0: não visto / fora da lista ("Já viu esse filme/essa série?")
  * - st1: na lista Quero assistir ("Guardado na sua lista")
- * - st2: assistido sem nota (carimbo ASSISTIDO + 10 estrelas inline)
- * - st3: assistido com nota (carimbo ASSISTIDO + canhoto preenchido + comentário/editar)
+ * - st2: assistido sem nota (carimbo VISTO + 10 estrelas inline)
+ * - st3: assistido com nota (carimbo VISTO + canhoto preenchido + comentário/editar)
  */
 export function IngressoTitulo({
   mediaType,
   assistido,
+  visto = assistido,
   naLista,
   nota,
   scoreStory = null,
@@ -61,12 +82,46 @@ export function IngressoTitulo({
   onAbrirNota,
   onDesmarcarAssistido,
   onAlternarSelo,
+  acaoExtra = null,
 }: IngressoTituloProps) {
   const { tema } = useTema();
   const { ehDesktop } = useResponsivo();
   const [confirmandoRemover, setConfirmandoRemover] = useState(false);
 
+  // Só quem toca em "Já assisti" vê a animação; dado carregado aparece parado.
+  const [acabouDeMarcar, setAcabouDeMarcar] = useState(false);
+
+  // Gravação que falhou não pode deixar a marca para animar mais tarde.
+  useEffect(() => {
+    if (!acabouDeMarcar || assistido || ocupado) {
+      return undefined;
+    }
+    const prazo = setTimeout(() => setAcabouDeMarcar(false), VALIDADE_MARCA_MS);
+    return () => clearTimeout(prazo);
+  }, [acabouDeMarcar, assistido, ocupado]);
+
+  function marcarAssistido() {
+    setAcabouDeMarcar(true);
+    void onMarcarAssistido();
+  }
+
   const temNota = nota !== null && Number.isFinite(nota);
+  // Só anima depois de gravar: com `visto` o ingresso já parece usado antes disso.
+  const estado = estadoIngresso({
+    assistido: visto || assistido,
+    temNota,
+    acabouDeMarcar: acabouDeMarcar && assistido,
+  });
+  const usado = estado !== 'normal';
+  const soltura = useSolturaCanhoto(
+    estado,
+    ehDesktop ? CANHOTO_SOLTO_LADO : CANHOTO_SOLTO_EMPILHADO,
+  );
+  const raio = tema.raio.cartao;
+  const estiloPeca = {
+    backgroundColor: tema.cor.cartao,
+    borderColor: tema.cor.borda,
+  };
   const perguntaInicial =
     mediaType === 'movie' ? 'Já viu esse filme?' : 'Já viu essa série?';
 
@@ -74,8 +129,40 @@ export function IngressoTitulo({
   const valorCanhoto = assistido ? (temNota ? String(nota) : '?') : '–';
   const legendaCanhoto = canhotoInvertido ? 'DE 10' : 'SUA NOTA';
 
+  const linhaCarimbo = (
+    <View style={estilos.linhaCarimbo}>
+      <CarimboVisto
+        tamanho={76}
+        animar={estado === 'visto_animando'}
+        onFimAnimacao={() => setAcabouDeMarcar(false)}
+      />
+      {dataTexto ? (
+        <Text
+          style={[
+            estilos.dataCarimbo,
+            { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+          ]}
+        >
+          {dataTexto}
+        </Text>
+      ) : null}
+    </View>
+  );
+
   const corpoEsquerdo = (
-    <View style={estilos.corpoPrincipal}>
+    <View
+      style={[
+        estilos.corpoPrincipal,
+        estiloPeca,
+        ehDesktop
+          ? { borderTopLeftRadius: raio, borderBottomLeftRadius: raio }
+          : { borderTopLeftRadius: raio, borderTopRightRadius: raio },
+        ehDesktop ? estilos.pecaEsquerda : estilos.pecaCima,
+        usado && (ehDesktop ? estilos.rasgoDireita : estilos.rasgoBase),
+      ]}
+    >
+      {usado ? <BordaRasgada lado={ehDesktop ? 'direita' : 'base'} /> : null}
+      {usado ? linhaCarimbo : null}
       {!assistido && !naLista ? (
         <View style={estilos.blocoEstado}>
           <Text
@@ -99,9 +186,7 @@ export function IngressoTitulo({
                 variante="primario"
                 carregando={ocupado}
                 icone={<IconeOlho cor={tema.cor.sobreDestaque} tamanho={18} />}
-                onPress={() => {
-                  void onMarcarAssistido();
-                }}
+                onPress={marcarAssistido}
               />
             </View>
             <View style={estilos.botaoFlex}>
@@ -150,9 +235,7 @@ export function IngressoTitulo({
               variante="primario"
               carregando={ocupado}
               icone={<IconeOlho cor={tema.cor.sobreDestaque} tamanho={18} />}
-              onPress={() => {
-                void onMarcarAssistido();
-              }}
+              onPress={marcarAssistido}
             />
             <Pressable
               accessibilityRole="button"
@@ -176,194 +259,159 @@ export function IngressoTitulo({
         </View>
       ) : null}
 
-      {assistido && !temNota ? (
+      {assistido ? (
         <View style={estilos.blocoEstado}>
-          <View style={estilos.linhaCarimbo}>
-            <View style={[estilos.carimbo, { borderColor: tema.cor.destaqueTexto }]}>
-              <IconeOlho cor={tema.cor.destaqueTexto} tamanho={16} />
-              <Text
-                style={[
-                  estilos.carimboTexto,
-                  {
-                    color: tema.cor.destaqueTexto,
-                    fontFamily: tema.fonte.titulo,
-                  },
-                ]}
-              >
-                ASSISTIDO
-              </Text>
-            </View>
-            {dataTexto ? (
-              <Text
-                style={[
-                  estilos.dataCarimbo,
-                  { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
-                ]}
-              >
-                {dataTexto}
-              </Text>
-            ) : null}
-          </View>
+          {temNota ? (
+            <>
+              <View style={estilos.linhaLinksAcao}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    temComentario ? 'Editar comentário' : 'Escrever um comentário'
+                  }
+                  disabled={ocupado}
+                  onPress={onAbrirNota}
+                  style={({ pressed }) => [
+                    estilos.acaoLink,
+                    pressed && estilos.pressionado,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      estilos.textoAcaoLink,
+                      { color: tema.cor.destaqueTexto, fontFamily: tema.fonte.textoSemi },
+                    ]}
+                  >
+                    {temComentario ? 'Editar comentário' : 'Escrever um comentário'}
+                  </Text>
+                </Pressable>
 
-          <Text
-            style={[
-              estilos.subtituloEstado,
-              { color: tema.cor.textoSuave, fontFamily: tema.fonte.textoSemi },
-            ]}
-          >
-            Que nota você dá? Toque numa estrela.
-          </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Editar nota"
+                  disabled={ocupado}
+                  onPress={onAbrirNota}
+                  style={({ pressed }) => [
+                    estilos.acaoLink,
+                    pressed && estilos.pressionado,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      estilos.textoAcaoLink,
+                      { color: tema.cor.textoSuave, fontFamily: tema.fonte.textoSemi },
+                    ]}
+                  >
+                    Editar nota
+                  </Text>
+                </Pressable>
 
-          <View style={estilos.estrelasWrapper}>
-            <Estrelas
-              valor={null}
-              desabilitado={ocupado || salvandoNotaRapida}
-              aoSelecionar={(novaNota) => {
-                void onDarNotaRapida(novaNota);
-              }}
-            />
-            {salvandoNotaRapida ? (
-              <ActivityIndicator size="small" color={tema.cor.destaqueTexto} />
-            ) : null}
-          </View>
-
-          <View style={estilos.linhaLinksAcao}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Escrever um comentário"
-              disabled={ocupado}
-              onPress={onAbrirNota}
-              style={({ pressed }) => [estilos.acaoLink, pressed && estilos.pressionado]}
-            >
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Desmarcar"
+                  disabled={ocupado}
+                  onPress={() => setConfirmandoRemover(true)}
+                  style={({ pressed }) => [
+                    estilos.acaoLink,
+                    pressed && estilos.pressionado,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      estilos.textoAcaoLink,
+                      { color: tema.cor.textoSuave, fontFamily: tema.fonte.textoSemi },
+                    ]}
+                  >
+                    Desmarcar
+                  </Text>
+                </Pressable>
+              </View>
+              <DetalhesAvaliacaoResumo
+                scoreStory={scoreStory}
+                scoreActing={scoreActing}
+                scoreAudiovisual={scoreAudiovisual}
+              />
+              {comentario ? (
+                <Text
+                  style={[
+                    estilos.comentarioTexto,
+                    { color: tema.cor.texto, fontFamily: tema.fonte.texto },
+                  ]}
+                >
+                  {comentario}
+                </Text>
+              ) : null}
+            </>
+          ) : (
+            <>
               <Text
                 style={[
-                  estilos.textoAcaoLink,
-                  { color: tema.cor.destaqueTexto, fontFamily: tema.fonte.textoSemi },
-                ]}
-              >
-                Escrever um comentário
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Desmarcar"
-              disabled={ocupado}
-              onPress={() => setConfirmandoRemover(true)}
-              style={({ pressed }) => [estilos.acaoLink, pressed && estilos.pressionado]}
-            >
-              <Text
-                style={[
-                  estilos.textoAcaoLink,
+                  estilos.subtituloEstado,
                   { color: tema.cor.textoSuave, fontFamily: tema.fonte.textoSemi },
                 ]}
               >
-                Desmarcar
+                Que nota você dá? Toque numa estrela.
               </Text>
-            </Pressable>
-          </View>
+
+              <View style={estilos.estrelasWrapper}>
+                <Estrelas
+                  valor={null}
+                  desabilitado={ocupado || salvandoNotaRapida}
+                  aoSelecionar={(novaNota) => {
+                    void onDarNotaRapida(novaNota);
+                  }}
+                />
+                {salvandoNotaRapida ? (
+                  <ActivityIndicator size="small" color={tema.cor.destaqueTexto} />
+                ) : null}
+              </View>
+
+              <View style={estilos.linhaLinksAcao}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Escrever um comentário"
+                  disabled={ocupado}
+                  onPress={onAbrirNota}
+                  style={({ pressed }) => [
+                    estilos.acaoLink,
+                    pressed && estilos.pressionado,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      estilos.textoAcaoLink,
+                      { color: tema.cor.destaqueTexto, fontFamily: tema.fonte.textoSemi },
+                    ]}
+                  >
+                    Escrever um comentário
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Desmarcar"
+                  disabled={ocupado}
+                  onPress={() => setConfirmandoRemover(true)}
+                  style={({ pressed }) => [
+                    estilos.acaoLink,
+                    pressed && estilos.pressionado,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      estilos.textoAcaoLink,
+                      { color: tema.cor.textoSuave, fontFamily: tema.fonte.textoSemi },
+                    ]}
+                  >
+                    Desmarcar
+                  </Text>
+                </Pressable>
+              </View>
+            </>
+          )}
         </View>
       ) : null}
 
-      {assistido && temNota ? (
-        <View style={estilos.blocoEstado}>
-          <View style={estilos.linhaCarimbo}>
-            <View style={[estilos.carimbo, { borderColor: tema.cor.destaqueTexto }]}>
-              <IconeOlho cor={tema.cor.destaqueTexto} tamanho={16} />
-              <Text
-                style={[
-                  estilos.carimboTexto,
-                  {
-                    color: tema.cor.destaqueTexto,
-                    fontFamily: tema.fonte.titulo,
-                  },
-                ]}
-              >
-                ASSISTIDO
-              </Text>
-            </View>
-            {dataTexto ? (
-              <Text
-                style={[
-                  estilos.dataCarimbo,
-                  { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
-                ]}
-              >
-                {dataTexto}
-              </Text>
-            ) : null}
-          </View>
-
-          <View style={estilos.linhaLinksAcao}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                temComentario ? 'Editar comentário' : 'Escrever um comentário'
-              }
-              disabled={ocupado}
-              onPress={onAbrirNota}
-              style={({ pressed }) => [estilos.acaoLink, pressed && estilos.pressionado]}
-            >
-              <Text
-                style={[
-                  estilos.textoAcaoLink,
-                  { color: tema.cor.destaqueTexto, fontFamily: tema.fonte.textoSemi },
-                ]}
-              >
-                {temComentario ? 'Editar comentário' : 'Escrever um comentário'}
-              </Text>
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Editar nota"
-              disabled={ocupado}
-              onPress={onAbrirNota}
-              style={({ pressed }) => [estilos.acaoLink, pressed && estilos.pressionado]}
-            >
-              <Text
-                style={[
-                  estilos.textoAcaoLink,
-                  { color: tema.cor.textoSuave, fontFamily: tema.fonte.textoSemi },
-                ]}
-              >
-                Editar nota
-              </Text>
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Desmarcar"
-              disabled={ocupado}
-              onPress={() => setConfirmandoRemover(true)}
-              style={({ pressed }) => [estilos.acaoLink, pressed && estilos.pressionado]}
-            >
-              <Text
-                style={[
-                  estilos.textoAcaoLink,
-                  { color: tema.cor.textoSuave, fontFamily: tema.fonte.textoSemi },
-                ]}
-              >
-                Desmarcar
-              </Text>
-            </Pressable>
-          </View>
-          <DetalhesAvaliacaoResumo
-            scoreStory={scoreStory}
-            scoreActing={scoreActing}
-            scoreAudiovisual={scoreAudiovisual}
-          />
-          {comentario ? (
-            <Text
-              style={[
-                estilos.comentarioTexto,
-                { color: tema.cor.texto, fontFamily: tema.fonte.texto },
-              ]}
-            >
-              {comentario}
-            </Text>
-          ) : null}
-        </View>
-      ) : null}
+      {acaoExtra}
 
       {confirmandoRemover ? (
         <View
@@ -396,6 +444,7 @@ export function IngressoTitulo({
               variante="primario"
               carregando={ocupado}
               onPress={async () => {
+                setAcabouDeMarcar(false);
                 await onDesmarcarAssistido();
                 setConfirmandoRemover(false);
               }}
@@ -409,14 +458,22 @@ export function IngressoTitulo({
   const mostrarSeloFilme = mediaType === 'movie';
 
   const canhoto = (
-    <View
+    <Animated.View
+      testID="canhoto-ingresso"
       style={[
         ehDesktop ? estilos.canhotoDesktop : estilos.canhotoMobile,
         {
           backgroundColor: canhotoInvertido ? tema.cor.destaque : tema.cor.superficie,
+          borderColor: tema.cor.borda,
         },
+        ehDesktop
+          ? { borderTopRightRadius: raio, borderBottomRightRadius: raio }
+          : { borderBottomLeftRadius: raio, borderBottomRightRadius: raio },
+        ehDesktop ? estilos.pecaDireita : estilos.pecaBaixo,
+        usado && [ehDesktop ? estilos.rasgoEsquerda : estilos.rasgoTopo, soltura],
       ]}
     >
+      {usado ? <BordaRasgada lado={ehDesktop ? 'esquerda' : 'topo'} /> : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={
@@ -510,7 +567,7 @@ export function IngressoTitulo({
           </Text>
         )
       ) : null}
-    </View>
+    </Animated.View>
   );
 
   return (
@@ -519,35 +576,38 @@ export function IngressoTitulo({
       style={[
         estilos.ingresso,
         ehDesktop ? estilos.ingressoDesktop : estilos.ingressoMobile,
+        usado && !ehDesktop && estilos.folgaCanhotoSolto,
         {
-          backgroundColor: tema.cor.cartao,
-          borderColor: tema.cor.borda,
-          borderRadius: tema.raio.cartao,
+          borderRadius: raio,
           shadowColor: tema.extras.sombraCor,
         },
         estiloSombraWeb(tema.extras.sombraCss),
       ]}
     >
       {corpoEsquerdo}
-      {ehDesktop ? (
-        <>
-          <PicoteVertical tamanhoCorte={20} />
-          {canhoto}
-        </>
-      ) : (
-        <>
-          <PicoteHorizontal tamanhoCorte={18} />
-          {canhoto}
-        </>
+      {usado ? null : (
+        // Segura os recortes do picote dentro da largura do ingresso.
+        <View
+          testID="picote-ingresso"
+          style={[
+            ehDesktop ? estilos.faixaPicoteVertical : estilos.faixaPicoteHorizontal,
+            estiloPeca,
+          ]}
+        >
+          {ehDesktop ? (
+            <PicoteVertical tamanhoCorte={20} />
+          ) : (
+            <PicoteHorizontal tamanhoCorte={18} />
+          )}
+        </View>
       )}
+      {canhoto}
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
   ingresso: {
-    borderWidth: 1,
-    overflow: 'hidden',
     maxWidth: 760,
     width: '100%',
     shadowOffset: { width: 0, height: 6 },
@@ -562,11 +622,51 @@ const estilos = StyleSheet.create({
   ingressoMobile: {
     flexDirection: 'column',
   },
+  // O canhoto solto desce além da caixa e passaria por baixo do que vem depois.
+  folgaCanhotoSolto: {
+    marginBottom: 16,
+  },
   corpoPrincipal: {
     flex: 1,
     padding: 20,
     justifyContent: 'center',
     gap: 14,
+  },
+  // Cada peça tem a própria borda; na divisão ela só existe quando rasgada.
+  // zIndex: o carimbo entra maior que o lugar dele e não pode ficar sob o canhoto.
+  pecaEsquerda: {
+    borderWidth: 1,
+    borderRightWidth: 0,
+    zIndex: 1,
+  },
+  pecaCima: {
+    borderWidth: 1,
+    borderBottomWidth: 0,
+    zIndex: 1,
+  },
+  pecaDireita: {
+    borderWidth: 1,
+    borderLeftWidth: 0,
+  },
+  pecaBaixo: {
+    borderWidth: 1,
+    borderTopWidth: 0,
+  },
+  rasgoDireita: { borderRightWidth: 1 },
+  rasgoBase: { borderBottomWidth: 1 },
+  rasgoEsquerda: { borderLeftWidth: 1 },
+  rasgoTopo: { borderTopWidth: 1 },
+  faixaPicoteVertical: {
+    // O picote vertical estica pelo eixo cruzado: precisa de uma linha.
+    flexDirection: 'row',
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    overflow: 'hidden',
+  },
+  faixaPicoteHorizontal: {
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    overflow: 'hidden',
   },
   blocoEstado: {
     gap: 12,
@@ -597,21 +697,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: 12,
-  },
-  carimbo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderWidth: 2.5,
-    borderRadius: 6,
-    transform: [{ rotate: '-3deg' }],
-  },
-  carimboTexto: {
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: 0.6,
+    zIndex: 1,
   },
   dataCarimbo: {
     fontSize: 14,

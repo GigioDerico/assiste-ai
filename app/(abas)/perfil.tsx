@@ -7,6 +7,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AvatarUsuario } from '../../src/componentes/AvatarUsuario';
@@ -23,6 +24,7 @@ import {
   useRemoverAvatar,
 } from '../../src/dados/consultas/perfil';
 import { useSession } from '../../src/dados/sessao';
+import { obterGenerosSelecionados } from '../../src/dominio/generos';
 import { formatarNotaDecimal } from '../../src/dominio/notas';
 import { useTema } from '../../src/temas/ThemeProvider';
 import { useResponsivo } from '../../src/temas/useResponsivo';
@@ -32,6 +34,7 @@ export default function PerfilScreen() {
   const { tema } = useTema();
   const { ehDesktop } = useResponsivo();
   const { sessao, sair } = useSession();
+  const router = useRouter();
   const perfil = usePerfil();
   const assistidos = useAssistidos();
   const queroAssistir = useQueroAssistir();
@@ -383,6 +386,46 @@ export default function PerfilScreen() {
               ) : null}
             </Cartao>
 
+            <Cartao style={estilos.cartaoEdicao}>
+              <Text
+                style={[
+                  estilos.subtituloSecao,
+                  { fontSize: ehDesktop ? 22 : 18 },
+                  estiloTituloSecao,
+                ]}
+              >
+                Gêneros favoritos
+              </Text>
+              {perfil.favoriteGenres.length > 0 ? (
+                <View style={estilos.listaGeneros}>
+                  {obterGenerosSelecionados(perfil.favoriteGenres).map((genero) => (
+                    <View
+                      key={genero.id}
+                      style={[estilos.chipGenero, { borderColor: tema.cor.textoSuave }]}
+                    >
+                      <Text
+                        style={{ color: tema.cor.texto, fontFamily: tema.fonte.texto }}
+                      >
+                        {genero.nome}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              ) : (
+                <Text
+                  style={{ color: tema.cor.textoSuave, fontFamily: tema.fonte.texto }}
+                >
+                  Nenhum gênero escolhido.
+                </Text>
+              )}
+              <Botao
+                titulo="Editar"
+                accessibilityLabel="Editar gêneros"
+                variante="secundario"
+                onPress={() => router.push('/generos')}
+              />
+            </Cartao>
+
             <View style={estilos.blocoSair}>
               <Text
                 style={{
@@ -540,6 +583,13 @@ const estilos = StyleSheet.create({
   feedbackErro: {
     fontSize: 14,
     fontWeight: '600',
+  },
+  listaGeneros: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chipGenero: {
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
   },
   blocoSair: {
     paddingTop: 4,

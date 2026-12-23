@@ -26,7 +26,7 @@ import {
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { useSincronizarTemaPerfil } from '../src/dados/consultas/perfil';
+import { usePerfil, useSincronizarTemaPerfil } from '../src/dados/consultas/perfil';
 import { SessionProvider, useSession } from '../src/dados/sessao';
 import { ThemeProvider } from '../src/temas/ThemeProvider';
 
@@ -48,6 +48,11 @@ export function GuardaAutenticacao({ children }: { children: React.ReactNode }) 
   const primeiroSegmento = segmentos[0] as string | undefined;
   const naTelaEntrar = primeiroSegmento === 'entrar';
   const naTelaSenha = primeiroSegmento === 'senha';
+  const naTelaGeneros = primeiroSegmento === 'generos';
+  const perfil = usePerfil();
+  // Erro na leitura não conta como "nunca perguntado".
+  const perguntarGeneros =
+    perfil.carregado && !perfil.isError && perfil.genresPromptedAt === null;
 
   useEffect(() => {
     if (carregando) {
@@ -58,8 +63,10 @@ export function GuardaAutenticacao({ children }: { children: React.ReactNode }) 
       routerRef.current.replace('/entrar');
     } else if (sessao && naTelaEntrar) {
       routerRef.current.replace('/');
+    } else if (sessao && perguntarGeneros && !naTelaSenha && !naTelaGeneros) {
+      routerRef.current.replace('/generos');
     }
-  }, [carregando, naTelaEntrar, naTelaSenha, sessao]);
+  }, [carregando, naTelaEntrar, naTelaGeneros, naTelaSenha, perguntarGeneros, sessao]);
 
   return <>{children}</>;
 }
@@ -98,6 +105,10 @@ export default function RootLayout() {
                 <Stack.Screen name="(abas)" />
                 <Stack.Screen name="entrar" />
                 <Stack.Screen name="senha" />
+                <Stack.Screen name="generos" />
+                <Stack.Screen name="assistindo" />
+                <Stack.Screen name="importar" />
+                <Stack.Screen name="grupo/[id]" />
                 <Stack.Screen name="cabine" />
                 <Stack.Screen name="titulo/[tipo]/[id]" />
                 <Stack.Screen name="pessoa/[id]" />

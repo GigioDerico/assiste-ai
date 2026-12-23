@@ -1,0 +1,113 @@
+<svg width="76" height="76" viewBox="0 0 120 120" aria-hidden="true" style="display: block; overflow: visible">
+<defs>
+<mask id="sta1m" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="120">
+<rect width="120" height="120" fill="#fff">
+</rect>
+<g transform="scale(1.0)">
+<circle cx="53.0" cy="73.9" r="1.4" fill="#000">
+</circle>
+<circle cx="91.3" cy="75.3" r="1.1" fill="#000">
+</circle>
+<circle cx="91.2" cy="71.9" r="0.6" fill="#000">
+</circle>
+<circle cx="49.5" cy="64.7" r="0.7" fill="#000">
+</circle>
+<circle cx="16.1" cy="82.5" r="0.8" fill="#000">
+</circle>
+<circle cx="66.6" cy="98.8" r="1.8" fill="#000">
+</circle>
+<circle cx="35.4" cy="47.0" r="1.9" fill="#000">
+</circle>
+<circle cx="108.8" cy="74.7" r="1.0" fill="#000">
+</circle>
+<circle cx="68.6" cy="70.9" r="1.0" fill="#000">
+</circle>
+<circle cx="66.9" cy="44.4" r="1.4" fill="#000">
+</circle>
+<circle cx="42.9" cy="39.6" r="1.3" fill="#000">
+</circle>
+<circle cx="70.1" cy="64.2" r="0.9" fill="#000">
+</circle>
+<circle cx="47.6" cy="33.4" r="1.0" fill="#000">
+</circle>
+<circle cx="33.7" cy="44.3" r="1.0" fill="#000">
+</circle>
+<circle cx="71.8" cy="18.7" r="0.9" fill="#000">
+</circle>
+<circle cx="29.4" cy="44.6" r="1.7" fill="#000">
+</circle>
+<circle cx="57.1" cy="37.8" r="1.9" fill="#000">
+</circle>
+<circle cx="81.3" cy="79.5" r="1.6" fill="#000">
+</circle>
+<circle cx="78.7" cy="86.5" r="0.7" fill="#000">
+</circle>
+<circle cx="37.3" cy="19.7" r="1.3" fill="#000">
+</circle>
+<circle cx="76.8" cy="43.3" r="1.5" fill="#000">
+</circle>
+<circle cx="29.3" cy="39.3" r="1.2" fill="#000">
+</circle>
+<circle cx="89.6" cy="13.4" r="1.2" fill="#000">
+</circle>
+<circle cx="54.3" cy="50.5" r="1.5" fill="#000">
+</circle>
+<circle cx="25.3" cy="14.0" r="1.7" fill="#000">
+</circle>
+<circle cx="54.1" cy="86.6" r="1.5" fill="#000">
+</circle>
+<circle cx="90.8" cy="64.4" r="0.8" fill="#000">
+</circle>
+<circle cx="68.1" cy="67.3" r="1.6" fill="#000">
+</circle>
+<circle cx="74.0" cy="74.8" r="1.1" fill="#000">
+</circle>
+<circle cx="68.3" cy="51.3" r="1.2" fill="#000">
+</circle>
+<circle cx="10.3" cy="44.1" r="1.7" fill="#000">
+</circle>
+<circle cx="74.4" cy="43.5" r="1.1" fill="#000">
+</circle>
+<circle cx="27.0" cy="100.5" r="1.8" fill="#000">
+</circle>
+<circle cx="69.8" cy="73.7" r="0.9" fill="#000">
+</circle>
+<circle cx="65.9" cy="115.7" r="1.9" fill="#000">
+</circle>
+<circle cx="12.6" cy="30.3" r="1.6" fill="#000">
+</circle>
+<circle cx="116.0" cy="61.4" r="1.8" fill="#000">
+</circle>
+<circle cx="21.9" cy="101.0" r="2.0" fill="#000">
+</circle>
+<circle cx="113.6" cy="43.7" r="2.2" fill="#000">
+</circle>
+<circle cx="4.3" cy="54.6" r="2.1" fill="#000">
+</circle>
+<circle cx="35.0" cy="9.9" r="1.3" fill="#000">
+</circle>
+<circle cx="105.2" cy="27.0" r="2.3" fill="#000">
+</circle>
+<circle cx="99.5" cy="20.3" r="2.3" fill="#000">
+</circle>
+<circle cx="16.3" cy="95.0" r="1.8" fill="#000">
+</circle>
+</g>
+</mask>
+</defs>
+<g mask="url(#sta1m)" fill="none" stroke="currentColor">
+<circle cx="60" cy="60" r="55" style="fill: var(--card)" fill-opacity=".6" stroke-width="6">
+</circle>
+<circle cx="60" cy="60" r="44" stroke-width="2.5">
+</circle>
+<path d="M42 36s7.6-10 18-10 18 10 18 10-7.6 10-18 10-18-10-18-10z" stroke-width="4" stroke-linejoin="round">
+</path>
+<circle cx="60" cy="36" r="4.6" fill="currentColor" stroke="none">
+</circle>
+<rect x="14" y="52" width="92" height="30" rx="4" fill="currentColor" stroke="none">
+</rect>
+<text x="60" y="75" text-anchor="middle" stroke="none" style="fill: var(--card); font-family: var(--hf); font-weight: 800; font-size: 23px; letter-spacing: 2px">VISTO</text>
+<path d="M48 95h24" stroke-width="3.5" stroke-linecap="round">
+</path>
+</g>
+</svg>

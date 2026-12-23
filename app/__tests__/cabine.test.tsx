@@ -7,10 +7,12 @@ import {
   useCancelarConvite,
   useCriarConvite,
   useLimparCacheTraducoes,
+  useMarcarWhatsApp,
   useMudarTipoUsuario,
   useReenviarConvite,
   useTirarAcessoUsuario,
 } from '../../src/dados/consultas/cabine';
+import { prepararLink } from '../../src/dados/abrirLink';
 import { usePerfil } from '../../src/dados/consultas/perfil';
 import {
   useAtualizarStatusReporte,
@@ -47,6 +49,9 @@ jest.mock('react-native-safe-area-context', () => {
   };
 });
 
+jest.mock('../../src/componentes/CabineGrupos', () => ({
+  CabineGrupos: () => null,
+}));
 jest.mock('../../src/dados/consultas/perfil', () => ({
   usePerfil: jest.fn(),
 }));
@@ -59,7 +64,10 @@ jest.mock('../../src/dados/consultas/cabine', () => ({
   useMudarTipoUsuario: jest.fn(),
   useTirarAcessoUsuario: jest.fn(),
   useLimparCacheTraducoes: jest.fn(),
+  useMarcarWhatsApp: jest.fn(),
 }));
+
+jest.mock('../../src/dados/abrirLink', () => ({ prepararLink: jest.fn() }));
 
 jest.mock('../../src/dados/consultas/reportes', () => ({
   useReportesBeta: jest.fn(),
@@ -92,6 +100,9 @@ const mockUseLimparCacheTraducoes = useLimparCacheTraducoes as jest.MockedFuncti
 describe('Cabine de Projeção (app/cabine.tsx)', () => {
   let mockCriar: jest.Mock;
   let mockLimpar: jest.Mock;
+  let mockMarcar: jest.Mock;
+  let mockAbrir: jest.Mock;
+  let mockCancelarLink: jest.Mock;
 
   beforeEach(async () => {
     await AsyncStorage.clear();
@@ -110,12 +121,21 @@ describe('Cabine de Projeção (app/cabine.tsx)', () => {
       role: 'director',
       note: null,
       token: 'tok-2',
+      phone: '5511999998888',
       expiresAt: '2026-12-24T00:00:00Z',
       createdAt: '2026-12-17T00:00:00Z',
       inviteUrl: 'https://assisteai.app/senha?convite=tok-2',
       emailSent: false,
     });
     mockLimpar = jest.fn().mockResolvedValue({ ok: true });
+    mockMarcar = jest.fn().mockResolvedValue({ ok: true });
+    (useMarcarWhatsApp as jest.Mock).mockReturnValue({ mutateAsync: mockMarcar });
+    mockAbrir = jest.fn().mockResolvedValue(true);
+    mockCancelarLink = jest.fn();
+    (prepararLink as jest.Mock).mockReturnValue({
+      abrir: mockAbrir,
+      cancelar: mockCancelarLink,
+    });
 
     (useReportesBeta as jest.Mock).mockReturnValue({
       data: [
@@ -142,6 +162,7 @@ describe('Cabine de Projeção (app/cabine.tsx)', () => {
     mockUsePerfil.mockReturnValue({
       theme: 'neutro',
       showTranslate: true,
+      showWatching: true,
       displayName: 'Giorgio',
       avatarUrl: null,
       role: 'director',
@@ -149,6 +170,8 @@ describe('Cabine de Projeção (app/cabine.tsx)', () => {
       nomeExibicao: 'Giorgio',
       inicial: 'G',
       email: 'giorgio@email.com',
+      favoriteGenres: [],
+      genresPromptedAt: null,
       carregado: true,
       isLoading: false,
       isError: false,
@@ -236,6 +259,7 @@ describe('Cabine de Projeção (app/cabine.tsx)', () => {
     mockUsePerfil.mockReturnValue({
       theme: 'neutro',
       showTranslate: true,
+      showWatching: true,
       displayName: 'Ana',
       avatarUrl: null,
       role: 'critic',
@@ -243,6 +267,8 @@ describe('Cabine de Projeção (app/cabine.tsx)', () => {
       nomeExibicao: 'Ana',
       inicial: 'A',
       email: 'ana@email.com',
+      favoriteGenres: [],
+      genresPromptedAt: null,
       carregado: true,
       isLoading: false,
       isError: false,
@@ -304,8 +330,123 @@ describe('Cabine de Projeção (app/cabine.tsx)', () => {
         name: undefined,
         role: 'director',
         note: undefined,
+        channel: 'email',
       });
     });
-    expect(screen.getByText('Convite enviado')).toBeTruthy();
+    expect(screen.getByText('Convite criado')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Convite criado para carlos@email.com. O e-mail não saiu: copie o link abaixo e envie para a pessoa.',
+      ),
+    ).toBeTruthy();
+  });
+
+  async function preencher(telefone?: string) {
+    await render(
+      <ThemeProvider>
+        <CabineScreen />
+      </ThemeProvider>,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: '+ Convidar pessoa' }));
+    await fireEvent.changeText(screen.getByLabelText('E-mail'), 'carlos@email.com');
+    if (telefone !== undefined) {
+      await fireEvent.press(screen.getByRole('button', { name: 'Enviar por WhatsApp' }));
+      await fireEvent.changeText(screen.getByLabelText('WhatsApp'), telefone);
+    }
+  }
+
+  const enviar = () =>
+    fireEvent.press(screen.getByRole('button', { name: 'Enviar convite' }));
+
+  test('a lista de convites não tem botão de WhatsApp', async () => {
+    await render(
+      <ThemeProvider>
+        <CabineScreen />
+      </ThemeProvider>,
+    );
+
+    expect(screen.queryByText(/pelo WhatsApp/)).toBeNull();
+  });
+
+  test('por e-mail não pede telefone nem abre o WhatsApp', async () => {
+    await preencher();
+    expect(screen.queryByLabelText('WhatsApp')).toBeNull();
+    await enviar();
+
+    await waitFor(() => {
+      expect(mockCriar).toHaveBeenCalledWith(
+        expect.objectContaining({ channel: 'email', phone: undefined }),
+      );
+    });
+    expect(prepararLink).not.toHaveBeenCalled();
+  });
+
+  test('por WhatsApp cria o convite, abre a conversa e marca o envio', async () => {
+    await preencher('(11) 99999-8888');
+    await enviar();
+
+    await waitFor(() => expect(mockMarcar).toHaveBeenCalledWith('inv-2'));
+    expect(mockCriar).toHaveBeenCalledWith(
+      expect.objectContaining({ channel: 'whatsapp', phone: '5511999998888' }),
+    );
+    const url = mockAbrir.mock.calls[0][0] as string;
+    expect(url.startsWith('https://wa.me/5511999998888?text=')).toBe(true);
+    expect(decodeURIComponent(url)).toContain('Oi, Carlos!');
+    expect(screen.queryByRole('button', { name: 'Abrir WhatsApp' })).toBeNull();
+  });
+
+  test.each(['', '123'])('por WhatsApp o número "%s" não serve', async (numero) => {
+    await preencher(numero);
+    await enviar();
+
+    expect(screen.getByText('Digite um número de WhatsApp com DDD.')).toBeTruthy();
+    expect(mockCriar).not.toHaveBeenCalled();
+    expect(prepararLink).not.toHaveBeenCalled();
+  });
+
+  test('se o navegador bloquear a janela, oferece abrir o WhatsApp', async () => {
+    mockAbrir.mockResolvedValueOnce(false);
+    await preencher('(11) 99999-8888');
+    await enviar();
+
+    const botao = await screen.findByRole('button', { name: 'Abrir WhatsApp' });
+    expect(mockMarcar).not.toHaveBeenCalled();
+    await fireEvent.press(botao);
+    await waitFor(() => expect(mockMarcar).toHaveBeenCalledWith('inv-2'));
+  });
+
+  test('falha ao criar fecha a janela que ia receber o WhatsApp', async () => {
+    mockCriar.mockRejectedValueOnce(new Error('falhou'));
+    await preencher('(11) 99999-8888');
+    await enviar();
+
+    await waitFor(() => expect(mockCancelarLink).toHaveBeenCalled());
+    expect(mockAbrir).not.toHaveBeenCalled();
+  });
+
+  test('no celular, abrir o convite permite cancelar o envio', async () => {
+    jest.spyOn(responsivo, 'useResponsivo').mockReturnValue({
+      largura: 390,
+      altura: 800,
+      ehDesktop: false,
+      ehTelaLarga: false,
+    });
+    const mockCancelar = jest.fn().mockResolvedValue({ ok: true });
+    mockUseCancelarConvite.mockReturnValue({
+      mutateAsync: mockCancelar,
+      isPending: false,
+    } as unknown as ReturnType<typeof useCancelarConvite>);
+    await render(
+      <ThemeProvider>
+        <CabineScreen />
+      </ThemeProvider>,
+    );
+
+    expect(screen.queryByRole('button', { name: 'Cancelar envio' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Abrir convite de Beto' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancelar envio' }));
+
+    await waitFor(() => expect(screen.getByText('Convite cancelado.')).toBeTruthy());
+    expect(mockCancelar).toHaveBeenCalledWith('inv-1');
   });
 });

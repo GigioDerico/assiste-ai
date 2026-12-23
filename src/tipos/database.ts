@@ -34,6 +34,139 @@ export type Database = {
   };
   public: {
     Tables: {
+      chat_group_members: {
+        Row: {
+          group_id: string;
+          joined_at: string;
+          user_id: string;
+        };
+        Insert: {
+          group_id: string;
+          user_id?: string;
+        };
+        Update: {
+          group_id?: string;
+        };
+        Relationships: [];
+      };
+      chat_messages: {
+        Row: {
+          body: string;
+          created_at: string;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          edited_at: string | null;
+          group_id: string;
+          id: string;
+          user_id: string;
+        };
+        Insert: {
+          body: string;
+          group_id: string;
+          user_id?: string;
+        };
+        Update: {
+          body?: string;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+        };
+        Relationships: [];
+      };
+      chat_join_requests: {
+        Row: {
+          created_at: string;
+          group_id: string;
+          user_id: string;
+        };
+        Insert: {
+          group_id: string;
+          user_id?: string;
+        };
+        Update: {
+          group_id?: string;
+        };
+        Relationships: [];
+      };
+      chat_groups: {
+        Row: {
+          approved_at: string | null;
+          approved_by: string | null;
+          created_at: string;
+          created_by: string;
+          id: string;
+          media_type: Database['public']['Enums']['media_type'] | null;
+          name: string;
+          tmdb_id: number | null;
+        };
+        Insert: {
+          description?: string | null;
+          entry?: string;
+          media_type?: Database['public']['Enums']['media_type'] | null;
+          tmdb_id?: number | null;
+          name: string;
+          created_by?: string;
+        };
+        Update: {
+          name?: string;
+        };
+        Relationships: [];
+      };
+      imdb_imports: {
+        Row: {
+          created_at: string;
+          destination: string;
+          failed: Json;
+          file_name: string | null;
+          finished_at: string | null;
+          id: string;
+          imported: number;
+          kind: string;
+          skipped: number;
+          status: string;
+          total: number;
+          user_id: string;
+        };
+        Insert: {
+          destination: string;
+          file_name?: string | null;
+          id?: string;
+          kind: string;
+          total?: number;
+          user_id?: string;
+        };
+        Update: {
+          destination?: string;
+          failed?: Json;
+          finished_at?: string | null;
+          imported?: number;
+          skipped?: number;
+          status?: string;
+        };
+        Relationships: [];
+      };
+      imdb_map: {
+        Row: {
+          fetched_at: string;
+          imdb_id: string;
+          kind: string;
+          media_type: Database['public']['Enums']['media_type'] | null;
+          tmdb_id: number | null;
+        };
+        Insert: {
+          fetched_at?: string;
+          imdb_id: string;
+          kind: string;
+          media_type?: Database['public']['Enums']['media_type'] | null;
+          tmdb_id?: number | null;
+        };
+        Update: {
+          fetched_at?: string;
+          kind?: string;
+          media_type?: Database['public']['Enums']['media_type'] | null;
+          tmdb_id?: number | null;
+        };
+        Relationships: [];
+      };
       bug_reports: {
         Row: {
           created_at: string;
@@ -110,9 +243,12 @@ export type Database = {
           avatar_url: string | null;
           created_at: string;
           display_name: string | null;
+          favorite_genres: string[];
+          genres_prompted_at: string | null;
           id: string;
           role: string;
           show_translate: boolean;
+          show_watching: boolean;
           theme: string;
         };
         ComputedFields: never;
@@ -120,18 +256,24 @@ export type Database = {
           avatar_url?: string | null;
           created_at?: string;
           display_name?: string | null;
+          favorite_genres?: string[];
+          genres_prompted_at?: string | null;
           id: string;
           role?: string;
           show_translate?: boolean;
+          show_watching?: boolean;
           theme?: string;
         };
         Update: {
           avatar_url?: string | null;
           created_at?: string;
           display_name?: string | null;
+          favorite_genres?: string[];
+          genres_prompted_at?: string | null;
           id?: string;
           role?: string;
           show_translate?: boolean;
+          show_watching?: boolean;
           theme?: string;
         };
         Relationships: [];
@@ -354,6 +496,37 @@ export type Database = {
         };
         Relationships: [];
       };
+      watching_now: {
+        Row: {
+          episode_number: number | null;
+          media_type: Database['public']['Enums']['media_type'];
+          season_number: number | null;
+          started_at: string;
+          tmdb_id: number;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          episode_number?: number | null;
+          media_type: Database['public']['Enums']['media_type'];
+          season_number?: number | null;
+          started_at?: string;
+          tmdb_id: number;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          episode_number?: number | null;
+          media_type?: Database['public']['Enums']['media_type'];
+          season_number?: number | null;
+          started_at?: string;
+          tmdb_id?: number;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       watchlist: {
         Row: {
           added_at: string;
@@ -381,6 +554,120 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      aprovar_grupo: {
+        Args: {
+          p_id: string;
+        };
+        Returns: undefined;
+      };
+      apagar_mensagem: {
+        Args: {
+          p_id: string;
+        };
+        Returns: undefined;
+      };
+      editar_mensagem: {
+        Args: {
+          p_body: string;
+          p_id: string;
+        };
+        Returns: undefined;
+      };
+      mensagens_do_grupo: {
+        Args: {
+          p_antes?: string;
+          p_id: string;
+        };
+        Returns: {
+          apagada: boolean;
+          avatar_url: string | null;
+          body: string;
+          created_at: string;
+          display_name: string;
+          editada: boolean;
+          id: string;
+          user_id: string;
+        }[];
+      };
+      marcar_lido: {
+        Args: {
+          p_id: string;
+        };
+        Returns: undefined;
+      };
+      pedidos_do_grupo: {
+        Args: {
+          p_id: string;
+        };
+        Returns: {
+          avatar_url: string | null;
+          display_name: string;
+          user_id: string;
+        }[];
+      };
+      responder_pedido: {
+        Args: {
+          p_aceitar: boolean;
+          p_grupo: string;
+          p_usuario: string;
+        };
+        Returns: undefined;
+      };
+      membros_do_grupo: {
+        Args: {
+          p_id: string;
+        };
+        Returns: {
+          avatar_url: string | null;
+          display_name: string;
+          user_id: string;
+        }[];
+      };
+      grupos_visiveis: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          aprovado: boolean;
+          created_by: string;
+          criador: string;
+          id: string;
+          media_type: Database['public']['Enums']['media_type'] | null;
+          membros: number;
+          name: string;
+          poster_path: string | null;
+          sou_membro: boolean;
+          titulo: string | null;
+          tmdb_id: number | null;
+          ultima_autor: string | null;
+          ultima_em: string | null;
+          ultima_texto: string | null;
+          amostra: { nome: string; avatarUrl: string | null }[] | null;
+          criado_em: string;
+          descricao: string | null;
+          entrada: string;
+          nao_lidas: number;
+          pedi: boolean;
+          pedidos: number;
+          ultima_autor_id: string | null;
+        }[];
+      };
+      assistindo_agora_feed: {
+        Args: {
+          limite?: number;
+        };
+        Returns: {
+          avatar_url: string | null;
+          display_name: string;
+          episode_number: number | null;
+          media_type: Database['public']['Enums']['media_type'];
+          poster_path: string | null;
+          season_number: number | null;
+          grupo: string;
+          title: string;
+          tmdb_id: number;
+          updated_at: string;
+          user_id: string;
+        }[];
+      };
       avaliacoes_do_titulo: {
         Args: {
           p_media_type: string;

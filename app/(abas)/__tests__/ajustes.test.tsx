@@ -101,6 +101,9 @@ describe('Tela 7 · Ajustes (app/(abas)/ajustes.tsx)', () => {
       nomeExibicao: 'Giorgio',
       inicial: 'G',
       email: 'giorgio@exemplo.com',
+      favoriteGenres: [],
+      showWatching: true,
+      genresPromptedAt: null,
       carregado: true,
       isLoading: false,
       isError: false,
@@ -115,6 +118,27 @@ describe('Tela 7 · Ajustes (app/(abas)/ajustes.tsx)', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  test('a chave de compartilhar o que assiste grava showWatching', async () => {
+    await renderizarAjustes();
+    await fireEvent(
+      screen.getByRole('switch', { name: 'Mostrar o que estou assistindo' }),
+      'valueChange',
+      false,
+    );
+    expect(mockMutatePerfil).toHaveBeenCalledWith({ showWatching: false });
+  });
+
+  test('mostra os gêneros favoritos e oferece trocar', async () => {
+    mockUsePerfil.mockReturnValue({
+      ...mockUsePerfil(),
+      favoriteGenres: ['terror', 'acao'],
+    });
+    await renderizarAjustes();
+
+    expect(screen.getByText('Terror, Ação')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Editar gêneros' })).toBeTruthy();
   });
 
   test('exibe os 4 temas, créditos TMDB/OMDb, Conta, switch Traduzir e oculta importação CSV (A1-A5)', async () => {

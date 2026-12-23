@@ -18,7 +18,9 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { Botao } from '../../src/componentes/Botao';
 import { CampoDataBr } from '../../src/componentes/CampoDataBr';
+import { CarimboVisto } from '../../src/componentes/CarimboVisto';
 import { CardPoster } from '../../src/componentes/CardPoster';
+import { FolhaEpisodio } from '../../src/componentes/FolhaEpisodio';
 import { CarrosselHorizontal } from '../../src/componentes/CarrosselHorizontal';
 import {
   FaixaEmCartaz,
@@ -35,6 +37,7 @@ import {
   useBuscaComFiltros,
   useBuscaPorNomeSubmetida,
   useLancamentosSemana,
+  useParaVoce,
   useVistosPorUltimo,
 } from '../../src/dados/consultas/busca';
 import { useQueroAssistir } from '../../src/dados/consultas/listas';
@@ -333,6 +336,9 @@ export default function BuscaScreen() {
   const queroAssistir = useQueroAssistir();
   const acoesCard = useAcoesCardTitulo();
   const { estadoTitulos } = acoesCard;
+  const sugestoes = useParaVoce(estadoTitulos.mapaEstados);
+  // Sem os estados ainda, a faixa mostraria o que a pessoa já viu.
+  const itensParaVoce = estadoTitulos.isLoading ? [] : sugestoes;
 
   const chaveBuscaAtiva = useMemo(() => {
     if (!buscaAtiva) return null;
@@ -574,9 +580,10 @@ export default function BuscaScreen() {
               <Pressable
                 key={`${chavePrefixo}-${item.kind}-${item.id}`}
                 accessibilityRole="button"
-                accessibilityLabel={
+                // O rótulo do botão substitui o dos filhos: o carimbo é dito aqui.
+                accessibilityLabel={`${
                   subtitulo ? `${item.title}. ${subtitulo}. Abrir página` : item.title
-                }
+                }${statusAssistido ? '. Visto' : ''}`}
                 onPress={() => router.push(rotaParaItem(item))}
                 style={({ pressed }) => [
                   estilos.ingressoResultadoMobile,
@@ -590,13 +597,21 @@ export default function BuscaScreen() {
                 ]}
               >
                 <View style={estilos.ingressoPosterMobile}>
-                  <Poster
-                    caminho={item.posterOrProfilePath}
-                    largura={52}
-                    altura={78}
-                    raio={8}
-                    textoAlternativo={textoAlternativoItem(item)}
-                  />
+                  {/* Do tamanho do pôster: a coluna cresce com o texto ao lado. */}
+                  <View>
+                    <Poster
+                      caminho={item.posterOrProfilePath}
+                      largura={52}
+                      altura={78}
+                      raio={8}
+                      textoAlternativo={textoAlternativoItem(item)}
+                    />
+                    {statusAssistido ? (
+                      <View style={estilos.carimboResultadoMobile} pointerEvents="none">
+                        <CarimboVisto tamanho={36} />
+                      </View>
+                    ) : null}
+                  </View>
                 </View>
 
                 <PicoteVertical tamanhoCorte={14} />
@@ -1032,6 +1047,51 @@ export default function BuscaScreen() {
             })}
           </CarrosselHorizontal>
         )}
+
+        {itensParaVoce.length > 0 ? (
+          <CarrosselHorizontal
+            titulo="Para você"
+            subtitulo="Sugestões dos seus gêneros favoritos, sem o que você já viu ou quer ver."
+            estiloTitulo={estiloTituloSecao}
+            gap={ehDesktop ? 16 : 12}
+          >
+            {itensParaVoce.map((item) => {
+              const tipoRotulo = item.kind === 'tv' ? 'Série' : 'Filme';
+              const subtituloCurto = item.year
+                ? `${tipoRotulo} · ${item.year}`
+                : tipoRotulo;
+              const acoesItem =
+                item.kind === 'movie' || item.kind === 'tv'
+                  ? acoesCard.construirAcoesCard({
+                      mediaType: item.kind,
+                      tmdbId: item.id,
+                      title: item.title,
+                      year: item.year,
+                      posterPath: item.posterOrProfilePath,
+                    })
+                  : null;
+
+              return (
+                <View
+                  key={`para-voce-${item.kind}-${item.id}`}
+                  style={{ width: larguraCarrossel, alignSelf: 'stretch' }}
+                >
+                  <CardPoster
+                    titulo={item.title}
+                    subtitulo={subtituloCurto}
+                    posterPath={item.posterOrProfilePath}
+                    acoesCard={acoesItem}
+                    notaTmdb={item.tmdbVoteAverage}
+                    notaImdb={item.imdbRating}
+                    notaAssisteAi={item.assisteAiRating}
+                    accessibilityLabel={`${item.title}. ${subtituloCurto}. Abrir página`}
+                    onPress={() => router.push(rotaParaItem(item))}
+                  />
+                </View>
+              );
+            })}
+          </CarrosselHorizontal>
+        ) : null}
 
         {itensProximasAtracoes.length > 0 ? (
           <View style={estilos.blocoSecao}>
@@ -2083,6 +2143,7 @@ export default function BuscaScreen() {
         </View>
       </Modal>
 
+      <FolhaEpisodio {...acoesCard.folhaEpisodio} />
       <ModalClassificarRapido
         item={acoesCard.itemClassificar}
         seloDado={
@@ -2471,6 +2532,11 @@ const estilos = StyleSheet.create({
     paddingRight: 2,
     paddingVertical: 10,
     justifyContent: 'center',
+  },
+  carimboResultadoMobile: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
   },
   ingressoCorpoMobile: {
     flex: 1,

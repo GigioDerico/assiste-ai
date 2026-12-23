@@ -68,8 +68,11 @@ jest.mock('expo-font', () => ({
   useFonts: () => [true, null],
 }));
 
+let mockPerfil: Record<string, unknown> = {};
+
 jest.mock('../consultas/perfil', () => ({
   useSincronizarTemaPerfil: () => undefined,
+  usePerfil: () => mockPerfil,
 }));
 
 jest.mock('react-native-safe-area-context', () => ({
@@ -469,6 +472,7 @@ describe('GuardaAutenticacao em app/_layout.tsx (E3)', () => {
     await AsyncStorage.clear();
     jest.clearAllMocks();
     mockSegments = [];
+    mockPerfil = {};
     mockObterUrlAtualCallback.mockReturnValue(null);
     mockOnAuthStateChange.mockImplementation(() => ({
       data: { subscription: { unsubscribe: mockUnsubscribe } },
@@ -477,6 +481,30 @@ describe('GuardaAutenticacao em app/_layout.tsx (E3)', () => {
     (Linking.addEventListener as jest.Mock).mockImplementation(() => ({
       remove: jest.fn(),
     }));
+  });
+
+  test.each([
+    ['sem gêneros perguntados vai para /generos', [], {}, true],
+    ['não sai da tela de criar senha', ['senha'], {}, false],
+    ['com erro no perfil fica onde está', [], { isError: true }, false],
+    ['já perguntado fica onde está', [], { genresPromptedAt: '2026-12-23' }, false],
+  ])('%s', async (_nome, segmentos, extra, redireciona) => {
+    mockGetSession.mockResolvedValue({
+      data: { session: criarSessaoFake('novo@exemplo.com') },
+      error: null,
+    });
+    mockSegments = segmentos as string[];
+    mockPerfil = { carregado: true, isError: false, genresPromptedAt: null, ...extra };
+
+    await render(<RootLayout />);
+
+    await waitFor(() => expect(mockGetSession).toHaveBeenCalled());
+    await act(async () => undefined);
+    if (redireciona) {
+      expect(mockReplace).toHaveBeenCalledWith('/generos');
+    } else {
+      expect(mockReplace).not.toHaveBeenCalled();
+    }
   });
 
   test('não redireciona enquanto carregando === true e redireciona para /entrar após terminar sem sessão', async () => {

@@ -40,6 +40,13 @@ jest.mock('../../../src/dados/consultas/avaliacoes', () => ({
   useToggleQueroAssistir: jest.fn(),
 }));
 
+const mockAssistindo = jest.fn(() => ({ itens: [] as unknown[], total: 0 }));
+jest.mock('../../../src/dados/consultas/assistindo', () => ({
+  useAssistindoAgora: () => mockAssistindo(),
+  useMarcarAssistindo: () => ({ mutateAsync: jest.fn(), isPending: false }),
+  usePararAssistindo: () => ({ mutateAsync: jest.fn(), isPending: false }),
+}));
+
 const mockUseAcoesCardTitulo = jest.fn();
 jest.mock('../../../src/dados/consultas/acoesCard', () => ({
   useAcoesCardTitulo: () => mockUseAcoesCardTitulo(),
@@ -67,6 +74,31 @@ async function renderizarListas() {
 
 describe('Tela 6 · Minhas listas (app/(abas)/listas.tsx)', () => {
   let mockMutateToggle: jest.Mock;
+
+  test('aba Em exibição mostra a lista e leva ao título', async () => {
+    mockAssistindo.mockReturnValue({
+      total: 1,
+      itens: [
+        {
+          mediaType: 'tv',
+          tmdbId: 1,
+          title: 'Dark',
+          year: 2017,
+          posterPath: null,
+          ponto: { temporada: 2, episodio: 5 },
+          temporadas: [],
+          updatedAt: new Date().toISOString(),
+        },
+      ],
+    });
+    await renderizarListas();
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Em exibição (1)' }));
+
+    expect(screen.getByText('T2 E5')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Abrir Dark' }));
+    expect(mockPush).toHaveBeenCalledWith('/titulo/serie/1');
+  });
 
   beforeEach(async () => {
     await AsyncStorage.clear();
@@ -178,6 +210,25 @@ describe('Tela 6 · Minhas listas (app/(abas)/listas.tsx)', () => {
 
     await fireEvent.press(screen.getByText('O Urso'));
     expect(mockPush).toHaveBeenCalledWith('/titulo/serie/136315');
+  });
+
+  test('no celular carimba só as linhas assistidas e diz Visto no rótulo', async () => {
+    jest.spyOn(responsivo, 'useResponsivo').mockReturnValue({
+      largura: 390,
+      altura: 844,
+      ehDesktop: false,
+      ehTelaLarga: false,
+    });
+
+    await renderizarListas();
+
+    expect(screen.getAllByTestId('carimbo-visto')).toHaveLength(2);
+    expect(
+      screen.getByRole('button', { name: /^Oppenheimer\..*Nota 9\. Visto$/ }),
+    ).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Próximas atrações (1)' }));
+    expect(screen.queryByTestId('carimbo-visto')).toBeNull();
   });
 
   test('alterna para Quero assistir, remove item direto na aba sem abrir título e exibe estado vazio (L1, L3)', async () => {

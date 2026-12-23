@@ -1,6 +1,6 @@
 import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { StyleSheet } from 'react-native';
+import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import {
@@ -55,6 +55,14 @@ jest.mock('react-native-safe-area-context', () => {
       <View {...props}>{children}</View>
     ),
   };
+});
+
+jest.mock('../../../src/componentes/GruposDoTitulo', () => ({
+  GruposDoTitulo: () => null,
+}));
+jest.mock('../../../src/componentes/Assistindo', () => {
+  const { Text } = require('react-native');
+  return { AssistindoNoTitulo: () => <Text>bloco assistindo</Text> };
 });
 
 jest.mock('../../../src/dados/consultas/titulo', () => {
@@ -323,6 +331,7 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
     mockUsePerfil.mockReturnValue({
       theme: 'neutro',
       showTranslate: true,
+      showWatching: true,
       displayName: null,
       avatarUrl: null,
       role: 'critic',
@@ -330,6 +339,8 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
       nomeExibicao: 'Usuário',
       inicial: 'U',
       email: 'u@exemplo.com',
+      favoriteGenres: [],
+      genresPromptedAt: null,
       carregado: true,
       isLoading: false,
       isError: false,
@@ -690,7 +701,7 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
 
     await renderizarTela();
 
-    expect(screen.getByText('ASSISTIDO')).toBeTruthy();
+    expect(screen.getByLabelText('Visto')).toBeTruthy();
     expect(screen.getByText('8')).toBeTruthy();
     expect(screen.getByText('Clássico')).toBeTruthy();
 
@@ -717,6 +728,7 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
     mockUsePerfil.mockReturnValue({
       theme: 'neutro',
       showTranslate: false,
+      showWatching: true,
       displayName: null,
       avatarUrl: null,
       role: 'critic',
@@ -724,6 +736,8 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
       nomeExibicao: 'Usuário',
       inicial: 'U',
       email: 'u@exemplo.com',
+      favoriteGenres: [],
+      genresPromptedAt: null,
       carregado: true,
       isLoading: false,
       isError: false,
@@ -952,5 +966,103 @@ describe('Tela 3 · Página do título (app/titulo/[tipo]/[id].tsx)', () => {
 
     expect(screen.getByText('8,5')).toBeTruthy();
     expect(screen.getByText('Assiste Aí · 2 avaliações')).toBeTruthy();
+  });
+
+  test('série só com uma temporada vista parece usada e mantém Já assisti', async () => {
+    mockUseLocalSearchParams.mockReturnValue({ tipo: 'serie', id: '60574' });
+    mockUseTituloDetalhes.mockReturnValue(
+      criarQueryResultado<DetalhesTitulo>({
+        data: PEAKY_BLINDERS,
+      }) as unknown as ReturnType<typeof useTituloDetalhes>,
+    );
+    mockUseNotasExternas.mockReturnValue(
+      criarQueryResultado<NotasExternas | null>({ data: null }) as unknown as ReturnType<
+        typeof useNotasExternas
+      >,
+    );
+    mockUseEstadoTitulo.mockReturnValue({
+      registros: [
+        {
+          id: 'r-t2',
+          user_id: 'u1',
+          media_type: 'tv',
+          tmdb_id: 60574,
+          season_number: 2,
+          score: 8,
+          score_story: null,
+          score_acting: null,
+          score_audiovisual: null,
+          comment: null,
+          watched_on: '2026-12-17',
+          created_at: '',
+          updated_at: '',
+        },
+      ],
+      naLista: false,
+      isLoading: false,
+      isError: false,
+      refetch: jest.fn(),
+    });
+
+    await renderizarTela();
+
+    expect(screen.getByLabelText('Visto')).toBeTruthy();
+    expect(screen.queryByTestId('picote-ingresso')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Já assisti' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Desmarcar' })).toBeNull();
+  });
+
+  test('marcação pendente não anima o carimbo de outro título já assistido', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const timing = jest.spyOn(Animated, 'timing');
+    mockMarcarAssistido.mockReturnValue(new Promise(() => {}));
+    const comTitulo = (data: DetalhesTitulo) =>
+      mockUseTituloDetalhes.mockReturnValue(
+        criarQueryResultado<DetalhesTitulo>({ data }) as unknown as ReturnType<
+          typeof useTituloDetalhes
+        >,
+      );
+    comTitulo(OPPENHEIMER);
+    mockUseNotasExternas.mockReturnValue(
+      criarQueryResultado<NotasExternas | null>({ data: null }) as unknown as ReturnType<
+        typeof useNotasExternas
+      >,
+    );
+    const { rerender } = await renderizarTela();
+    await fireEvent.press(screen.getByRole('button', { name: 'Já assisti' }));
+
+    mockUseLocalSearchParams.mockReturnValue({ tipo: 'serie', id: '60574' });
+    comTitulo(PEAKY_BLINDERS);
+    mockUseEstadoTitulo.mockReturnValue({
+      registros: [
+        {
+          id: 'r-serie',
+          user_id: 'u1',
+          media_type: 'tv',
+          tmdb_id: 60574,
+          season_number: null,
+          score: 9,
+          score_story: null,
+          score_acting: null,
+          score_audiovisual: null,
+          comment: null,
+          watched_on: '2026-12-16',
+          created_at: '',
+          updated_at: '',
+        },
+      ],
+      naLista: false,
+      isLoading: false,
+      isError: false,
+      refetch: jest.fn(),
+    });
+    await rerender(
+      <ThemeProvider>
+        <TituloScreen />
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByLabelText('Visto')).toBeTruthy();
+    expect(timing).not.toHaveBeenCalled();
   });
 });

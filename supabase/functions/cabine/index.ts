@@ -16,6 +16,7 @@ interface ConviteRow {
   role: PapelUsuario;
   note: string | null;
   token: string;
+  phone: string | null;
   invited_by: string | null;
   status: 'pending' | 'accepted' | 'cancelled' | 'expired';
   expires_at: string;
@@ -24,6 +25,7 @@ interface ConviteRow {
 
 const REGEX_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const REGEX_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const REGEX_TELEFONE = /^[0-9]{10,15}$/;
 
 function normalizarEmail(valor: unknown): string {
   return typeof valor === 'string' ? valor.trim().toLowerCase() : '';
@@ -315,7 +317,7 @@ async function buscarOverview(admin: SupabaseClient, userIdAtual: string) {
     admin.from('profiles').select('id, display_name, avatar_url, role, created_at'),
     admin
       .from('invites')
-      .select('id, email, name, role, note, token, expires_at, created_at')
+      .select('id, email, name, role, note, token, phone, expires_at, created_at')
       .eq('status', 'pending')
       .order('created_at', { ascending: false }),
     admin.from('watch_entries').select('media_type, tmdb_id, score, comment'),
@@ -360,6 +362,8 @@ async function buscarOverview(admin: SupabaseClient, userIdAtual: string) {
       role: normalizarPapel(c.role),
       note: c.note,
       token: c.token,
+      phone: c.phone,
+      inviteUrl: montarLinkConvite(c.token),
       expiresAt: c.expires_at,
       createdAt: c.created_at,
     }));
@@ -441,6 +445,14 @@ export async function handler(req: Request): Promise<Response> {
         throw new ErroFuncao('invalid_email', 400);
       }
 
+      const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
+      const porWhatsApp = body.channel === 'whatsapp';
+      if (
+        porWhatsApp ? !REGEX_TELEFONE.test(phone) : phone && !REGEX_TELEFONE.test(phone)
+      ) {
+        throw new ErroFuncao('invalid_phone', 400);
+      }
+
       const usuarios = await listarTodosUsuarios(admin);
       if (usuarios.some((u) => (u.email ?? '').toLowerCase() === email)) {
         throw new ErroFuncao('already_registered', 409);
@@ -470,6 +482,7 @@ export async function handler(req: Request): Promise<Response> {
           name,
           role,
           note,
+          phone: phone || null,
           invited_by: diretor.user.id,
           status: 'pending',
           expires_at: expiresAt,
@@ -482,15 +495,18 @@ export async function handler(req: Request): Promise<Response> {
       }
 
       const inviteUrl = montarLinkConvite(inserido.token);
-      const emailSent = await tentarEnviarEmailConvite({
-        para: email,
-        nome: name ?? email.split('@')[0],
-        quemConvidou: diretor.displayName,
-        recado: note,
-        role,
-        expiresAt: inserido.expires_at,
-        link: inviteUrl,
-      });
+      // Por WhatsApp quem envia é o Diretor, pelo aparelho dele.
+      const emailSent = porWhatsApp
+        ? false
+        : await tentarEnviarEmailConvite({
+            para: email,
+            nome: name ?? email.split('@')[0],
+            quemConvidou: diretor.displayName,
+            recado: note,
+            role,
+            expiresAt: inserido.expires_at,
+            link: inviteUrl,
+          });
 
       return jsonResposta(
         {
@@ -500,6 +516,7 @@ export async function handler(req: Request): Promise<Response> {
           role: normalizarPapel(inserido.role),
           note: inserido.note,
           token: inserido.token,
+          phone: inserido.phone,
           expiresAt: inserido.expires_at,
           createdAt: inserido.created_at,
           inviteUrl,
@@ -559,6 +576,24 @@ export async function handler(req: Request): Promise<Response> {
 
       if (error) {
         throw new ErroFuncao('failed_to_cancel_invite', 500);
+      }
+      return jsonResposta({ ok: true }, 200);
+    }
+
+    if (action === 'mark_whatsapp_shared') {
+      const inviteId = typeof body.inviteId === 'string' ? body.inviteId.trim() : '';
+      if (!REGEX_UUID.test(inviteId)) {
+        throw new ErroFuncao('invalid_invite_id', 400);
+      }
+
+      const { error } = await admin
+        .from('invites')
+        .update({ whatsapp_shared_at: new Date().toISOString() })
+        .eq('id', inviteId)
+        .eq('status', 'pending');
+
+      if (error) {
+        throw new ErroFuncao('failed_to_mark_invite', 500);
       }
       return jsonResposta({ ok: true }, 200);
     }

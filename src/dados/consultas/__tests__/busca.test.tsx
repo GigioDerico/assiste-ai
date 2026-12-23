@@ -12,8 +12,10 @@ import {
   useBusca,
   useDebouncedValue,
   useLancamentosSemana,
+  useParaVoce,
   useVistosPorUltimo,
 } from '../busca';
+import { usePerfil } from '../perfil';
 
 jest.mock('../../funcoes', () => ({
   chamarFuncao: jest.fn(),
@@ -22,6 +24,8 @@ jest.mock('../../funcoes', () => ({
 jest.mock('../../sessao', () => ({
   useSession: jest.fn(),
 }));
+
+jest.mock('../perfil', () => ({ usePerfil: jest.fn() }));
 
 jest.mock('../../supabase', () => ({
   supabase: {
@@ -581,5 +585,95 @@ describe('useLancamentosSemana', () => {
     expect(filtrados.maisBemAvaliados).toHaveLength(1);
     expect(filtrados.maisBemAvaliados[0].title).toBe('Série Nova');
     expect(mockChamarFuncao).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useParaVoce', () => {
+  let queryClient: QueryClient;
+  const item = (kind: 'movie' | 'tv', id: number): ItemBusca => ({
+    kind,
+    id,
+    title: `${kind}-${id}`,
+    year: 2026,
+    posterOrProfilePath: null,
+    genresOrKnownFor: [],
+  });
+  const resposta = (results: ItemBusca[], page = 1) => ({
+    results,
+    page,
+    totalPages: 3,
+  });
+  const visto = { assistido: true, score: null, temporadaNota: null, naLista: false };
+
+  function Faixa({
+    estados = new Map(),
+  }: {
+    estados?: Parameters<typeof useParaVoce>[0];
+  }) {
+    const faixa = useParaVoce(estados);
+    return <Text testID="faixa">{faixa.map((i) => i.title).join(',')}</Text>;
+  }
+
+  const texto = () => screen.getByTestId('faixa').props.children;
+  const montar = (elemento: React.ReactElement) =>
+    render(<QueryClientProvider client={queryClient}>{elemento}</QueryClientProvider>);
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    queryClient = criarQueryClientTeste();
+    mockUseSession.mockReturnValue({
+      sessao: criarSessao(),
+      carregando: false,
+    } as unknown as ReturnType<typeof useSession>);
+    (usePerfil as jest.Mock).mockReturnValue({ favoriteGenres: ['terror', 'comedia'] });
+  });
+
+  afterEach(() => queryClient.clear());
+
+  test('pede qualquer um dos gêneros e intercala filme e série', async () => {
+    mockChamarFuncao.mockResolvedValue(
+      resposta([item('movie', 1), item('movie', 2), item('tv', 3)]),
+    );
+    await montar(<Faixa />);
+
+    await waitFor(() => expect(texto()).toBe('movie-1,tv-3,movie-2'));
+    expect(mockChamarFuncao).toHaveBeenCalledTimes(1);
+    expect(mockChamarFuncao).toHaveBeenCalledWith('tmdb', {
+      action: 'discover',
+      filter: 'all',
+      genreMode: 'any',
+      movieGenreIds: [27, 35],
+      tvGenreIds: [35],
+      withoutGenreIds: [16],
+      topRated: false,
+      page: 1,
+    });
+  });
+
+  test('tudo já visto na página 1 pede a página 2 uma vez', async () => {
+    mockChamarFuncao.mockImplementation(async (_nome, corpo) =>
+      resposta([item('movie', (corpo as { page: number }).page)]),
+    );
+    await montar(<Faixa estados={new Map([['movie:1', visto]])} />);
+
+    await waitFor(() => expect(texto()).toBe('movie-2'));
+    expect(mockChamarFuncao).toHaveBeenCalledTimes(2);
+  });
+
+  test('sem gênero não consulta', async () => {
+    (usePerfil as jest.Mock).mockReturnValue({ favoriteGenres: [] });
+    await montar(<Faixa />);
+
+    expect(texto()).toBe('');
+    expect(mockChamarFuncao).not.toHaveBeenCalled();
+  });
+
+  test('erro na consulta deixa a faixa vazia', async () => {
+    mockChamarFuncao.mockRejectedValue(new Error('falhou'));
+    await montar(<Faixa />);
+
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    expect(mockChamarFuncao).toHaveBeenCalledTimes(1);
+    expect(texto()).toBe('');
   });
 });

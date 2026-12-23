@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Animated,
   Platform,
   Pressable,
   StyleSheet,
@@ -9,12 +10,17 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { estadoIngresso } from '../dominio/listas';
 import { formatarNotaDecimal } from '../dominio/notas';
 import { estiloHoverCardWeb } from '../temas/estiloWeb';
 import { useTema } from '../temas/ThemeProvider';
-import { IconeBookmark, IconeOlho, IconeSelo } from './Icones';
+import { useResponsivo } from '../temas/useResponsivo';
+import { BordaRasgada } from './BordaRasgada';
+import { CarimboVisto } from './CarimboVisto';
+import { IconeBookmark, IconeOlho, IconeProjecao, IconeSelo } from './Icones';
 import { PicoteHorizontal } from './Picote';
 import { Poster } from './Poster';
+import { useSolturaCanhoto } from './useSolturaCanhoto';
 
 /** Estado e callbacks dos 3 ícones de ação rápida exibidos na parte superior do card. */
 export interface AcoesCardPoster {
@@ -23,9 +29,16 @@ export interface AcoesCardPoster {
   assistido: boolean;
   seloDado: boolean;
   ocupado?: boolean;
+  /** A pessoa acabou de marcar: carimbo e canhoto entram animando. */
+  acabouDeMarcar?: boolean;
+  /** Chamado quando a entrada do carimbo termina. */
+  onFimAnimacao?: () => void;
   onAlternarQueroAssistir: () => void | Promise<void>;
   onAlternarAssistido: () => void | Promise<void>;
   onAlternarSelo: () => void | Promise<void>;
+  assistindo?: boolean;
+  /** Sem ela o quarto ícone não aparece. */
+  onAlternarAssistindo?: () => void | Promise<void>;
 }
 
 export interface CardPosterProps {
@@ -58,6 +71,8 @@ export interface CardPosterProps {
   style?: StyleProp<ViewStyle>;
 }
 
+const CANHOTO_SOLTO = { x: 4, y: 8, graus: 2.5 };
+
 /** Cartão de pôster estilo ingresso com fundo tonal `--card` e divisória picotada. */
 export function CardPoster({
   titulo,
@@ -78,10 +93,20 @@ export function CardPoster({
   style,
 }: CardPosterProps) {
   const { tema } = useTema();
+  const { ehDesktop } = useResponsivo();
+  const quatroIcones = Boolean(acoesCard?.onAlternarAssistindo);
+  const ladoIcone = quatroIcones ? (ehDesktop ? 30 : 22) : 34;
+  const tamanhoIcone = {
+    width: ladoIcone,
+    height: ladoIcone,
+    borderRadius: ladoIcone / 2,
+  };
+  const tamanhoGlifo = quatroIcones && !ehDesktop ? 13 : 16;
+  const folga = quatroIcones ? { top: 11, bottom: 11, left: 2, right: 2 } : 8;
   const [emHover, setEmHover] = useState(false);
-  const [iconeHover, setIconeHover] = useState<'lista' | 'assistido' | 'selo' | null>(
-    null,
-  );
+  const [iconeHover, setIconeHover] = useState<
+    'lista' | 'assistido' | 'selo' | 'assistindo' | null
+  >(null);
   const mostrarStatusRodape = Boolean(statusTexto && !acoesCard);
   const temNotaTmdb =
     typeof notaTmdb === 'number' && Number.isFinite(notaTmdb) && notaTmdb > 0;
@@ -96,9 +121,19 @@ export function CardPoster({
     acoesCard && acoesCard.mediaType === 'movie' && !acoesCard.assistido,
   );
   const queroAssistirDesabilitado = Boolean(acoesCard?.assistido);
+  const estado = estadoIngresso({
+    assistido: Boolean(acoesCard?.assistido || statusAssistido),
+    temNota: badgeNota !== null,
+    acabouDeMarcar: Boolean(acoesCard?.acabouDeMarcar),
+  });
+  const visto = estado !== 'normal';
+  const soltura = useSolturaCanhoto(estado, CANHOTO_SOLTO);
+  const corBorda = emHover ? tema.cor.textoSuave : tema.cor.borda;
+  const raio = tema.raio.pequeno;
+  const raioRecorte = Math.max(0, raio - 1);
 
   function opacidadeIcone(
-    id: 'lista' | 'assistido' | 'selo',
+    id: 'lista' | 'assistido' | 'selo' | 'assistindo',
     ativo: boolean,
     desabilitado: boolean,
     pressionado: boolean,
@@ -122,14 +157,21 @@ export function CardPoster({
         } as unknown as ViewStyle)
       : undefined;
 
+  const estiloTransicaoBordaWeb =
+    Platform.OS === 'web'
+      ? ({
+          transitionProperty: 'border-color',
+          transitionDuration: '150ms',
+          transitionTimingFunction: 'ease',
+        } as unknown as ViewStyle)
+      : undefined;
+
   return (
     <View
       style={[
         estilos.cartao,
         {
-          backgroundColor: tema.cor.cartao,
-          borderColor: emHover ? tema.cor.textoSuave : tema.cor.borda,
-          borderRadius: tema.raio.pequeno,
+          borderRadius: raio,
           shadowColor: tema.extras.sombraCor,
         },
         estiloHoverCardWeb(tema, emHover, -4),
@@ -138,7 +180,8 @@ export function CardPoster({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel}
+        // O rótulo do botão substitui o dos filhos: o carimbo precisa ser dito aqui.
+        accessibilityLabel={visto ? `${accessibilityLabel}. Visto` : accessibilityLabel}
         onPress={onPress}
         onHoverIn={() => setEmHover(true)}
         onHoverOut={() => setEmHover(false)}
@@ -147,21 +190,49 @@ export function CardPoster({
           pressed && estilos.pressionado,
         ]}
       >
-        <View style={estilos.caixaPoster}>
-          <Poster
-            caminho={posterPath}
-            largura={160}
-            altura={240}
-            preencher
-            raio={0}
-            textoAlternativo={`Pôster de ${titulo}`}
-          />
+        <View
+          testID="topo-card"
+          style={[
+            estilos.topo,
+            estiloTransicaoBordaWeb,
+            {
+              backgroundColor: tema.cor.cartao,
+              borderColor: corBorda,
+              borderTopLeftRadius: raio,
+              borderTopRightRadius: raio,
+              borderBottomLeftRadius: 0,
+              borderBottomRightRadius: 0,
+              borderBottomWidth: visto ? 1 : 0,
+            },
+          ]}
+        >
+          {/* Só o pôster é recortado: carimbo e badge precisam poder passar da peça. */}
+          <View
+            style={[
+              estilos.recortePoster,
+              {
+                borderTopLeftRadius: raioRecorte,
+                borderTopRightRadius: raioRecorte,
+              },
+            ]}
+          >
+            <Poster
+              caminho={posterPath}
+              largura={160}
+              altura={240}
+              preencher
+              raio={0}
+              textoAlternativo={`Pôster de ${titulo}`}
+            />
+          </View>
 
           {badgeNota !== null && badgeNota !== undefined ? (
             <View
+              testID="badge-card"
               style={[
                 estilos.badgeNota,
                 acoesCard ? estilos.badgeNotaInferior : estilos.badgeNotaSuperior,
+                acoesCard && visto ? estilos.badgeNotaEsquerda : null,
                 {
                   backgroundColor: tema.cor.destaque,
                   shadowColor: tema.extras.sombraCor,
@@ -183,11 +254,53 @@ export function CardPoster({
               </Text>
             </View>
           ) : null}
+
+          {visto ? (
+            <>
+              <BordaRasgada lado="base" corFundo={corFundoCorte} />
+              <View style={estilos.carimbo} pointerEvents="none">
+                <CarimboVisto
+                  tamanho={76}
+                  animar={estado === 'visto_animando'}
+                  onFimAnimacao={acoesCard?.onFimAnimacao}
+                />
+              </View>
+            </>
+          ) : null}
         </View>
 
-        <PicoteHorizontal corFundoCorte={corFundoCorte} tamanhoCorte={18} />
+        {visto ? null : (
+          <View
+            testID="picote-card"
+            style={[
+              estilos.faixaPicote,
+              estiloTransicaoBordaWeb,
+              { backgroundColor: tema.cor.cartao, borderColor: corBorda },
+            ]}
+          >
+            <PicoteHorizontal corFundoCorte={corFundoCorte} tamanhoCorte={18} />
+          </View>
+        )}
 
-        <View style={estilos.corpo}>
+        <Animated.View
+          testID="canhoto-card"
+          style={[
+            estilos.corpo,
+            ehDesktop ? null : estilos.corpoCompacto,
+            estiloTransicaoBordaWeb,
+            {
+              backgroundColor: tema.cor.cartao,
+              borderColor: visto ? tema.cor.destaqueTexto : corBorda,
+              borderTopLeftRadius: 0,
+              borderTopRightRadius: 0,
+              borderBottomLeftRadius: raio,
+              borderBottomRightRadius: raio,
+            },
+            visto ? [estilos.corpoVisto, soltura] : null,
+          ]}
+        >
+          {visto ? <BordaRasgada lado="topo" corFundo={corFundoCorte} /> : null}
+
           <View style={estilos.blocoTopo}>
             <Text
               numberOfLines={2}
@@ -219,11 +332,17 @@ export function CardPoster({
             ) : null}
 
             {mostrarNotasRodape ? (
-              <View style={estilos.linhaNotasRodape}>
+              <View
+                style={[
+                  estilos.linhaNotasRodape,
+                  ehDesktop ? null : estilos.linhaNotasCompacta,
+                ]}
+              >
                 {temNotaTmdb ? (
                   <View
                     style={[
                       estilos.pilulaNota,
+                      ehDesktop ? null : estilos.pilulaCompacta,
                       {
                         backgroundColor: tema.cor.superficie,
                         borderColor: tema.cor.borda,
@@ -233,6 +352,7 @@ export function CardPoster({
                     <Text
                       style={[
                         estilos.pilulaNotaRotulo,
+                        ehDesktop ? null : estilos.rotuloCompacto,
                         { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
                       ]}
                     >
@@ -241,6 +361,7 @@ export function CardPoster({
                     <Text
                       style={[
                         estilos.pilulaNotaValor,
+                        ehDesktop ? null : estilos.valorCompacto,
                         {
                           color: tema.cor.texto,
                           fontFamily: tema.fonte.textoNegrito,
@@ -257,6 +378,7 @@ export function CardPoster({
                   <View
                     style={[
                       estilos.pilulaNota,
+                      ehDesktop ? null : estilos.pilulaCompacta,
                       {
                         backgroundColor: tema.cor.superficie,
                         borderColor: tema.cor.borda,
@@ -266,6 +388,7 @@ export function CardPoster({
                     <Text
                       style={[
                         estilos.pilulaNotaRotulo,
+                        ehDesktop ? null : estilos.rotuloCompacto,
                         { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
                       ]}
                     >
@@ -274,6 +397,7 @@ export function CardPoster({
                     <Text
                       style={[
                         estilos.pilulaNotaValor,
+                        ehDesktop ? null : estilos.valorCompacto,
                         {
                           color: tema.cor.texto,
                           fontFamily: tema.fonte.textoNegrito,
@@ -290,6 +414,7 @@ export function CardPoster({
                   <View
                     style={[
                       estilos.pilulaNota,
+                      ehDesktop ? null : estilos.pilulaCompacta,
                       {
                         backgroundColor: tema.cor.destaqueSuave,
                         borderColor: tema.cor.destaque,
@@ -299,6 +424,7 @@ export function CardPoster({
                     <Text
                       style={[
                         estilos.pilulaNotaRotulo,
+                        ehDesktop ? null : estilos.rotuloCompacto,
                         {
                           color: tema.cor.sobreDestaqueSuave,
                           fontFamily: tema.fonte.textoSemi,
@@ -310,6 +436,7 @@ export function CardPoster({
                     <Text
                       style={[
                         estilos.pilulaNotaValor,
+                        ehDesktop ? null : estilos.valorCompacto,
                         {
                           color: tema.cor.sobreDestaqueSuave,
                           fontFamily: tema.fonte.textoNegrito,
@@ -351,7 +478,7 @@ export function CardPoster({
               </Text>
             </View>
           ) : null}
-        </View>
+        </Animated.View>
       </Pressable>
 
       {acoesCard ? (
@@ -368,7 +495,7 @@ export function CardPoster({
               disabled: Boolean(acoesCard.ocupado || queroAssistirDesabilitado),
             }}
             disabled={Boolean(acoesCard.ocupado || queroAssistirDesabilitado)}
-            hitSlop={8}
+            hitSlop={folga}
             onHoverIn={() => {
               setEmHover(true);
               setIconeHover('lista');
@@ -383,6 +510,7 @@ export function CardPoster({
             }}
             style={({ pressed }) => [
               estilos.botaoIconeTopo,
+              tamanhoIcone,
               estiloTransicaoIconeWeb,
               {
                 backgroundColor: acoesCard.naLista
@@ -401,7 +529,7 @@ export function CardPoster({
           >
             <IconeBookmark
               cor={acoesCard.naLista ? tema.cor.sobreDestaque : tema.cor.texto}
-              tamanho={16}
+              tamanho={tamanhoGlifo}
             />
           </Pressable>
 
@@ -417,7 +545,7 @@ export function CardPoster({
               disabled: Boolean(acoesCard.ocupado),
             }}
             disabled={Boolean(acoesCard.ocupado)}
-            hitSlop={8}
+            hitSlop={folga}
             onHoverIn={() => {
               setEmHover(true);
               setIconeHover('assistido');
@@ -432,6 +560,7 @@ export function CardPoster({
             }}
             style={({ pressed }) => [
               estilos.botaoIconeTopo,
+              tamanhoIcone,
               estiloTransicaoIconeWeb,
               {
                 backgroundColor: acoesCard.assistido
@@ -445,7 +574,7 @@ export function CardPoster({
           >
             <IconeOlho
               cor={acoesCard.assistido ? tema.cor.sobreDestaque : tema.cor.texto}
-              tamanho={16}
+              tamanho={tamanhoGlifo}
             />
           </Pressable>
 
@@ -463,7 +592,7 @@ export function CardPoster({
               disabled: Boolean(acoesCard.ocupado || seloDesabilitado),
             }}
             disabled={Boolean(acoesCard.ocupado || seloDesabilitado)}
-            hitSlop={8}
+            hitSlop={folga}
             onHoverIn={() => {
               setEmHover(true);
               setIconeHover('selo');
@@ -478,6 +607,7 @@ export function CardPoster({
             }}
             style={({ pressed }) => [
               estilos.botaoIconeTopo,
+              tamanhoIcone,
               estiloTransicaoIconeWeb,
               {
                 backgroundColor: acoesCard.seloDado
@@ -496,9 +626,62 @@ export function CardPoster({
           >
             <IconeSelo
               cor={acoesCard.seloDado ? tema.cor.sobreDestaque : tema.cor.texto}
-              tamanho={16}
+              tamanho={tamanhoGlifo}
             />
           </Pressable>
+          {acoesCard.onAlternarAssistindo ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                !acoesCard.assistindo
+                  ? `Marcar ${titulo} como Assistindo agora`
+                  : acoesCard.mediaType === 'movie'
+                    ? `Parar de assistir ${titulo}`
+                    : `Atualizar episódio de ${titulo}`
+              }
+              accessibilityState={{
+                selected: Boolean(acoesCard.assistindo),
+                disabled: Boolean(acoesCard.ocupado),
+              }}
+              disabled={Boolean(acoesCard.ocupado)}
+              hitSlop={folga}
+              onHoverIn={() => {
+                setEmHover(true);
+                setIconeHover('assistindo');
+              }}
+              onHoverOut={() => {
+                setEmHover(false);
+                setIconeHover((atual) => (atual === 'assistindo' ? null : atual));
+              }}
+              onPress={(evento) => {
+                evento?.stopPropagation?.();
+                void acoesCard.onAlternarAssistindo?.();
+              }}
+              style={({ pressed }) => [
+                estilos.botaoIconeTopo,
+                tamanhoIcone,
+                estiloTransicaoIconeWeb,
+                {
+                  backgroundColor: acoesCard.assistindo
+                    ? tema.cor.destaque
+                    : tema.cor.superficie,
+                  borderColor: acoesCard.assistindo ? tema.cor.destaque : tema.cor.borda,
+                  shadowColor: tema.extras.sombraCor,
+                  opacity: opacidadeIcone(
+                    'assistindo',
+                    Boolean(acoesCard.assistindo),
+                    false,
+                    pressed,
+                  ),
+                },
+              ]}
+            >
+              <IconeProjecao
+                cor={acoesCard.assistindo ? tema.cor.sobreDestaque : tema.cor.texto}
+                tamanho={tamanhoGlifo}
+              />
+            </Pressable>
+          ) : null}
         </View>
       ) : acaoTopoDireito ? (
         <View style={estilos.acaoTopoDireito}>{acaoTopoDireito}</View>
@@ -512,8 +695,6 @@ const estilos = StyleSheet.create({
     flex: 1,
     width: '100%',
     position: 'relative',
-    borderWidth: 1,
-    overflow: 'hidden',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.14,
     shadowRadius: 14,
@@ -523,9 +704,28 @@ const estilos = StyleSheet.create({
     flex: 1,
     width: '100%',
   },
-  caixaPoster: {
+  // zIndex: o carimbo entra maior que o pôster e não pode ficar sob o canhoto.
+  topo: {
     position: 'relative',
     width: '100%',
+    borderWidth: 1,
+    zIndex: 1,
+  },
+  recortePoster: {
+    overflow: 'hidden',
+  },
+  carimbo: {
+    position: 'absolute',
+    right: 8,
+    bottom: 8,
+    zIndex: 3,
+  },
+  // Segura os recortes laterais do picote dentro da largura do ingresso.
+  faixaPicote: {
+    width: '100%',
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    overflow: 'hidden',
   },
   badgeNota: {
     position: 'absolute',
@@ -547,15 +747,19 @@ const estilos = StyleSheet.create({
   badgeNotaInferior: {
     bottom: 8,
   },
+  badgeNotaEsquerda: {
+    left: 8,
+    right: 'auto',
+  },
   badgeNotaTexto: {
     fontSize: 15,
     fontWeight: '700',
   },
   barraAcoesTopo: {
     position: 'absolute',
-    top: 8,
-    left: 8,
-    right: 8,
+    top: 9,
+    left: 9,
+    right: 9,
     zIndex: 4,
     flexDirection: 'row',
     alignItems: 'center',
@@ -576,8 +780,8 @@ const estilos = StyleSheet.create({
   },
   acaoTopoDireito: {
     position: 'absolute',
-    top: 8,
-    right: 8,
+    top: 9,
+    right: 9,
     zIndex: 3,
   },
   corpo: {
@@ -587,6 +791,13 @@ const estilos = StyleSheet.create({
     paddingBottom: 14,
     justifyContent: 'space-between',
     gap: 6,
+    borderWidth: 1,
+    borderTopWidth: 0,
+  },
+  // Repõe a altura do picote (18 px menos as 2 bordas) e afasta o título dos dentes.
+  corpoVisto: {
+    borderTopWidth: 1,
+    paddingTop: 22,
   },
   blocoTopo: {
     gap: 3,
@@ -623,6 +834,26 @@ const estilos = StyleSheet.create({
   pilulaNotaValor: {
     fontSize: 11,
     fontWeight: '700',
+  },
+  // Celular: o card é estreito e as pílulas empilhavam, esticando o canhoto.
+  linhaNotasCompacta: {
+    marginTop: 3,
+    gap: 3,
+  },
+  // TMDB e IMDb precisam caber lado a lado no card de 120 px do carrossel.
+  corpoCompacto: {
+    paddingHorizontal: 8,
+  },
+  pilulaCompacta: {
+    gap: 2,
+    paddingHorizontal: 3,
+    paddingVertical: 1,
+  },
+  rotuloCompacto: {
+    fontSize: 8,
+  },
+  valorCompacto: {
+    fontSize: 10,
   },
   linhaStatus: {
     marginTop: 2,

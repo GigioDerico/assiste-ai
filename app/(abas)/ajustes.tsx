@@ -14,6 +14,7 @@ import { SeloDiretor } from '../../src/componentes/SeloDiretor';
 import { derivarNomeUsuario } from '../../src/dados/avatar';
 import { useAssistidos } from '../../src/dados/consultas/listas';
 import { useAtualizarPerfil, usePerfil } from '../../src/dados/consultas/perfil';
+import { obterGenerosSelecionados } from '../../src/dominio/generos';
 import { useSession } from '../../src/dados/sessao';
 import { formatarNotaDecimal } from '../../src/dominio/notas';
 import { LISTA_TEMAS } from '../../src/temas/indice';
@@ -98,6 +99,15 @@ export default function AjustesScreen() {
       await atualizarPerfil.mutateAsync({ showTranslate: novoValor });
     } catch {
       setErroAcao('Não foi possível atualizar a preferência de tradução.');
+    }
+  }
+
+  async function alternarAssistindo(showWatching: boolean) {
+    setErroAcao(null);
+    try {
+      await atualizarPerfil.mutateAsync({ showWatching });
+    } catch {
+      setErroAcao('Não foi possível atualizar essa preferência.');
     }
   }
 
@@ -250,6 +260,56 @@ export default function AjustesScreen() {
                 />
               </View>
             ) : null}
+
+            <View style={estilos.secao}>
+              <Text
+                style={[
+                  estilos.subtituloSecao,
+                  { fontSize: ehDesktop ? 22 : 18 },
+                  estiloTituloSecao,
+                ]}
+              >
+                Seus dados
+              </Text>
+              <Botao
+                titulo="Importar do IMDb"
+                variante="secundario"
+                onPress={() => router.push('/importar' as never)}
+              />
+            </View>
+
+            <View style={estilos.secao}>
+              <Text
+                style={[
+                  estilos.subtituloSecao,
+                  { fontSize: ehDesktop ? 22 : 18 },
+                  estiloTituloSecao,
+                ]}
+              >
+                Gêneros favoritos
+              </Text>
+              <Cartao
+                style={[estilos.cartaoLinha, !ehDesktop && estilos.cartaoEmpilhado]}
+              >
+                <Text
+                  style={[
+                    estilos.textoPreferencia,
+                    !ehDesktop && estilos.textoEmpilhado,
+                    { color: tema.cor.texto, fontFamily: tema.fonte.texto },
+                  ]}
+                >
+                  {obterGenerosSelecionados(perfil.favoriteGenres)
+                    .map((genero) => genero.nome)
+                    .join(', ') || 'Nenhum gênero escolhido.'}
+                </Text>
+                <Botao
+                  titulo="Editar"
+                  accessibilityLabel="Editar gêneros"
+                  variante="secundario"
+                  onPress={() => router.push('/generos')}
+                />
+              </Cartao>
+            </View>
 
             <View style={estilos.secao}>
               <View style={estilos.cabecalhoSecao}>
@@ -556,10 +616,13 @@ export default function AjustesScreen() {
               >
                 Beta
               </Text>
-              <Cartao style={estilos.cartaoLinha}>
+              <Cartao
+                style={[estilos.cartaoLinha, !ehDesktop && estilos.cartaoEmpilhado]}
+              >
                 <Text
                   style={[
                     estilos.textoPreferencia,
+                    !ehDesktop && estilos.textoEmpilhado,
                     { color: tema.cor.texto, fontFamily: tema.fonte.texto },
                   ]}
                 >
@@ -603,6 +666,38 @@ export default function AjustesScreen() {
                     false: tema.cor.borda,
                     true: tema.cor.destaque,
                   }}
+                  thumbColor={tema.cor.superficie}
+                />
+              </Cartao>
+            </View>
+
+            <View style={estilos.secao}>
+              <Text
+                style={[
+                  estilos.subtituloSecao,
+                  { fontSize: ehDesktop ? 22 : 18 },
+                  estiloTituloSecao,
+                ]}
+              >
+                Privacidade
+              </Text>
+              <Cartao style={estilos.cartaoLinha}>
+                <Text
+                  style={[
+                    estilos.textoPreferencia,
+                    { color: tema.cor.texto, fontFamily: tema.fonte.texto },
+                  ]}
+                >
+                  Mostrar o que estou assistindo
+                </Text>
+                <Switch
+                  accessibilityRole="switch"
+                  accessibilityLabel="Mostrar o que estou assistindo"
+                  value={perfil.showWatching}
+                  onValueChange={(valor) => {
+                    void alternarAssistindo(valor);
+                  }}
+                  trackColor={{ false: tema.cor.borda, true: tema.cor.destaque }}
                   thumbColor={tema.cor.superficie}
                 />
               </Cartao>
@@ -885,6 +980,16 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 16,
+  },
+  // Celular: ao lado do botão o texto fica com poucos pixels e quebra letra a letra.
+  cartaoEmpilhado: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: 12,
+    paddingVertical: 16,
+  },
+  textoEmpilhado: {
+    flex: 0,
   },
   textoPreferencia: {
     flex: 1,

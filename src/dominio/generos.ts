@@ -1,5 +1,6 @@
 import { formatarIsoParaBr } from './avaliacoes';
 import type { FiltroBusca } from './busca';
+import { chaveTitulo, type MapaEstadosUsuario } from './listas';
 
 export const TMDB_GENERO_ANIMACAO_ID = 16;
 
@@ -225,4 +226,44 @@ export function construirResumoFiltrosBusca(
     ...(periodoLimpo ? [periodoLimpo] : []),
     criterio,
   ].join(' · ');
+}
+
+export const MAX_GENEROS_FAVORITOS = 5;
+
+/** Marca no fim da ordem de escolha ou desmarca; o sexto gênero é ignorado. */
+export function alternarGeneroFavorito(ids: readonly string[], id: string): string[] {
+  if (ids.includes(id)) {
+    return ids.filter((atual) => atual !== id);
+  }
+  return ids.length >= MAX_GENEROS_FAVORITOS ? [...ids] : [...ids, id];
+}
+
+/**
+ * Faixa "Para você": tira repetidos, pessoas, assistidos e itens de Quero assistir,
+ * e intercala filme e série mantendo a ordem de popularidade de cada tipo.
+ */
+export function montarFaixaParaVoce<T extends { kind: string; id: number }>(
+  resultados: readonly T[],
+  estados: MapaEstadosUsuario,
+  limite: number,
+): T[] {
+  const vistos = new Set<string>();
+  const filmes: T[] = [];
+  const series: T[] = [];
+
+  for (const item of resultados) {
+    if (item.kind !== 'movie' && item.kind !== 'tv') continue;
+    const chave = chaveTitulo(item.kind, item.id);
+    const estado = estados.get(chave);
+    if (vistos.has(chave) || estado?.assistido || estado?.naLista) continue;
+    vistos.add(chave);
+    (item.kind === 'movie' ? filmes : series).push(item);
+  }
+
+  const faixa: T[] = [];
+  for (let i = 0; i < Math.max(filmes.length, series.length); i += 1) {
+    if (filmes[i]) faixa.push(filmes[i]);
+    if (series[i]) faixa.push(series[i]);
+  }
+  return faixa.slice(0, limite);
 }
