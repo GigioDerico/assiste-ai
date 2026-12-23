@@ -163,7 +163,7 @@ Deno.test('título que já tem nota fica como está', async () => {
     { linhas: [linha('tt1')] },
     {
       cache: [filme('tt1', 10)],
-      entradas: [{ media_type: 'movie', tmdb_id: 10, score: 5 }],
+      entradas: [{ media_type: 'movie', tmdb_id: 10, score: 5, season_number: null }],
     },
   );
   assertEquals(r.dados.pulados, 1);
@@ -175,7 +175,7 @@ Deno.test('substituir envia só nota e data', async () => {
     { substituir: true, linhas: [linha('tt1')] },
     {
       cache: [filme('tt1', 10)],
-      entradas: [{ media_type: 'movie', tmdb_id: 10, score: 5 }],
+      entradas: [{ media_type: 'movie', tmdb_id: 10, score: 5, season_number: null }],
     },
   );
   const [gravacao] = gravacoes(r.chamadas, 'watch_entries');
@@ -195,7 +195,7 @@ Deno.test('lista sem nota nunca apaga nota, mesmo com substituir', async () => {
     { substituir: true, linhas: [linha('tt1', null)] },
     {
       cache: [filme('tt1', 10)],
-      entradas: [{ media_type: 'movie', tmdb_id: 10, score: 5 }],
+      entradas: [{ media_type: 'movie', tmdb_id: 10, score: 5, season_number: null }],
     },
   );
   assertEquals(gravacoes(r.chamadas, 'watch_entries').length, 0);
@@ -207,7 +207,7 @@ Deno.test('watchlist pula o que já foi assistido', async () => {
     {
       destino: 'watchlist',
       cache: [filme('tt1', 10), filme('tt2', 11)],
-      entradas: [{ media_type: 'movie', tmdb_id: 10, score: null }],
+      entradas: [{ media_type: 'movie', tmdb_id: 10, score: null, season_number: null }],
     },
   );
   const [gravacao] = gravacoes(r.chamadas, 'watchlist');
@@ -223,4 +223,39 @@ Deno.test('o último lote fecha a importação', async () => {
   const [fim] = gravacoes(r.chamadas, 'imdb_imports');
   assertEquals(fim.body.status, 'done');
   assertEquals(fim.body.imported, 1);
+});
+
+Deno.test('assistido sem nota recebe a nota e mantém a data do app', async () => {
+  const r = await chamar(
+    { linhas: [linha('tt1')] },
+    {
+      cache: [filme('tt1', 10)],
+      entradas: [{ media_type: 'movie', tmdb_id: 10, score: null, season_number: null }],
+    },
+  );
+  const [gravacao] = gravacoes(r.chamadas, 'watch_entries');
+  assert(gravacao.prefer.includes('merge-duplicates'));
+  assertEquals(gravacao.body, [
+    {
+      user_id: USUARIO,
+      media_type: 'movie',
+      tmdb_id: 10,
+      season_number: null,
+      score: 8,
+    },
+  ]);
+});
+
+Deno.test('nota de temporada não impede a nota da série', async () => {
+  const r = await chamar(
+    { linhas: [linha('tt1')] },
+    {
+      cache: [{ imdb_id: 'tt1', media_type: 'tv', tmdb_id: 20, kind: 'tv' }],
+      entradas: [{ media_type: 'tv', tmdb_id: 20, score: 9, season_number: 1 }],
+    },
+  );
+  const [gravacao] = gravacoes(r.chamadas, 'watch_entries');
+  assertEquals(gravacao.body[0].season_number, null);
+  assertEquals(gravacao.body[0].score, 8);
+  assertEquals(r.dados.importados.length, 1);
 });

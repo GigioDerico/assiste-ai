@@ -116,11 +116,12 @@ export function useImportarImdb() {
       }
 
       setResumo(a.resumo);
-      await queryClient.invalidateQueries();
     } catch {
       setPodeRetomar(andamento.current !== null);
       setErro('A importação parou. O que já entrou foi mantido.');
     } finally {
+      // Mesmo parada no meio, o que entrou precisa aparecer.
+      await queryClient.invalidateQueries();
       ocupado.current = false;
       setImportando(false);
     }

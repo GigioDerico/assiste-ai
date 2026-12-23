@@ -139,7 +139,7 @@ async function gravar(
 
   const { data: entradas, error } = await cliente
     .from('watch_entries')
-    .select('media_type, tmdb_id, score')
+    .select('media_type, tmdb_id, score, season_number')
     .eq('user_id', userId)
     .in(
       'tmdb_id',
@@ -149,11 +149,12 @@ async function gravar(
     throw new ErroFuncao('database_error', 500);
   }
   const assistidos = new Set<string>();
-  const comNota = new Set<string>();
+  // Nota do registro do filme ou da série inteira (sem temporada).
+  const notaNoApp = new Map<string, number | null>();
   for (const e of entradas ?? []) {
     assistidos.add(chave(e.media_type, e.tmdb_id));
-    if (e.score !== null) {
-      comNota.add(chave(e.media_type, e.tmdb_id));
+    if (e.season_number === null) {
+      notaNoApp.set(chave(e.media_type, e.tmdb_id), e.score);
     }
   }
 
@@ -198,13 +199,30 @@ async function gravar(
     watched_on: a.linha.data ?? hoje,
   });
   // Sem nota no arquivo nunca substitui: apagaria a nota dada no app.
-  const trocar = alvos.filter((a) => substituir && a.linha.nota !== null);
-  const manter = alvos.filter(
-    (a) => !trocar.includes(a) && !comNota.has(chave(a.media_type, a.tmdb_id)),
-  );
+  const trocar: Alvo[] = [];
+  const completar: Alvo[] = [];
+  const criar: Alvo[] = [];
+  for (const a of alvos) {
+    const k = chave(a.media_type, a.tmdb_id);
+    if (a.linha.nota === null) {
+      if (!assistidos.has(k)) criar.push(a);
+    } else if (substituir) {
+      trocar.push(a);
+    } else if (!notaNoApp.has(k)) {
+      criar.push(a);
+    } else if (notaNoApp.get(k) === null) {
+      completar.push(a);
+    }
+  }
   return [
     ...(await upsert('watch_entries', trocar.map(linhaAssistido), false)),
-    ...(await upsert('watch_entries', manter.map(linhaAssistido), true)),
+    // Já assistido sem nota: entra só a nota, a data do app fica.
+    ...(await upsert(
+      'watch_entries',
+      completar.map((a) => ({ ...base(a), season_number: null, score: a.linha.nota })),
+      false,
+    )),
+    ...(await upsert('watch_entries', criar.map(linhaAssistido), true)),
   ];
 }
 
