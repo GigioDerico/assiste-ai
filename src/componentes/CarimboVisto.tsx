@@ -125,6 +125,7 @@ export function CarimboVisto({
     <Animated.View
       testID="carimbo-visto"
       accessible
+      accessibilityRole="image"
       accessibilityLabel="Visto"
       pointerEvents="none"
       style={[

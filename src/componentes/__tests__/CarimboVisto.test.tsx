@@ -44,6 +44,7 @@ describe('CarimboVisto', () => {
 
     expect(screen.getByLabelText('Visto')).toBeTruthy();
     expect(screen.getByTestId('carimbo-visto').props.pointerEvents).toBe('none');
+    expect(screen.getByTestId('carimbo-visto').props.accessibilityRole).toBe('image');
   });
 
   test('sem animar chama onFimAnimacao nunca', async () => {
