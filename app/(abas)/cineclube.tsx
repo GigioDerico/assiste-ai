@@ -92,7 +92,7 @@ export default function CineclubeScreen() {
           indice > 0 && [estilos.divisoria, { borderColor: tema.cor.borda }],
         ]}
       >
-        <SeloGrupo nome={g.nome} />
+        <SeloGrupo nome={g.nome} titulo={g.titulo} posterPath={g.posterPath} />
         <View style={estilos.dados}>
           <View style={estilos.linha}>
             <Text numberOfLines={1} style={[estilos.nome, forte]}>
@@ -149,7 +149,7 @@ export default function CineclubeScreen() {
       <View key={g.id} style={[estilos.cartao, ehDesktop && estilos.cartaoGrade, caixa]}>
         <View style={estilos.cartaoCorpo}>
           <View style={estilos.linha}>
-            <SeloGrupo nome={g.nome} />
+            <SeloGrupo nome={g.nome} titulo={g.titulo} posterPath={g.posterPath} />
             <View style={estilos.dados}>
               <Text style={[estilos.nome, forte]}>{g.nome}</Text>
               <Text style={[estilos.pequeno, suave]}>
@@ -296,7 +296,12 @@ export default function CineclubeScreen() {
                     indice > 0 && [estilos.divisoria, { borderColor: tema.cor.borda }],
                   ]}
                 >
-                  <SeloGrupo nome={g.nome} pendente />
+                  <SeloGrupo
+                    nome={g.nome}
+                    titulo={g.titulo}
+                    posterPath={g.posterPath}
+                    pendente
+                  />
                   <View style={estilos.dados}>
                     <Text style={[estilos.nome, forte]}>{g.nome}</Text>
                     {g.descricao ? (

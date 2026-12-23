@@ -171,3 +171,20 @@ test('Pendentes mostra só os meus e cancelar pede confirmação', async () => {
   await apertar('Confirmar cancelamento de Terror');
   expect(acoes.apagar).toHaveBeenCalledWith('g1');
 });
+
+test('a capa do grupo é o pôster do título; sem título ficam as iniciais', async () => {
+  await abrir([
+    grupo({ aprovado: true, souMembro: true, posterPath: '/dark.jpg' }),
+    grupo({
+      id: 'g2',
+      nome: 'Sem filme',
+      aprovado: true,
+      titulo: null,
+      mediaType: null,
+      tmdbId: null,
+    }),
+  ]);
+  expect(screen.getByLabelText('Capa de Dark')).toBeTruthy();
+  expect(screen.getByText('SF')).toBeTruthy();
+  expect(screen.queryByText('TE')).toBeNull();
+});

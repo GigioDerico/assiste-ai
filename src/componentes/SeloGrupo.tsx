@@ -3,10 +3,32 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { iniciaisDoGrupo } from '../dominio/conversa';
 import { useTema } from '../temas/ThemeProvider';
+import { Poster } from './Poster';
 
-/** Quadrado com as iniciais do grupo; tracejado enquanto espera o Diretor. */
-export function SeloGrupo({ nome, pendente }: { nome: string; pendente?: boolean }) {
+/** Capa do grupo: o pôster do título. Sem título, as iniciais (tracejadas se pendente). */
+export function SeloGrupo({
+  nome,
+  pendente,
+  titulo,
+  posterPath,
+}: {
+  nome: string;
+  pendente?: boolean;
+  titulo?: string | null;
+  posterPath?: string | null;
+}) {
   const { tema } = useTema();
+
+  if (titulo && posterPath) {
+    return (
+      <Poster
+        caminho={posterPath}
+        largura={48}
+        altura={72}
+        textoAlternativo={`Capa de ${titulo}`}
+      />
+    );
+  }
 
   return (
     <View
