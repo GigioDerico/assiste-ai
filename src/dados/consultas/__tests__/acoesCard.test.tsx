@@ -58,7 +58,7 @@ async function montar() {
       await card().onAlternarAssistido();
     });
   const fechar = () => act(async () => result.current.fecharClassificar());
-  return { card, alternar, fechar };
+  return { result, card, alternar, fechar };
 }
 
 describe('useAcoesCardTitulo: animação do carimbo', () => {
@@ -102,12 +102,14 @@ describe('useAcoesCardTitulo: animação do carimbo', () => {
   });
 
   test('fechar o popup de novo não repete a animação', async () => {
-    const { card, alternar, fechar } = await montar();
+    const { result, card, alternar } = await montar();
     await alternar();
-    await fechar();
+    // Mesma referência nas duas chamadas, como no salvar que termina após o voltar.
+    const fecharAntigo = result.current.fecharClassificar;
+    await act(async () => fecharAntigo());
     await act(async () => card().onFimAnimacao?.());
 
-    await fechar();
+    await act(async () => fecharAntigo());
 
     expect(card().acabouDeMarcar).toBe(false);
   });
