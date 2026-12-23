@@ -204,7 +204,8 @@ export function CardPoster({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel}
+        // O rótulo do botão substitui o dos filhos: o carimbo precisa ser dito aqui.
+        accessibilityLabel={visto ? `${accessibilityLabel}. Visto` : accessibilityLabel}
         onPress={onPress}
         onHoverIn={() => setEmHover(true)}
         onHoverOut={() => setEmHover(false)}

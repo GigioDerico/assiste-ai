@@ -74,6 +74,15 @@ describe('CardPoster', () => {
     ]);
   });
 
+  test('o botão do card anuncia Visto só quando assistido', async () => {
+    const { rerender } = await render(card({ acoesCard: acoes() }));
+    expect(screen.getByRole('button', { name: 'Oppenheimer' })).toBeTruthy();
+
+    await rerender(card({ acoesCard: acoes({ assistido: true }) }));
+    expect(screen.getByRole('button', { name: 'Oppenheimer. Visto' })).toBeTruthy();
+    expect(estilo('topo-card').overflow).toBeUndefined();
+  });
+
   test('não assistido mantém o picote e o canhoto no lugar', async () => {
     await render(card({ acoesCard: acoes() }));
 
