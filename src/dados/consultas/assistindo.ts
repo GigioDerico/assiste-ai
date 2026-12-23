@@ -103,7 +103,7 @@ export function useAssistindoAgora() {
 }
 
 /** A chave estrangeira exige o título em `titles`; a função `tmdb` grava o que faltar. */
-async function garantirTitulo({ mediaType, tmdbId }: TituloAlvo) {
+export async function garantirTitulo({ mediaType, tmdbId }: TituloAlvo) {
   const { data } = await supabase
     .from('titles')
     .select('tmdb_id')

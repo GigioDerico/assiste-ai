@@ -2,6 +2,7 @@ import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { useAcoesGrupo, useGrupos, type Grupo } from '../../src/dados/consultas/conversa';
+import { useBusca } from '../../src/dados/consultas/busca';
 import { usePerfil } from '../../src/dados/consultas/perfil';
 import { ThemeProvider } from '../../src/temas/ThemeProvider';
 import GruposScreen from '../grupos';
@@ -20,6 +21,7 @@ jest.mock('../../src/dados/consultas/conversa', () => ({
   useGrupos: jest.fn(),
   useAcoesGrupo: jest.fn(),
 }));
+jest.mock('../../src/dados/consultas/busca', () => ({ useBusca: jest.fn() }));
 jest.mock('../../src/dados/consultas/perfil', () => ({ usePerfil: jest.fn() }));
 jest.mock('../../src/dados/sessao', () => ({
   useSession: () => ({ sessao: { user: { id: 'eu' } } }),
@@ -40,6 +42,8 @@ const grupo = (extra: Partial<Grupo> = {}): Grupo => ({
   aprovado: false,
   membros: 1,
   souMembro: false,
+  titulo: 'Dark',
+  posterPath: null,
   ...extra,
 });
 
@@ -52,6 +56,12 @@ async function abrir(grupos: Grupo[], ehDiretor = false) {
   });
   (useAcoesGrupo as jest.Mock).mockReturnValue(acoes);
   (usePerfil as jest.Mock).mockReturnValue({ ehDiretor });
+  (useBusca as jest.Mock).mockReturnValue({
+    data: [
+      { kind: 'person', id: 9, title: 'Alguém', year: null },
+      { kind: 'tv', id: 70523, title: 'Dark', year: 2017 },
+    ],
+  });
   await render(
     <ThemeProvider>
       <GruposScreen />
@@ -61,18 +71,37 @@ async function abrir(grupos: Grupo[], ehDiretor = false) {
 
 beforeEach(() => jest.clearAllMocks());
 
-test('cria o grupo e recusa nome curto', async () => {
+test('o grupo precisa de um título e de um nome válido', async () => {
   await abrir([]);
-  await fireEvent.changeText(screen.getByLabelText('Nome do grupo'), 'ab');
-  await fireEvent.press(screen.getByRole('button', { name: 'Criar grupo' }));
+  const criarGrupo = async () => {
+    await act(async () => {
+      await fireEvent.press(screen.getByRole('button', { name: 'Criar grupo' }));
+    });
+  };
+  await fireEvent.changeText(screen.getByLabelText('Nome do grupo'), ' Terror ');
+  await criarGrupo();
   expect(acoes.criar).not.toHaveBeenCalled();
+  expect(screen.getByText('Escolha o filme ou a série do grupo.')).toBeTruthy();
+
+  await fireEvent.changeText(screen.getByLabelText('Filme ou série'), 'dark');
+  expect(screen.queryByText(/Alguém/)).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Escolher Dark' }));
+  await fireEvent.changeText(screen.getByLabelText('Nome do grupo'), 'ab');
+  await criarGrupo();
   expect(screen.getByText('O nome precisa ter de 3 a 60 caracteres.')).toBeTruthy();
 
   await fireEvent.changeText(screen.getByLabelText('Nome do grupo'), ' Terror ');
-  await act(async () => {
-    await fireEvent.press(screen.getByRole('button', { name: 'Criar grupo' }));
+  await criarGrupo();
+  expect(acoes.criar).toHaveBeenCalledWith({
+    nome: 'Terror',
+    mediaType: 'tv',
+    tmdbId: 70523,
   });
-  expect(acoes.criar).toHaveBeenCalledWith('Terror');
+});
+
+test('o grupo mostra o título a que pertence', async () => {
+  await abrir([grupo()]);
+  expect(screen.getByText('Dark')).toBeTruthy();
 });
 
 test('pendente mostra Aguardando aprovação e só o Diretor aprova', async () => {

@@ -10,6 +10,7 @@ import {
 } from '../../dominio/conversa';
 import { useSession } from '../sessao';
 import { supabase } from '../supabase';
+import { garantirTitulo } from './assistindo';
 import { usePerfil } from './perfil';
 
 export interface Grupo {
@@ -20,6 +21,9 @@ export interface Grupo {
   aprovado: boolean;
   membros: number;
   souMembro: boolean;
+  /** Nulo só em grupo criado antes de o título ser obrigatório. */
+  titulo: string | null;
+  posterPath: string | null;
 }
 
 const SEM_GRUPOS: Grupo[] = [];
@@ -44,6 +48,8 @@ export function useGrupos() {
         aprovado: g.aprovado,
         membros: Number(g.membros),
         souMembro: g.sou_membro,
+        titulo: g.titulo,
+        posterPath: g.poster_path,
       }));
     },
   });
@@ -63,6 +69,12 @@ async function exigir(pedido: PromiseLike<{ error: unknown }>) {
   }
 }
 
+export interface NovoGrupo {
+  nome: string;
+  mediaType: 'movie' | 'tv';
+  tmdbId: number;
+}
+
 export function useAcoesGrupo() {
   const { sessao } = useSession();
   const userId = sessao?.user?.id ?? '';
@@ -74,7 +86,15 @@ export function useAcoesGrupo() {
   }
 
   return {
-    criar: (nome: string) => fazer(supabase.from('chat_groups').insert({ name: nome })),
+    criar: async ({ nome, mediaType, tmdbId }: NovoGrupo) => {
+      // A chave estrangeira pede o título já salvo no app.
+      await garantirTitulo({ mediaType, tmdbId });
+      await fazer(
+        supabase
+          .from('chat_groups')
+          .insert({ name: nome, media_type: mediaType, tmdb_id: tmdbId }),
+      );
+    },
     entrar: (id: string) =>
       fazer(supabase.from('chat_group_members').insert({ group_id: id })),
     sair: (id: string) =>

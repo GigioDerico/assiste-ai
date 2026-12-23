@@ -64,6 +64,7 @@ export default function GrupoScreen() {
           >
             {grupo?.nome ?? 'Grupo'}
           </Text>
+          {grupo?.titulo ? <Text style={texto}>{grupo.titulo}</Text> : null}
           {grupo ? (
             <Text style={suave}>
               {sala.conectado ? `${sala.presentes} na sala agora` : 'Reconectando…'} · As

@@ -12,11 +12,19 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Botao } from '../src/componentes/Botao';
 import { Cartao } from '../src/componentes/Cartao';
+import { Poster } from '../src/componentes/Poster';
+import { useBusca } from '../src/dados/consultas/busca';
 import { useAcoesGrupo, useGrupos, type Grupo } from '../src/dados/consultas/conversa';
 import { usePerfil } from '../src/dados/consultas/perfil';
 import { useSession } from '../src/dados/sessao';
 import { validarNomeGrupo } from '../src/dominio/conversa';
 import { useTema } from '../src/temas/ThemeProvider';
+
+interface TituloEscolhido {
+  mediaType: 'movie' | 'tv';
+  tmdbId: number;
+  titulo: string;
+}
 
 export default function GruposScreen() {
   const { tema } = useTema();
@@ -27,6 +35,12 @@ export default function GruposScreen() {
   const { grupos, isLoading, isError, refetch } = useGrupos();
   const acoes = useAcoesGrupo();
   const [nome, setNome] = useState('');
+  const [termo, setTermo] = useState('');
+  const [escolhido, setEscolhido] = useState<TituloEscolhido | null>(null);
+  const busca = useBusca(termo, 'all');
+  const sugestoes = escolhido
+    ? []
+    : (busca.data ?? []).filter((i) => i.kind !== 'person').slice(0, 5);
   const [erro, setErro] = useState<string | null>(null);
   const [confirmar, setConfirmar] = useState<string | null>(null);
 
@@ -50,14 +64,22 @@ export default function GruposScreen() {
   }
 
   function criar() {
-    const motivo = validarNomeGrupo(nome);
-    if (motivo) {
+    const motivo = escolhido
+      ? validarNomeGrupo(nome)
+      : 'Escolha o filme ou a série do grupo.';
+    if (motivo || !escolhido) {
       setErro(motivo);
       return;
     }
     void tentar(async () => {
-      await acoes.criar(nome.trim());
+      await acoes.criar({
+        nome: nome.trim(),
+        mediaType: escolhido.mediaType,
+        tmdbId: escolhido.tmdbId,
+      });
       setNome('');
+      setTermo('');
+      setEscolhido(null);
     });
   }
 
@@ -105,6 +127,46 @@ export default function GruposScreen() {
           Conversa ao vivo. Um grupo novo só abre depois que o Diretor aprova.
         </Text>
 
+        {escolhido ? (
+          <View style={estilos.linha}>
+            <Text style={[estilos.escolhido, texto]}>{escolhido.titulo}</Text>
+            <Botao
+              titulo="Trocar"
+              accessibilityLabel="Trocar filme ou série"
+              variante="fantasma"
+              onPress={() => setEscolhido(null)}
+            />
+          </View>
+        ) : (
+          <TextInput
+            accessibilityLabel="Filme ou série"
+            placeholder="Filme ou série do grupo"
+            placeholderTextColor={tema.cor.textoSuave}
+            value={termo}
+            onChangeText={setTermo}
+            style={[
+              estilos.campoTitulo,
+              texto,
+              { borderColor: tema.cor.borda, backgroundColor: tema.cor.superficie },
+            ]}
+          />
+        )}
+        {sugestoes.map((item) => (
+          <Botao
+            key={`${item.kind}-${item.id}`}
+            titulo={`${item.title}${item.year ? ` (${item.year})` : ''} · ${item.kind === 'tv' ? 'Série' : 'Filme'}`}
+            accessibilityLabel={`Escolher ${item.title}`}
+            variante="secundario"
+            onPress={() =>
+              setEscolhido({
+                mediaType: item.kind === 'tv' ? 'tv' : 'movie',
+                tmdbId: item.id,
+                titulo: item.title,
+              })
+            }
+          />
+        ))}
+
         <View style={estilos.linha}>
           <TextInput
             accessibilityLabel="Nome do grupo"
@@ -141,12 +203,25 @@ export default function GruposScreen() {
           const meu = g.criadoPor === userId;
           return (
             <Cartao key={g.id} style={estilos.cartao}>
-              <Text style={[estilos.nome, texto]}>{g.nome}</Text>
-              <Text style={suave}>
-                {g.aprovado
-                  ? `${g.membros} ${g.membros === 1 ? 'membro' : 'membros'}`
-                  : `Aguardando aprovação · criado por ${g.criador}`}
-              </Text>
+              <View style={estilos.cabecalho}>
+                {g.titulo ? (
+                  <Poster
+                    caminho={g.posterPath}
+                    largura={48}
+                    altura={72}
+                    textoAlternativo={`Capa de ${g.titulo}`}
+                  />
+                ) : null}
+                <View style={estilos.dados}>
+                  <Text style={[estilos.nome, texto]}>{g.nome}</Text>
+                  {g.titulo ? <Text style={texto}>{g.titulo}</Text> : null}
+                  <Text style={suave}>
+                    {g.aprovado
+                      ? `${g.membros} ${g.membros === 1 ? 'membro' : 'membros'}`
+                      : `Aguardando aprovação · criado por ${g.criador}`}
+                  </Text>
+                </View>
+              </View>
               <View style={estilos.linha}>
                 {!g.aprovado && ehDiretor ? (
                   <>
@@ -210,6 +285,15 @@ const estilos = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 12,
   },
+  campoTitulo: {
+    minHeight: 44,
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+  },
+  escolhido: { flex: 1, fontSize: 16 },
   cartao: { gap: 8 },
+  cabecalho: { flexDirection: 'row', gap: 12 },
+  dados: { flex: 1, gap: 4 },
   nome: { fontSize: 17 },
 });

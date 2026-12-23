@@ -56,9 +56,13 @@ export type Database = {
           created_at: string;
           created_by: string;
           id: string;
+          media_type: Database['public']['Enums']['media_type'] | null;
           name: string;
+          tmdb_id: number | null;
         };
         Insert: {
+          media_type?: Database['public']['Enums']['media_type'] | null;
+          tmdb_id?: number | null;
           name: string;
           created_by?: string;
         };
@@ -525,7 +529,9 @@ export type Database = {
           id: string;
           membros: number;
           name: string;
+          poster_path: string | null;
           sou_membro: boolean;
+          titulo: string | null;
         }[];
       };
       assistindo_agora_feed: {
