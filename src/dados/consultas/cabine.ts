@@ -32,6 +32,8 @@ export interface ConviteCabine {
   role: PapelUsuario;
   note: string | null;
   token: string;
+  phone: string | null;
+  inviteUrl: string;
   expiresAt: string;
   createdAt: string;
 }
@@ -43,7 +45,6 @@ export interface OverviewCabine {
 }
 
 export interface ResultadoCriarConvite extends ConviteCabine {
-  inviteUrl: string;
   emailSent: boolean;
 }
 
@@ -103,6 +104,7 @@ export function useCriarConvite() {
       name?: string;
       role: PapelUsuario;
       note?: string;
+      phone?: string;
     }) =>
       chamarFuncao<Record<string, unknown>, ResultadoCriarConvite>('cabine', {
         action: 'create_invite',
@@ -110,6 +112,7 @@ export function useCriarConvite() {
         name: params.name,
         role: params.role,
         note: params.note,
+        phone: params.phone,
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['cabine', 'overview'] });
@@ -133,6 +136,17 @@ export function useReenviarConvite() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['cabine', 'overview'] });
     },
+  });
+}
+
+/** Registra que o Diretor abriu o WhatsApp para mandar o convite. */
+export function useMarcarWhatsApp() {
+  return useMutation({
+    mutationFn: (inviteId: string) =>
+      chamarFuncao<Record<string, unknown>, { ok: boolean }>('cabine', {
+        action: 'mark_whatsapp_shared',
+        inviteId,
+      }),
   });
 }
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import * as Linking from 'expo-linking';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
@@ -7,6 +8,7 @@ import {
   useCancelarConvite,
   useCriarConvite,
   useLimparCacheTraducoes,
+  useMarcarWhatsApp,
   useMudarTipoUsuario,
   useReenviarConvite,
   useTirarAcessoUsuario,
@@ -59,7 +61,10 @@ jest.mock('../../src/dados/consultas/cabine', () => ({
   useMudarTipoUsuario: jest.fn(),
   useTirarAcessoUsuario: jest.fn(),
   useLimparCacheTraducoes: jest.fn(),
+  useMarcarWhatsApp: jest.fn(),
 }));
+
+jest.mock('expo-linking', () => ({ openURL: jest.fn() }));
 
 jest.mock('../../src/dados/consultas/reportes', () => ({
   useReportesBeta: jest.fn(),
@@ -92,6 +97,7 @@ const mockUseLimparCacheTraducoes = useLimparCacheTraducoes as jest.MockedFuncti
 describe('Cabine de Projeção (app/cabine.tsx)', () => {
   let mockCriar: jest.Mock;
   let mockLimpar: jest.Mock;
+  let mockMarcar: jest.Mock;
 
   beforeEach(async () => {
     await AsyncStorage.clear();
@@ -116,6 +122,9 @@ describe('Cabine de Projeção (app/cabine.tsx)', () => {
       emailSent: false,
     });
     mockLimpar = jest.fn().mockResolvedValue({ ok: true });
+    mockMarcar = jest.fn().mockResolvedValue({ ok: true });
+    (useMarcarWhatsApp as jest.Mock).mockReturnValue({ mutateAsync: mockMarcar });
+    (Linking.openURL as jest.Mock).mockResolvedValue(true);
 
     (useReportesBeta as jest.Mock).mockReturnValue({
       data: [
@@ -306,6 +315,137 @@ describe('Cabine de Projeção (app/cabine.tsx)', () => {
         note: undefined,
       });
     });
-    expect(screen.getByText('Convite enviado')).toBeTruthy();
+    expect(screen.getByText('Convite criado')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Convite criado para carlos@email.com. O e-mail não saiu: envie o link pelo WhatsApp.',
+      ),
+    ).toBeTruthy();
+  });
+
+  const BOTAO = 'Enviar pelo WhatsApp';
+
+  function comConvite(extra: Record<string, unknown> = {}) {
+    const overview = mockUseCabineOverview(true);
+    mockUseCabineOverview.mockReturnValue({
+      data: {
+        ...overview.data,
+        convites: [
+          {
+            id: 'inv-1',
+            email: 'beto@email.com',
+            name: 'Beto',
+            role: 'critic',
+            note: null,
+            token: 'tok-1',
+            phone: '5511999998888',
+            inviteUrl: 'https://assisteai.app/senha?convite=tok-1',
+            expiresAt: '2999-01-01T12:00:00Z',
+            createdAt: '2026-12-16T00:00:00Z',
+            ...extra,
+          },
+        ],
+      },
+      isLoading: false,
+    } as unknown as ReturnType<typeof useCabineOverview>);
+  }
+
+  async function abrirTela() {
+    await render(
+      <ThemeProvider>
+        <CabineScreen />
+      </ThemeProvider>,
+    );
+  }
+
+  const urlAberta = () => (Linking.openURL as jest.Mock).mock.calls[0][0] as string;
+
+  test('convite pendente abre a conversa e marca o envio', async () => {
+    comConvite();
+    await abrirTela();
+    await fireEvent.press(screen.getByRole('button', { name: BOTAO }));
+
+    expect(urlAberta().startsWith('https://wa.me/5511999998888?text=')).toBe(true);
+    expect(decodeURIComponent(urlAberta())).toContain('Oi, Beto!');
+    expect(mockMarcar).toHaveBeenCalledWith('inv-1');
+  });
+
+  test('sem número e sem nome: escolhe o contato e usa o começo do e-mail', async () => {
+    comConvite({ phone: null, name: null });
+    await abrirTela();
+    await fireEvent.press(screen.getByRole('button', { name: BOTAO }));
+
+    expect(urlAberta().startsWith('https://wa.me/?text=')).toBe(true);
+    expect(decodeURIComponent(urlAberta())).toContain('Oi, beto!');
+  });
+
+  test('no celular o convite pendente também tem o botão', async () => {
+    jest.spyOn(responsivo, 'useResponsivo').mockReturnValue({
+      largura: 390,
+      altura: 800,
+      ehDesktop: false,
+      ehTelaLarga: false,
+    });
+    comConvite();
+    await abrirTela();
+
+    expect(screen.getByRole('button', { name: BOTAO })).toBeTruthy();
+  });
+
+  test('convite vencido não tem o botão', async () => {
+    comConvite({ expiresAt: '2000-01-01T00:00:00Z' });
+    await abrirTela();
+
+    expect(screen.queryByRole('button', { name: BOTAO })).toBeNull();
+  });
+
+  test('convite que venceu com a tela aberta não abre o WhatsApp', async () => {
+    comConvite({ expiresAt: '2999-01-01T12:00:00Z' });
+    await abrirTela();
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2999-01-02T00:00:00Z'));
+    await fireEvent.press(screen.getByRole('button', { name: BOTAO }));
+
+    expect(Linking.openURL).not.toHaveBeenCalled();
+    expect(
+      screen.getByText('Este convite venceu. Reenvie para renovar o link.'),
+    ).toBeTruthy();
+  });
+
+  test('cria o convite com o número normalizado', async () => {
+    await abrirTela();
+    await fireEvent.press(screen.getByRole('button', { name: '+ Convidar pessoa' }));
+    await fireEvent.changeText(screen.getByLabelText('E-mail'), 'carlos@email.com');
+    await fireEvent.changeText(screen.getByLabelText('WhatsApp'), '(11) 99999-8888');
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar convite' }));
+
+    await waitFor(() => {
+      expect(mockCriar).toHaveBeenCalledWith(
+        expect.objectContaining({ phone: '5511999998888' }),
+      );
+    });
+  });
+
+  test('número inválido mostra erro e não cria o convite', async () => {
+    await abrirTela();
+    await fireEvent.press(screen.getByRole('button', { name: '+ Convidar pessoa' }));
+    await fireEvent.changeText(screen.getByLabelText('E-mail'), 'carlos@email.com');
+    await fireEvent.changeText(screen.getByLabelText('WhatsApp'), '123');
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar convite' }));
+
+    expect(screen.getByText('Digite um número de WhatsApp com DDD.')).toBeTruthy();
+    expect(mockCriar).not.toHaveBeenCalled();
+  });
+
+  test('um Crítico não vê o botão do WhatsApp', async () => {
+    comConvite();
+    mockUsePerfil.mockReturnValue({
+      ...mockUsePerfil(),
+      role: 'critic',
+      ehDiretor: false,
+    });
+    await abrirTela();
+
+    expect(screen.queryByRole('button', { name: BOTAO })).toBeNull();
+    expect(screen.queryByLabelText('WhatsApp')).toBeNull();
   });
 });
