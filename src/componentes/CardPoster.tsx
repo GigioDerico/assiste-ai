@@ -14,6 +14,7 @@ import { estadoIngresso } from '../dominio/listas';
 import { formatarNotaDecimal } from '../dominio/notas';
 import { estiloHoverCardWeb } from '../temas/estiloWeb';
 import { useTema } from '../temas/ThemeProvider';
+import { useResponsivo } from '../temas/useResponsivo';
 import { BordaRasgada } from './BordaRasgada';
 import { CarimboVisto } from './CarimboVisto';
 import { IconeBookmark, IconeOlho, IconeSelo } from './Icones';
@@ -89,6 +90,7 @@ export function CardPoster({
   style,
 }: CardPosterProps) {
   const { tema } = useTema();
+  const { ehDesktop } = useResponsivo();
   const [emHover, setEmHover] = useState(false);
   const [iconeHover, setIconeHover] = useState<'lista' | 'assistido' | 'selo' | null>(
     null,
@@ -272,6 +274,7 @@ export function CardPoster({
           testID="canhoto-card"
           style={[
             estilos.corpo,
+            ehDesktop ? null : estilos.corpoCompacto,
             estiloTransicaoBordaWeb,
             {
               backgroundColor: tema.cor.cartao,
@@ -317,11 +320,17 @@ export function CardPoster({
             ) : null}
 
             {mostrarNotasRodape ? (
-              <View style={estilos.linhaNotasRodape}>
+              <View
+                style={[
+                  estilos.linhaNotasRodape,
+                  ehDesktop ? null : estilos.linhaNotasCompacta,
+                ]}
+              >
                 {temNotaTmdb ? (
                   <View
                     style={[
                       estilos.pilulaNota,
+                      ehDesktop ? null : estilos.pilulaCompacta,
                       {
                         backgroundColor: tema.cor.superficie,
                         borderColor: tema.cor.borda,
@@ -331,6 +340,7 @@ export function CardPoster({
                     <Text
                       style={[
                         estilos.pilulaNotaRotulo,
+                        ehDesktop ? null : estilos.rotuloCompacto,
                         { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
                       ]}
                     >
@@ -339,6 +349,7 @@ export function CardPoster({
                     <Text
                       style={[
                         estilos.pilulaNotaValor,
+                        ehDesktop ? null : estilos.valorCompacto,
                         {
                           color: tema.cor.texto,
                           fontFamily: tema.fonte.textoNegrito,
@@ -355,6 +366,7 @@ export function CardPoster({
                   <View
                     style={[
                       estilos.pilulaNota,
+                      ehDesktop ? null : estilos.pilulaCompacta,
                       {
                         backgroundColor: tema.cor.superficie,
                         borderColor: tema.cor.borda,
@@ -364,6 +376,7 @@ export function CardPoster({
                     <Text
                       style={[
                         estilos.pilulaNotaRotulo,
+                        ehDesktop ? null : estilos.rotuloCompacto,
                         { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
                       ]}
                     >
@@ -372,6 +385,7 @@ export function CardPoster({
                     <Text
                       style={[
                         estilos.pilulaNotaValor,
+                        ehDesktop ? null : estilos.valorCompacto,
                         {
                           color: tema.cor.texto,
                           fontFamily: tema.fonte.textoNegrito,
@@ -388,6 +402,7 @@ export function CardPoster({
                   <View
                     style={[
                       estilos.pilulaNota,
+                      ehDesktop ? null : estilos.pilulaCompacta,
                       {
                         backgroundColor: tema.cor.destaqueSuave,
                         borderColor: tema.cor.destaque,
@@ -397,6 +412,7 @@ export function CardPoster({
                     <Text
                       style={[
                         estilos.pilulaNotaRotulo,
+                        ehDesktop ? null : estilos.rotuloCompacto,
                         {
                           color: tema.cor.sobreDestaqueSuave,
                           fontFamily: tema.fonte.textoSemi,
@@ -408,6 +424,7 @@ export function CardPoster({
                     <Text
                       style={[
                         estilos.pilulaNotaValor,
+                        ehDesktop ? null : estilos.valorCompacto,
                         {
                           color: tema.cor.sobreDestaqueSuave,
                           fontFamily: tema.fonte.textoNegrito,
@@ -749,6 +766,26 @@ const estilos = StyleSheet.create({
   pilulaNotaValor: {
     fontSize: 11,
     fontWeight: '700',
+  },
+  // Celular: o card é estreito e as pílulas empilhavam, esticando o canhoto.
+  linhaNotasCompacta: {
+    marginTop: 3,
+    gap: 3,
+  },
+  // TMDB e IMDb precisam caber lado a lado no card de 120 px do carrossel.
+  corpoCompacto: {
+    paddingHorizontal: 8,
+  },
+  pilulaCompacta: {
+    gap: 2,
+    paddingHorizontal: 3,
+    paddingVertical: 1,
+  },
+  rotuloCompacto: {
+    fontSize: 8,
+  },
+  valorCompacto: {
+    fontSize: 10,
   },
   linhaStatus: {
     marginTop: 2,
