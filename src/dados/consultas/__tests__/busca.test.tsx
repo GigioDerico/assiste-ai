@@ -660,15 +660,20 @@ describe('useParaVoce', () => {
     expect(mockChamarFuncao).toHaveBeenCalledTimes(2);
   });
 
-  test('sem gênero não consulta, e erro deixa a faixa vazia', async () => {
+  test('sem gênero não consulta', async () => {
     (usePerfil as jest.Mock).mockReturnValue({ favoriteGenres: [] });
     await montar(<Faixa />);
+
     expect(texto()).toBe('');
     expect(mockChamarFuncao).not.toHaveBeenCalled();
+  });
 
-    (usePerfil as jest.Mock).mockReturnValue({ favoriteGenres: ['drama'] });
+  test('erro na consulta deixa a faixa vazia', async () => {
     mockChamarFuncao.mockRejectedValue(new Error('falhou'));
     await montar(<Faixa />);
-    await waitFor(() => expect(mockChamarFuncao).toHaveBeenCalled());
+
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    expect(mockChamarFuncao).toHaveBeenCalledTimes(1);
+    expect(texto()).toBe('');
   });
 });
