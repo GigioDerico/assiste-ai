@@ -1,15 +1,14 @@
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { compartilharImagem } from '../../dados/compartilharImagem';
-import { usePerfil } from '../../dados/consultas/perfil';
 import { ThemeProvider } from '../../temas/ThemeProvider';
 import { CartazCompartilhar } from '../CartazCompartilhar';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
-jest.mock('../../dados/consultas/perfil', () => ({ usePerfil: jest.fn() }));
 jest.mock('../../dados/compartilharImagem', () => ({
   ROTULO_COMPARTILHAR: 'Compartilhar',
   compartilharImagem: jest.fn(),
@@ -35,12 +34,11 @@ const botao = () => screen.getByRole('button', { name: 'Compartilhar' });
 beforeEach(() => {
   jest.clearAllMocks();
   compartilhar.mockResolvedValue(undefined);
-  (usePerfil as jest.Mock).mockReturnValue({ nomeExibicao: 'Giorgio' });
 });
 
 test('mostra o ingresso e só libera o envio com o pôster carregado', async () => {
   await abrir('/p.jpg');
-  for (const texto of ['ASSISTINDO AGORA', 'Dark', 'T2 E5', 'Giorgio', 'assisteai.io']) {
+  for (const texto of ['ASSISTINDO AGORA', 'Dark', 'T2 E5', 'assisteai.io']) {
     expect(screen.getByText(texto)).toBeTruthy();
   }
   expect(botao().props.accessibilityState.disabled).toBe(true);
@@ -51,6 +49,15 @@ test('mostra o ingresso e só libera o envio com o pôster carregado', async () 
   await fireEvent.press(botao());
 
   expect(compartilhar).toHaveBeenCalledTimes(1);
+});
+
+test('o canhoto aparece destacado do ingresso', async () => {
+  await abrir(null);
+  const estilo = StyleSheet.flatten(screen.getByTestId('cartaz-canhoto').props.style);
+  expect(estilo.transform).toEqual([
+    { translateY: expect.any(Number) },
+    { rotate: '3deg' },
+  ]);
 });
 
 test('sem pôster libera na hora e avisa se falhar', async () => {

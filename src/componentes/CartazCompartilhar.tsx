@@ -3,12 +3,11 @@ import { Modal, StyleSheet, Text, useWindowDimensions, View } from 'react-native
 import { Image } from 'expo-image';
 
 import { compartilharImagem, ROTULO_COMPARTILHAR } from '../dados/compartilharImagem';
-import { usePerfil } from '../dados/consultas/perfil';
 import { rotuloEpisodio, type Ponto } from '../dominio/assistindo';
 import { useTema } from '../temas/ThemeProvider';
+import { BordaRasgada } from './BordaRasgada';
 import { Botao } from './Botao';
 import { Logo } from './Logo';
-import { PicoteHorizontal } from './Picote';
 
 export interface CartazCompartilharProps {
   titulo: string;
@@ -32,7 +31,6 @@ export function CartazCompartilhar({
   aoFechar,
 }: CartazCompartilharProps) {
   const { tema } = useTema();
-  const perfil = usePerfil();
   const janela = useWindowDimensions();
   const cartaz = useRef<React.ComponentRef<typeof View>>(null);
   const [pronto, setPronto] = useState(!posterPath);
@@ -44,6 +42,8 @@ export function CartazCompartilhar({
     Math.min(LARGURA_BASE, janela.width - 48, ((janela.height - 200) * 9) / 16),
   );
   const u = largura / LARGURA_BASE;
+  const raio = tema.raio.cartao;
+  const estiloPeca = { backgroundColor: tema.cor.cartao, borderColor: tema.cor.borda };
 
   async function enviar() {
     setErro(null);
@@ -75,29 +75,43 @@ export function CartazCompartilhar({
           ]}
         >
           <Logo tamanho="pequeno" />
-          <View
-            style={[
-              estilos.ingresso,
-              {
-                width: 264 * u,
-                backgroundColor: tema.cor.cartao,
-                borderColor: tema.cor.borda,
-                borderRadius: tema.raio.cartao,
-              },
-            ]}
-          >
-            {posterPath ? (
-              <Image
-                testID="cartaz-poster"
-                source={{ uri: `${BASE_POSTER}${posterPath}` }}
-                contentFit="cover"
-                onLoad={() => setPronto(true)}
-                onError={() => setPronto(true)}
-                style={{ width: 232 * u, height: 348 * u, margin: 15 * u }}
-              />
-            ) : null}
-            <PicoteHorizontal corFundoCorte={tema.cor.fundo} />
-            <View style={[estilos.canhoto, { padding: 14 * u, gap: 4 * u }]}>
+          <View style={{ width: 240 * u }}>
+            <View
+              style={[
+                estilos.topo,
+                estiloPeca,
+                { borderTopLeftRadius: raio, borderTopRightRadius: raio },
+              ]}
+            >
+              <BordaRasgada lado="base" />
+              {posterPath ? (
+                <Image
+                  testID="cartaz-poster"
+                  source={{ uri: `${BASE_POSTER}${posterPath}` }}
+                  contentFit="cover"
+                  onLoad={() => setPronto(true)}
+                  onError={() => setPronto(true)}
+                  style={{ width: 212 * u, height: 318 * u, margin: 13 * u }}
+                />
+              ) : null}
+            </View>
+            {/* Já está assistindo: o canhoto sai destacado, como no ingresso usado. */}
+            <View
+              testID="cartaz-canhoto"
+              style={[
+                estilos.canhoto,
+                estiloPeca,
+                {
+                  borderColor: tema.cor.destaque,
+                  borderBottomLeftRadius: raio,
+                  borderBottomRightRadius: raio,
+                  padding: 14 * u,
+                  gap: 4 * u,
+                  transform: [{ translateY: 14 * u }, { rotate: '3deg' }],
+                },
+              ]}
+            >
+              <BordaRasgada lado="topo" />
               <Text
                 style={[
                   estilos.centro,
@@ -139,18 +153,10 @@ export function CartazCompartilhar({
           </View>
           <Text
             style={{
-              color: tema.cor.textoSuave,
-              fontFamily: tema.fonte.texto,
-              fontSize: 14 * u,
-            }}
-          >
-            {perfil.nomeExibicao}
-          </Text>
-          <Text
-            style={{
               color: tema.cor.destaqueTexto,
               fontFamily: tema.fonte.textoNegrito,
               fontSize: 18 * u,
+              marginTop: 18 * u,
             }}
           >
             {ENDERECO_APP}
@@ -199,8 +205,9 @@ const estilos = StyleSheet.create({
     padding: 16,
   },
   cartaz: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  ingresso: { borderWidth: 1, alignItems: 'center' },
-  canhoto: { alignItems: 'center', alignSelf: 'stretch' },
+  // BordaRasgada exige borda de 1 px na peça e não pode haver overflow escondido.
+  topo: { borderWidth: 1, alignItems: 'center' },
+  canhoto: { borderWidth: 1, alignItems: 'center' },
   centro: { textAlign: 'center' },
   botoes: { flexDirection: 'row', gap: 8 },
   erro: { padding: 8 },
