@@ -1,5 +1,4 @@
 export const MAX_TEXTO = 1000;
-const MAX_POR_MINUTO = 10;
 
 export interface MensagemSala {
   id: string;
@@ -8,6 +7,7 @@ export interface MensagemSala {
   avatarUrl: string | null;
   texto: string;
   enviadaEm: string;
+  apagada: boolean;
 }
 
 export function validarNomeGrupo(nome: string): string | null {
@@ -15,9 +15,16 @@ export function validarNomeGrupo(nome: string): string | null {
   return tamanho < 3 || tamanho > 60 ? 'O nome precisa ter de 3 a 60 caracteres.' : null;
 }
 
-/** Só no app: sem mensagem no banco, o servidor não tem o que contar. */
-export function podeEnviar(enviosMs: number[], agoraMs: number): boolean {
-  return enviosMs.filter((t) => agoraMs - t < 60_000).length < MAX_POR_MINUTO;
+/** Histórico e novas numa lista só, da mais antiga para a mais nova. */
+export function juntarMensagens(
+  historico: MensagemSala[],
+  novas: MensagemSala[],
+  apagadas: ReadonlySet<string>,
+): MensagemSala[] {
+  const porId = new Map(historico.concat(novas).map((m) => [m.id, m]));
+  return [...porId.values()]
+    .map((m) => (apagadas.has(m.id) ? { ...m, texto: '', apagada: true } : m))
+    .sort((a, b) => Date.parse(a.enviadaEm) - Date.parse(b.enviadaEm));
 }
 
 /** O que chega pelo canal vem de outro aparelho: confere antes de mostrar. */
@@ -39,5 +46,6 @@ export function lerMensagem(payload: unknown): MensagemSala | null {
     avatarUrl: typeof avatarUrl === 'string' ? avatarUrl : null,
     texto,
     enviadaEm,
+    apagada: false,
   };
 }

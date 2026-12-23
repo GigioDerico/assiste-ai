@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import {
   MAX_TEXTO,
+  juntarMensagens,
   lerMensagem,
-  podeEnviar,
   type MensagemSala,
 } from '../../dominio/conversa';
 import { useSession } from '../sessao';
@@ -145,24 +145,60 @@ export function useAcoesGrupo() {
   };
 }
 
+const TAMANHO_PAGINA = 50;
+
+/** Histórico guardado (15 dias), 50 por vez. */
+function useHistorico(id: string | null) {
+  return useInfiniteQuery({
+    queryKey: ['mensagens-grupo', id],
+    enabled: Boolean(id),
+    initialPageParam: null as string | null,
+    queryFn: async ({ pageParam }) => {
+      const { data, error } = await supabase.rpc('mensagens_do_grupo', {
+        p_id: id as string,
+        ...(pageParam ? { p_antes: pageParam } : {}),
+      });
+      if (error) {
+        throw error;
+      }
+      return (data ?? []).map((m): MensagemSala => ({
+        id: m.id,
+        userId: m.user_id,
+        nome: m.display_name,
+        avatarUrl: m.avatar_url,
+        texto: m.body,
+        enviadaEm: m.created_at,
+        apagada: m.apagada,
+      }));
+    },
+    // A página vem da mais nova para a mais antiga.
+    getNextPageParam: (pagina) =>
+      pagina.length < TAMANHO_PAGINA ? undefined : pagina[pagina.length - 1].enviadaEm,
+  });
+}
+
 export type ResultadoEnvio = 'ok' | 'vazio' | 'limite' | 'offline';
 
-/** Canal privado do grupo. `id` nulo não conecta. Nada fica guardado. */
+/** Histórico do banco mais o canal privado do grupo. `id` nulo não conecta. */
 export function useSalaGrupo(id: string | null) {
   const { sessao } = useSession();
   const userId = sessao?.user?.id ?? null;
-  const { nomeExibicao, avatarUrl } = usePerfil();
-  const [mensagens, setMensagens] = useState<MensagemSala[]>([]);
+  const { nomeExibicao } = usePerfil();
+  const historico = useHistorico(id);
+  const [novas, setNovas] = useState<MensagemSala[]>([]);
+  const [apagadas, setApagadas] = useState<ReadonlySet<string>>(new Set());
   const [presentes, setPresentes] = useState(0);
   const [conectado, setConectado] = useState(false);
-  const canal = useRef<RealtimeChannel | null>(null);
-  const envios = useRef<number[]>([]);
-  const contador = useRef(0);
   // O perfil pode carregar depois de entrar: não reabre o canal por isso.
   const nome = useRef(nomeExibicao);
   useEffect(() => {
     nome.current = nomeExibicao;
   }, [nomeExibicao]);
+  const { refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = historico;
+
+  const marcarApagada = useCallback((mensagemId: string) => {
+    setApagadas((atuais) => new Set(atuais).add(mensagemId));
+  }, []);
 
   useEffect(() => {
     if (!id || !userId) {
@@ -184,21 +220,19 @@ export function useSalaGrupo(id: string | null) {
         return;
       }
       const novo = supabase.channel(`grupo:${id}`, {
-        config: {
-          private: true,
-          broadcast: { self: true },
-          presence: { key: userId },
-        },
+        config: { private: true, presence: { key: userId } },
       });
       aberto = novo;
-      canal.current = novo;
       novo
         .on('broadcast', { event: 'mensagem' }, ({ payload }) => {
           const mensagem = lerMensagem(payload);
           if (mensagem) {
-            setMensagens((atuais) =>
-              atuais.some((m) => m.id === mensagem.id) ? atuais : [...atuais, mensagem],
-            );
+            setNovas((atuais) => [...atuais, mensagem]);
+          }
+        })
+        .on('broadcast', { event: 'apagada' }, ({ payload }) => {
+          if (typeof payload?.id === 'string') {
+            marcarApagada(payload.id);
           }
         })
         .on('presence', { event: 'sync' }, () => {
@@ -208,18 +242,24 @@ export function useSalaGrupo(id: string | null) {
           setConectado(status === 'SUBSCRIBED');
           if (status === 'SUBSCRIBED') {
             void novo.track({ nome: nome.current });
+            // Busca o que passou enquanto não havia conexão.
+            void refetch();
           }
         });
     })().catch(() => setConectado(false));
 
     return () => {
       ativo = false;
-      canal.current = null;
       if (aberto) {
         void supabase.removeChannel(aberto);
       }
     };
-  }, [id, userId]);
+  }, [id, userId, marcarApagada, refetch]);
+
+  const mensagens = useMemo(
+    () => juntarMensagens(historico.data?.pages.flat() ?? [], novas, apagadas),
+    [historico.data, novas, apagadas],
+  );
 
   const enviar = useCallback(
     async (texto: string): Promise<ResultadoEnvio> => {
@@ -227,32 +267,38 @@ export function useSalaGrupo(id: string | null) {
       if (!limpo) {
         return 'vazio';
       }
-      if (!conectado || !canal.current || !userId) {
+      if (!id || !conectado) {
         return 'offline';
       }
-      const agora = Date.now();
-      if (!podeEnviar(envios.current, agora)) {
-        return 'limite';
+      // Quem avisa a sala é o banco, inclusive quem enviou.
+      const { error } = await supabase
+        .from('chat_messages')
+        .insert({ group_id: id, body: limpo });
+      if (!error) {
+        return 'ok';
       }
-      envios.current = [...envios.current.filter((t) => agora - t < 60_000), agora];
-      contador.current += 1;
-      const mensagem: MensagemSala = {
-        id: `${userId}-${agora}-${contador.current}`,
-        userId,
-        nome: nomeExibicao,
-        avatarUrl: avatarUrl ?? null,
-        texto: limpo,
-        enviadaEm: new Date(agora).toISOString(),
-      };
-      const resposta = await canal.current.send({
-        type: 'broadcast',
-        event: 'mensagem',
-        payload: mensagem,
-      });
-      return resposta === 'ok' ? 'ok' : 'offline';
+      return error.message.includes('rate_limited') ? 'limite' : 'offline';
     },
-    [conectado, userId, nomeExibicao, avatarUrl],
+    [id, conectado],
   );
 
-  return { mensagens, presentes, conectado, enviar };
+  const apagar = useCallback(
+    async (mensagemId: string) => {
+      const { error } = await supabase.rpc('apagar_mensagem', { p_id: mensagemId });
+      if (error) {
+        return false;
+      }
+      marcarApagada(mensagemId);
+      return true;
+    },
+    [marcarApagada],
+  );
+
+  function carregarAnteriores() {
+    if (hasNextPage && !isFetchingNextPage) {
+      void fetchNextPage();
+    }
+  }
+
+  return { mensagens, presentes, conectado, enviar, apagar, carregarAnteriores };
 }

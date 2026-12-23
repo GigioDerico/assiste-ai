@@ -21,6 +21,8 @@ import {
   useMembrosGrupo,
   useSalaGrupo,
 } from '../../src/dados/consultas/conversa';
+import { usePerfil } from '../../src/dados/consultas/perfil';
+import { useSession } from '../../src/dados/sessao';
 import { MAX_TEXTO } from '../../src/dominio/conversa';
 import { useTema } from '../../src/temas/ThemeProvider';
 import { useResponsivo } from '../../src/temas/useResponsivo';
@@ -41,6 +43,9 @@ export default function GrupoScreen() {
     }
   }, [sala.presentes, refetch]);
   const [rascunho, setRascunho] = useState('');
+  const [confirmar, setConfirmar] = useState<string | null>(null);
+  const { sessao } = useSession();
+  const { ehDiretor } = usePerfil();
   const [aviso, setAviso] = useState<string | null>(null);
   // Lista invertida: a mais nova vem primeiro.
   const invertidas = useMemo(() => [...sala.mensagens].reverse(), [sala.mensagens]);
@@ -57,6 +62,13 @@ export default function GrupoScreen() {
       setAviso('Espere um pouco para mandar outra');
     } else if (resultado === 'offline') {
       setAviso('Sem conexão. A mensagem não foi enviada.');
+    }
+  }
+
+  async function apagar(mensagemId: string) {
+    setConfirmar(null);
+    if (!(await sala.apagar(mensagemId))) {
+      setAviso('Não foi possível apagar agora.');
     }
   }
 
@@ -98,7 +110,7 @@ export default function GrupoScreen() {
             {grupo ? (
               <Text style={suave}>
                 {sala.conectado ? `${sala.presentes} na sala agora` : 'Reconectando…'} ·
-                As mensagens não ficam guardadas
+                As mensagens ficam 15 dias
               </Text>
             ) : isLoading ? null : (
               <Text style={suave}>Você não está neste grupo.</Text>
@@ -145,6 +157,7 @@ export default function GrupoScreen() {
                 keyExtractor={(m) => m.id}
                 contentContainerStyle={estilos.lista}
                 keyboardShouldPersistTaps="handled"
+                onEndReached={sala.carregarAnteriores}
                 renderItem={({ item }) => (
                   <View style={estilos.mensagem}>
                     <AvatarUsuario
@@ -154,8 +167,26 @@ export default function GrupoScreen() {
                     />
                     <View style={estilos.corpo}>
                       <Text style={suave}>{item.nome}</Text>
-                      <Text style={texto}>{item.texto}</Text>
+                      <Text style={item.apagada ? suave : texto}>
+                        {item.apagada ? 'Mensagem apagada' : item.texto}
+                      </Text>
                     </View>
+                    {!item.apagada && (ehDiretor || item.userId === sessao?.user?.id) ? (
+                      <Botao
+                        titulo={confirmar === item.id ? 'Confirmar' : 'Apagar'}
+                        accessibilityLabel={
+                          confirmar === item.id ? 'Confirmar apagar' : 'Apagar mensagem'
+                        }
+                        variante="fantasma"
+                        onPress={() => {
+                          if (confirmar === item.id) {
+                            void apagar(item.id);
+                          } else {
+                            setConfirmar(item.id);
+                          }
+                        }}
+                      />
+                    ) : null}
                   </View>
                 )}
               />

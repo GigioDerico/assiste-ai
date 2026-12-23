@@ -49,6 +49,28 @@ export type Database = {
         };
         Relationships: [];
       };
+      chat_messages: {
+        Row: {
+          body: string;
+          created_at: string;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          group_id: string;
+          id: string;
+          user_id: string;
+        };
+        Insert: {
+          body: string;
+          group_id: string;
+          user_id?: string;
+        };
+        Update: {
+          body?: string;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+        };
+        Relationships: [];
+      };
       chat_groups: {
         Row: {
           approved_at: string | null;
@@ -519,6 +541,27 @@ export type Database = {
           p_id: string;
         };
         Returns: undefined;
+      };
+      apagar_mensagem: {
+        Args: {
+          p_id: string;
+        };
+        Returns: undefined;
+      };
+      mensagens_do_grupo: {
+        Args: {
+          p_antes?: string;
+          p_id: string;
+        };
+        Returns: {
+          apagada: boolean;
+          avatar_url: string | null;
+          body: string;
+          created_at: string;
+          display_name: string;
+          id: string;
+          user_id: string;
+        }[];
       };
       membros_do_grupo: {
         Args: {

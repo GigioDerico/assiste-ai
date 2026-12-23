@@ -1,4 +1,4 @@
-import { lerMensagem, podeEnviar, validarNomeGrupo } from '../conversa';
+import { juntarMensagens, lerMensagem, validarNomeGrupo } from '../conversa';
 
 test('validarNomeGrupo exige de 3 a 60 caracteres', () => {
   expect(validarNomeGrupo('  ab  ')).toBeTruthy();
@@ -6,11 +6,26 @@ test('validarNomeGrupo exige de 3 a 60 caracteres', () => {
   expect(validarNomeGrupo(' Terror ')).toBeNull();
 });
 
-test('podeEnviar recusa a 11ª em um minuto e libera depois', () => {
-  const envios = Array.from({ length: 10 }, (_, i) => 1000 + i);
-  expect(podeEnviar(envios.slice(0, 9), 2000)).toBe(true);
-  expect(podeEnviar(envios, 2000)).toBe(false);
-  expect(podeEnviar(envios, 61_000)).toBe(true);
+test('juntarMensagens ordena, não repete e marca as apagadas', () => {
+  const m = (id: string, hora: string) => ({
+    id,
+    userId: 'u',
+    nome: 'Bia',
+    avatarUrl: null,
+    texto: id,
+    enviadaEm: `2026-12-23T${hora}:00Z`,
+    apagada: false,
+  });
+  const juntas = juntarMensagens(
+    [m('b', '12:01'), m('a', '12:00')],
+    [m('b', '12:01'), m('c', '12:02')],
+    new Set(['a']),
+  );
+  expect(juntas.map((x) => [x.id, x.apagada, x.texto])).toEqual([
+    ['a', true, ''],
+    ['b', false, 'b'],
+    ['c', false, 'c'],
+  ]);
 });
 
 test('lerMensagem aceita só o formato esperado', () => {
@@ -22,7 +37,7 @@ test('lerMensagem aceita só o formato esperado', () => {
     texto: 'oi',
     enviadaEm: '2026-12-23T12:00:00Z',
   };
-  expect(lerMensagem(ok)).toEqual(ok);
+  expect(lerMensagem(ok)).toEqual({ ...ok, apagada: false });
   for (const ruim of [
     null,
     'x',
