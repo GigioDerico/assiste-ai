@@ -44,6 +44,8 @@ const grupo = (extra: Partial<Grupo> = {}): Grupo => ({
   souMembro: false,
   titulo: 'Dark',
   posterPath: null,
+  mediaType: 'tv',
+  tmdbId: 70523,
   ...extra,
 });
 
