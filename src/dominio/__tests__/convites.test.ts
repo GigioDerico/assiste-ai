@@ -1,4 +1,8 @@
-import { montarLinkWhatsApp, normalizarTelefoneBr } from '../convites';
+import {
+  formatarTelefoneBr,
+  montarLinkWhatsApp,
+  normalizarTelefoneBr,
+} from '../convites';
 
 describe('normalizarTelefoneBr', () => {
   it.each([
@@ -34,5 +38,23 @@ describe('montarLinkWhatsApp', () => {
   it('sem número deixa o Diretor escolher o contato', () => {
     const url = montarLinkWhatsApp({ ...base, telefone: null });
     expect(url.startsWith('https://wa.me/?text=')).toBe(true);
+  });
+});
+
+describe('formatarTelefoneBr', () => {
+  it.each([
+    ['', ''],
+    ['(', ''],
+    ['1', '(1'],
+    ['11', '(11'],
+    ['119', '(11)9'],
+    ['1133334444', '(11)3333-4444'],
+    ['11999998888', '(11)99999-8888'],
+    ['(11)9999-', '(11)9999'],
+    ['011999998888', '(11)99999-8888'],
+    ['5511999998888', '5511999998888'],
+    ['+1 415 555 2671', '+1 415 555 2671'],
+  ])('formata "%s"', (entrada, esperado) => {
+    expect(formatarTelefoneBr(entrada)).toBe(esperado);
   });
 });

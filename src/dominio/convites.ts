@@ -43,3 +43,26 @@ export function montarLinkWhatsApp({
   const mensagem = `Oi, ${nome}! Você recebeu um convite para o Assiste Aí. Crie sua senha por este link, que vale até ${dia}: ${link}`;
   return `https://wa.me/${telefone ?? ''}?text=${encodeURIComponent(mensagem)}`;
 }
+
+/**
+ * Máscara do campo enquanto se digita: `(11)3333-4444` ou `(11)99999-8888`.
+ * Número com `+` ou com código do país (mais de 11 dígitos) fica sem máscara.
+ */
+export function formatarTelefoneBr(texto: string): string {
+  if (texto.trim().startsWith('+')) {
+    return texto;
+  }
+  const digitos = texto.replace(/\D/g, '').replace(/^0+/, '');
+  if (digitos.length > 11) {
+    return digitos;
+  }
+  if (digitos.length <= 2) {
+    return digitos ? `(${digitos}` : '';
+  }
+  const ddd = digitos.slice(0, 2);
+  const numero = digitos.slice(2);
+  if (numero.length <= 4) {
+    return `(${ddd})${numero}`;
+  }
+  return `(${ddd})${numero.slice(0, -4)}-${numero.slice(-4)}`;
+}

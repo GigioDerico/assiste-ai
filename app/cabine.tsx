@@ -49,7 +49,11 @@ import {
 import { formatarDataCurtaPtBr } from '../src/dominio/avaliacoes';
 import { normalizarEmail, validarEmail } from '../src/dominio/autenticacao';
 import { prepararLink, type LinkPreparado } from '../src/dados/abrirLink';
-import { montarLinkWhatsApp, normalizarTelefoneBr } from '../src/dominio/convites';
+import {
+  formatarTelefoneBr,
+  montarLinkWhatsApp,
+  normalizarTelefoneBr,
+} from '../src/dominio/convites';
 import { useTema } from '../src/temas/ThemeProvider';
 import { useResponsivo } from '../src/temas/useResponsivo';
 
@@ -1583,8 +1587,10 @@ export default function CabineScreen() {
                         </Text>
                         <TextInput
                           value={telefoneConvite}
-                          onChangeText={setTelefoneConvite}
-                          placeholder="(11) 99999-8888"
+                          onChangeText={(texto) =>
+                            setTelefoneConvite(formatarTelefoneBr(texto))
+                          }
+                          placeholder="(11)99999-8888"
                           keyboardType="phone-pad"
                           placeholderTextColor={tema.cor.textoSuave}
                           accessibilityLabel="WhatsApp"
