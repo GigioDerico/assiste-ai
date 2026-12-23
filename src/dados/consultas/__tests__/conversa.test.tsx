@@ -29,7 +29,8 @@ const mockCanal: any = {
 jest.mock('../../supabase', () => ({
   supabase: {
     channel: jest.fn(() => mockCanal),
-    removeChannel: jest.fn(),
+    removeChannel: jest.fn().mockResolvedValue('ok'),
+    getChannels: jest.fn(() => []),
     realtime: { setAuth: jest.fn().mockResolvedValue(undefined) },
   },
 }));
@@ -94,4 +95,20 @@ test('não envia sem conexão e limita a 10 por minuto', async () => {
   expect(resultados.filter((r) => r === 'ok')).toHaveLength(10);
   expect(resultados[10]).toBe('limite');
   expect(mockCanal.send).toHaveBeenCalledTimes(10);
+});
+
+test('ao reabrir, espera o canal antigo sair antes de criar outro', async () => {
+  const antigo = { topic: 'realtime:grupo:g1' };
+  (supabase.getChannels as jest.Mock).mockReturnValueOnce([antigo]);
+  let liberar: () => void = () => {};
+  (supabase.removeChannel as jest.Mock).mockReturnValueOnce(
+    new Promise<void>((resolve) => {
+      liberar = resolve;
+    }),
+  );
+  await montar();
+  expect(supabase.removeChannel).toHaveBeenCalledWith(antigo);
+  expect(supabase.channel).not.toHaveBeenCalled();
+  await act(async () => liberar());
+  expect(supabase.channel).toHaveBeenCalledTimes(1);
 });

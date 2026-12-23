@@ -119,6 +119,13 @@ export function useSalaGrupo(id: string | null) {
 
     void (async () => {
       await supabase.realtime.setAuth();
+      // `channel()` devolve o canal ainda registrado, e inscrever nele de novo falha.
+      const antigo = supabase
+        .getChannels()
+        .find((c) => c.topic === `realtime:grupo:${id}`);
+      if (antigo) {
+        await supabase.removeChannel(antigo);
+      }
       if (!ativo) {
         return;
       }
@@ -149,7 +156,7 @@ export function useSalaGrupo(id: string | null) {
             void novo.track({ nome: nome.current });
           }
         });
-    })();
+    })().catch(() => setConectado(false));
 
     return () => {
       ativo = false;
