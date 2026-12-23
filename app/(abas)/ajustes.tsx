@@ -269,6 +269,23 @@ export default function AjustesScreen() {
                   estiloTituloSecao,
                 ]}
               >
+                Seus dados
+              </Text>
+              <Botao
+                titulo="Importar do IMDb"
+                variante="secundario"
+                onPress={() => router.push('/importar' as never)}
+              />
+            </View>
+
+            <View style={estilos.secao}>
+              <Text
+                style={[
+                  estilos.subtituloSecao,
+                  { fontSize: ehDesktop ? 22 : 18 },
+                  estiloTituloSecao,
+                ]}
+              >
                 Gêneros favoritos
               </Text>
               <Cartao

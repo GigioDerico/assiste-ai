@@ -113,3 +113,8 @@ export function lerCsvImdb(
 
   return { linhas, erros };
 }
+
+export function resumirPrevia(linhas: LinhaImdb[]) {
+  const episodios = linhas.filter((l) => l.episodio).length;
+  return { titulos: linhas.length - episodios, episodios };
+}

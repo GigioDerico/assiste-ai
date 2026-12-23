@@ -107,6 +107,7 @@ export default function RootLayout() {
                 <Stack.Screen name="senha" />
                 <Stack.Screen name="generos" />
                 <Stack.Screen name="assistindo" />
+                <Stack.Screen name="importar" />
                 <Stack.Screen name="cabine" />
                 <Stack.Screen name="titulo/[tipo]/[id]" />
                 <Stack.Screen name="pessoa/[id]" />

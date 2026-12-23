@@ -1,4 +1,4 @@
-import { lerCsvImdb } from '../importacaoImdb';
+import { lerCsvImdb, resumirPrevia } from '../importacaoImdb';
 
 const CABECALHO = 'Const,Your Rating,Date Rated,Title,Title Type,Year';
 const csv = (...linhas: string[]) => [CABECALHO, ...linhas].join('\r\n');
@@ -76,5 +76,13 @@ describe('lerCsvImdb', () => {
       ['tt0000006', true],
       ['tt0000007', true],
     ]);
+  });
+});
+
+test('resumirPrevia separa títulos de episódios', () => {
+  const linha = { imdbId: 'tt1', titulo: 'X', nota: 8, data: null, episodio: false };
+  expect(resumirPrevia([linha, { ...linha, imdbId: 'tt2', episodio: true }])).toEqual({
+    titulos: 1,
+    episodios: 1,
   });
 });
