@@ -77,13 +77,15 @@ test('o topo do chat mostra a capa, o título e as pessoas do grupo', async () =
 
 test('apaga só a própria mensagem, com confirmação', async () => {
   const apagar = jest.fn().mockResolvedValue(true);
+  const editar = jest.fn().mockResolvedValue(true);
   const msg = (id: string, userId: string) => ({
     id,
     userId,
     nome: userId,
     avatarUrl: null,
     texto: id,
-    enviadaEm: '2026-12-23T12:00:00Z',
+    enviadaEm: new Date().toISOString(),
+    editada: false,
     apagada: id === 'velha',
   });
   (useGrupos as jest.Mock).mockReturnValue({
@@ -95,6 +97,7 @@ test('apaga só a própria mensagem, com confirmação', async () => {
     presentes: 1,
     conectado: true,
     enviar: jest.fn(),
+    editar,
     apagar,
     carregarAnteriores: jest.fn(),
   });
@@ -105,11 +108,20 @@ test('apaga só a própria mensagem, com confirmação', async () => {
   );
 
   expect(screen.getByText('Mensagem apagada')).toBeTruthy();
-  expect(screen.getAllByRole('button', { name: /^Apagar/ })).toHaveLength(1);
-  await fireEvent.press(screen.getByRole('button', { name: 'Apagar mensagem' }));
+  expect(screen.getAllByRole('button', { name: /^Excluir/ })).toHaveLength(1);
+  expect(screen.getAllByRole('button', { name: 'Editar mensagem' })).toHaveLength(1);
+  await fireEvent.press(screen.getByRole('button', { name: 'Excluir mensagem' }));
   expect(apagar).not.toHaveBeenCalled();
   await act(async () => {
-    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar apagar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirmar exclusão' }));
   });
   expect(apagar).toHaveBeenCalledWith('minha');
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Editar mensagem' }));
+  expect(screen.getByLabelText('Mensagem').props.value).toBe('minha');
+  await fireEvent.changeText(screen.getByLabelText('Mensagem'), 'corrigida');
+  await act(async () => {
+    await fireEvent.press(screen.getByRole('button', { name: 'Salvar' }));
+  });
+  expect(editar).toHaveBeenCalledWith('minha', 'corrigida');
 });

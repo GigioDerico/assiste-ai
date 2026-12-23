@@ -55,6 +55,7 @@ export type Database = {
           created_at: string;
           deleted_at: string | null;
           deleted_by: string | null;
+          edited_at: string | null;
           group_id: string;
           id: string;
           user_id: string;
@@ -548,6 +549,13 @@ export type Database = {
         };
         Returns: undefined;
       };
+      editar_mensagem: {
+        Args: {
+          p_body: string;
+          p_id: string;
+        };
+        Returns: undefined;
+      };
       mensagens_do_grupo: {
         Args: {
           p_antes?: string;
@@ -559,6 +567,7 @@ export type Database = {
           body: string;
           created_at: string;
           display_name: string;
+          editada: boolean;
           id: string;
           user_id: string;
         }[];

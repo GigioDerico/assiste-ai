@@ -169,6 +169,7 @@ function useHistorico(id: string | null) {
         texto: m.body,
         enviadaEm: m.created_at,
         apagada: m.apagada,
+        editada: Boolean(m.editada),
       }));
     },
     // A página vem da mais nova para a mais antiga.
@@ -187,6 +188,7 @@ export function useSalaGrupo(id: string | null) {
   const historico = useHistorico(id);
   const [novas, setNovas] = useState<MensagemSala[]>([]);
   const [apagadas, setApagadas] = useState<ReadonlySet<string>>(new Set());
+  const [editadas, setEditadas] = useState<ReadonlyMap<string, string>>(new Map());
   const [presentes, setPresentes] = useState(0);
   const [conectado, setConectado] = useState(false);
   // O perfil pode carregar depois de entrar: não reabre o canal por isso.
@@ -198,6 +200,10 @@ export function useSalaGrupo(id: string | null) {
 
   const marcarApagada = useCallback((mensagemId: string) => {
     setApagadas((atuais) => new Set(atuais).add(mensagemId));
+  }, []);
+
+  const marcarEditada = useCallback((mensagemId: string, texto: string) => {
+    setEditadas((atuais) => new Map(atuais).set(mensagemId, texto));
   }, []);
 
   useEffect(() => {
@@ -235,6 +241,11 @@ export function useSalaGrupo(id: string | null) {
             marcarApagada(payload.id);
           }
         })
+        .on('broadcast', { event: 'editada' }, ({ payload }) => {
+          if (typeof payload?.id === 'string' && typeof payload?.texto === 'string') {
+            marcarEditada(payload.id, payload.texto.slice(0, MAX_TEXTO));
+          }
+        })
         .on('presence', { event: 'sync' }, () => {
           setPresentes(Object.keys(novo.presenceState()).length);
         })
@@ -243,7 +254,8 @@ export function useSalaGrupo(id: string | null) {
           if (status === 'SUBSCRIBED') {
             void novo.track({ nome: nome.current });
             // Busca o que passou enquanto não havia conexão.
-            void refetch();
+            // O histórico relido já traz as edições; as guardadas podem estar velhas.
+            void refetch().then(() => setEditadas(new Map()));
           }
         });
     })().catch(() => setConectado(false));
@@ -254,11 +266,11 @@ export function useSalaGrupo(id: string | null) {
         void supabase.removeChannel(aberto);
       }
     };
-  }, [id, userId, marcarApagada, refetch]);
+  }, [id, userId, marcarApagada, marcarEditada, refetch]);
 
   const mensagens = useMemo(
-    () => juntarMensagens(historico.data?.pages.flat() ?? [], novas, apagadas),
-    [historico.data, novas, apagadas],
+    () => juntarMensagens(historico.data?.pages.flat() ?? [], novas, apagadas, editadas),
+    [historico.data, novas, apagadas, editadas],
   );
 
   const enviar = useCallback(
@@ -294,11 +306,38 @@ export function useSalaGrupo(id: string | null) {
     [marcarApagada],
   );
 
+  const editar = useCallback(
+    async (mensagemId: string, texto: string) => {
+      const limpo = texto.trim().slice(0, MAX_TEXTO);
+      if (!limpo) {
+        return false;
+      }
+      const { error } = await supabase.rpc('editar_mensagem', {
+        p_id: mensagemId,
+        p_body: limpo,
+      });
+      if (error) {
+        return false;
+      }
+      marcarEditada(mensagemId, limpo);
+      return true;
+    },
+    [marcarEditada],
+  );
+
   function carregarAnteriores() {
     if (hasNextPage && !isFetchingNextPage) {
       void fetchNextPage();
     }
   }
 
-  return { mensagens, presentes, conectado, enviar, apagar, carregarAnteriores };
+  return {
+    mensagens,
+    presentes,
+    conectado,
+    enviar,
+    editar,
+    apagar,
+    carregarAnteriores,
+  };
 }

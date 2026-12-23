@@ -3,6 +3,7 @@ import {
   FlatList,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AvatarUsuario } from '../../src/componentes/AvatarUsuario';
 import { Botao } from '../../src/componentes/Botao';
+import { IconeLapis, IconeLixeira } from '../../src/componentes/Icones';
 import { ShellWeb } from '../../src/componentes/ShellWeb';
 import { Poster } from '../../src/componentes/Poster';
 import {
@@ -23,7 +25,7 @@ import {
 } from '../../src/dados/consultas/conversa';
 import { usePerfil } from '../../src/dados/consultas/perfil';
 import { useSession } from '../../src/dados/sessao';
-import { MAX_TEXTO } from '../../src/dominio/conversa';
+import { MAX_TEXTO, podeEditar } from '../../src/dominio/conversa';
 import { useTema } from '../../src/temas/ThemeProvider';
 import { useResponsivo } from '../../src/temas/useResponsivo';
 
@@ -46,6 +48,13 @@ export default function GrupoScreen() {
   const [confirmar, setConfirmar] = useState<string | null>(null);
   const { sessao } = useSession();
   const { ehDiretor } = usePerfil();
+  const [editando, setEditando] = useState<string | null>(null);
+  // Relógio do prazo de edição: o ícone some sozinho.
+  const [agora, setAgora] = useState(() => Date.now());
+  useEffect(() => {
+    const relogio = setInterval(() => setAgora(Date.now()), 30_000);
+    return () => clearInterval(relogio);
+  }, []);
   const [aviso, setAviso] = useState<string | null>(null);
   // Lista invertida: a mais nova vem primeiro.
   const invertidas = useMemo(() => [...sala.mensagens].reverse(), [sala.mensagens]);
@@ -53,8 +62,21 @@ export default function GrupoScreen() {
   const texto = { color: tema.cor.texto, fontFamily: tema.fonte.texto };
   const suave = { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto };
 
+  function cancelarEdicao() {
+    setEditando(null);
+    setRascunho('');
+  }
+
   async function enviar() {
     setAviso(null);
+    if (editando) {
+      if (await sala.editar(editando, rascunho)) {
+        cancelarEdicao();
+      } else {
+        setAviso('Não deu para editar. O prazo é de 15 minutos.');
+      }
+      return;
+    }
     const resultado = await sala.enviar(rascunho);
     if (resultado === 'ok') {
       setRascunho('');
@@ -67,6 +89,9 @@ export default function GrupoScreen() {
 
   async function apagar(mensagemId: string) {
     setConfirmar(null);
+    if (editando === mensagemId) {
+      cancelarEdicao();
+    }
     if (!(await sala.apagar(mensagemId))) {
       setAviso('Não foi possível apagar agora.');
     }
@@ -166,31 +191,59 @@ export default function GrupoScreen() {
                       tamanho={28}
                     />
                     <View style={estilos.corpo}>
-                      <Text style={suave}>{item.nome}</Text>
+                      <Text style={suave}>
+                        {item.nome}
+                        {item.editada && !item.apagada ? ' · editada' : ''}
+                      </Text>
                       <Text style={item.apagada ? suave : texto}>
                         {item.apagada ? 'Mensagem apagada' : item.texto}
                       </Text>
                     </View>
-                    {!item.apagada && (ehDiretor || item.userId === sessao?.user?.id) ? (
-                      <Botao
-                        titulo={confirmar === item.id ? 'Confirmar' : 'Apagar'}
-                        accessibilityLabel={
-                          confirmar === item.id ? 'Confirmar apagar' : 'Apagar mensagem'
-                        }
-                        variante="fantasma"
+                    {podeEditar(item, sessao?.user?.id, agora) ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Editar mensagem"
+                        style={estilos.icone}
                         onPress={() => {
-                          if (confirmar === item.id) {
-                            void apagar(item.id);
-                          } else {
-                            setConfirmar(item.id);
-                          }
+                          setEditando(item.id);
+                          setRascunho(item.texto);
+                          setConfirmar(null);
                         }}
-                      />
+                      >
+                        <IconeLapis cor={tema.cor.textoSuave} tamanho={18} />
+                      </Pressable>
+                    ) : null}
+                    {!item.apagada && (ehDiretor || item.userId === sessao?.user?.id) ? (
+                      confirmar === item.id ? (
+                        <Botao
+                          titulo="Excluir?"
+                          accessibilityLabel="Confirmar exclusão"
+                          variante="fantasma"
+                          onPress={() => {
+                            void apagar(item.id);
+                          }}
+                        />
+                      ) : (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel="Excluir mensagem"
+                          style={estilos.icone}
+                          onPress={() => setConfirmar(item.id)}
+                        >
+                          <IconeLixeira cor={tema.cor.textoSuave} tamanho={18} />
+                        </Pressable>
+                      )
                     ) : null}
                   </View>
                 )}
               />
               {aviso ? <Text style={[estilos.aviso, texto]}>{aviso}</Text> : null}
+              {editando ? (
+                <View style={estilos.faixaEdicao}>
+                  <Text style={[estilos.corpo, suave]}>Editando mensagem</Text>
+                  <Botao titulo="Cancelar" variante="fantasma" onPress={cancelarEdicao} />
+                </View>
+              ) : null}
               <View style={estilos.envio}>
                 <TextInput
                   accessibilityLabel="Mensagem"
@@ -207,7 +260,7 @@ export default function GrupoScreen() {
                   ]}
                 />
                 <Botao
-                  titulo="Enviar"
+                  titulo={editando ? 'Salvar' : 'Enviar'}
                   desabilitado={!sala.conectado}
                   onPress={() => {
                     void enviar();
@@ -247,6 +300,8 @@ const estilos = StyleSheet.create({
   pessoa: { width: 56, alignItems: 'center', gap: 2 },
   nomePessoa: { fontSize: 12 },
   lista: { padding: 16, gap: 12 },
+  icone: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  faixaEdicao: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 },
   mensagem: { flexDirection: 'row', gap: 8 },
   corpo: { flex: 1 },
   aviso: { paddingHorizontal: 16 },

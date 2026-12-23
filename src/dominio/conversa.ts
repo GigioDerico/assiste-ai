@@ -8,6 +8,7 @@ export interface MensagemSala {
   texto: string;
   enviadaEm: string;
   apagada: boolean;
+  editada: boolean;
 }
 
 export function validarNomeGrupo(nome: string): string | null {
@@ -20,10 +21,17 @@ export function juntarMensagens(
   historico: MensagemSala[],
   novas: MensagemSala[],
   apagadas: ReadonlySet<string>,
+  editadas: ReadonlyMap<string, string>,
 ): MensagemSala[] {
   const porId = new Map(historico.concat(novas).map((m) => [m.id, m]));
   return [...porId.values()]
-    .map((m) => (apagadas.has(m.id) ? { ...m, texto: '', apagada: true } : m))
+    .map((m) => {
+      if (apagadas.has(m.id)) {
+        return { ...m, texto: '', apagada: true };
+      }
+      const texto = editadas.get(m.id);
+      return texto === undefined ? m : { ...m, texto, editada: true };
+    })
     .sort((a, b) => Date.parse(a.enviadaEm) - Date.parse(b.enviadaEm));
 }
 
@@ -47,5 +55,21 @@ export function lerMensagem(payload: unknown): MensagemSala | null {
     texto,
     enviadaEm,
     apagada: false,
+    editada: false,
   };
+}
+
+const PRAZO_EDICAO_MS = 15 * 60_000;
+
+/** Mesma regra da função `editar_mensagem`; aqui só decide se o ícone aparece. */
+export function podeEditar(
+  mensagem: Pick<MensagemSala, 'userId' | 'enviadaEm' | 'apagada'>,
+  userId: string | undefined,
+  agoraMs: number,
+): boolean {
+  return (
+    !mensagem.apagada &&
+    mensagem.userId === userId &&
+    agoraMs - Date.parse(mensagem.enviadaEm) <= PRAZO_EDICAO_MS
+  );
 }

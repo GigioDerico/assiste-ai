@@ -154,3 +154,16 @@ test('ao reabrir, espera o canal antigo sair antes de criar outro', async () => 
   await act(async () => liberar());
   expect(supabase.channel).toHaveBeenCalledTimes(1);
 });
+
+test('edita pela função do banco e mostra o texto novo', async () => {
+  await montar();
+  await waitFor(() => expect(ids()).toEqual(['a', 'b']));
+  await act(async () => {
+    expect(await sala.editar('a', '  corrigido ')).toBe(true);
+  });
+  expect(rpc).toHaveBeenCalledWith('editar_mensagem', {
+    p_id: 'a',
+    p_body: 'corrigido',
+  });
+  expect(sala.mensagens[0]).toMatchObject({ texto: 'corrigido', editada: true });
+});
