@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AvatarUsuario } from '../../src/componentes/AvatarUsuario';
 import { Botao } from '../../src/componentes/Botao';
+import { ShellWeb } from '../../src/componentes/ShellWeb';
 import { Poster } from '../../src/componentes/Poster';
 import {
   useGrupos,
@@ -22,9 +23,11 @@ import {
 } from '../../src/dados/consultas/conversa';
 import { MAX_TEXTO } from '../../src/dominio/conversa';
 import { useTema } from '../../src/temas/ThemeProvider';
+import { useResponsivo } from '../../src/temas/useResponsivo';
 
 export default function GrupoScreen() {
   const { tema } = useTema();
+  const { ehDesktop } = useResponsivo();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { grupos, isLoading } = useGrupos();
@@ -58,125 +61,157 @@ export default function GrupoScreen() {
   }
 
   return (
-    <SafeAreaView style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}>
-      <KeyboardAvoidingView
-        style={estilos.tela}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
-        <View style={estilos.topo}>
-          <Botao
-            titulo="Voltar"
-            variante="fantasma"
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-          />
-          <Text
-            style={[
-              estilos.titulo,
-              { color: tema.cor.texto, fontFamily: tema.fonte.titulo },
-            ]}
+    <ShellWeb abaAtiva="ajustes">
+      <SafeAreaView style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}>
+        <KeyboardAvoidingView
+          style={[estilos.tela, ehDesktop && estilos.salaDesktop]}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <ScrollView
+            style={ehDesktop ? estilos.lateral : estilos.cabecalho}
+            contentContainerStyle={estilos.topo}
           >
-            {grupo?.nome ?? 'Grupo'}
-          </Text>
-          {grupo?.titulo ? (
-            <View style={estilos.blocoTitulo}>
-              <Poster
-                caminho={grupo.posterPath}
-                largura={64}
-                altura={96}
-                textoAlternativo={`Capa de ${grupo.titulo}`}
+            <Botao
+              titulo="Voltar"
+              variante="fantasma"
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+            />
+            <Text
+              style={[
+                estilos.titulo,
+                { color: tema.cor.texto, fontFamily: tema.fonte.titulo },
+              ]}
+            >
+              {grupo?.nome ?? 'Grupo'}
+            </Text>
+            {grupo?.titulo ? (
+              <View style={ehDesktop ? estilos.tituloColuna : estilos.blocoTitulo}>
+                <Poster
+                  caminho={grupo.posterPath}
+                  largura={ehDesktop ? 200 : 64}
+                  altura={ehDesktop ? 300 : 96}
+                  textoAlternativo={`Capa de ${grupo.titulo}`}
+                />
+                <Text style={[estilos.nomeTitulo, texto]}>{grupo.titulo}</Text>
+              </View>
+            ) : null}
+            {grupo ? (
+              <Text style={suave}>
+                {sala.conectado ? `${sala.presentes} na sala agora` : 'Reconectando…'} ·
+                As mensagens não ficam guardadas
+              </Text>
+            ) : isLoading ? null : (
+              <Text style={suave}>Você não está neste grupo.</Text>
+            )}
+            {grupo ? (
+              <View style={estilos.pessoas}>
+                <Text style={suave}>
+                  {membros.length} {membros.length === 1 ? 'pessoa' : 'pessoas'} no grupo
+                </Text>
+                <ScrollView
+                  horizontal={!ehDesktop}
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={ehDesktop ? estilos.listaPessoas : estilos.faixa}
+                >
+                  {membros.map((m) => (
+                    <View
+                      key={m.userId}
+                      style={ehDesktop ? estilos.pessoaLinha : estilos.pessoa}
+                    >
+                      <AvatarUsuario nome={m.nome} avatarUrl={m.avatarUrl} tamanho={32} />
+                      <Text numberOfLines={1} style={[estilos.nomePessoa, texto]}>
+                        {m.nome}
+                      </Text>
+                    </View>
+                  ))}
+                </ScrollView>
+              </View>
+            ) : null}
+          </ScrollView>
+
+          {grupo ? (
+            <View
+              style={[
+                estilos.tela,
+                ehDesktop && [
+                  estilos.painel,
+                  { borderColor: tema.cor.borda, backgroundColor: tema.cor.superficie },
+                ],
+              ]}
+            >
+              <FlatList
+                inverted
+                data={invertidas}
+                keyExtractor={(m) => m.id}
+                contentContainerStyle={estilos.lista}
+                keyboardShouldPersistTaps="handled"
+                renderItem={({ item }) => (
+                  <View style={estilos.mensagem}>
+                    <AvatarUsuario
+                      nome={item.nome}
+                      avatarUrl={item.avatarUrl}
+                      tamanho={28}
+                    />
+                    <View style={estilos.corpo}>
+                      <Text style={suave}>{item.nome}</Text>
+                      <Text style={texto}>{item.texto}</Text>
+                    </View>
+                  </View>
+                )}
               />
-              <Text style={[estilos.nomeTitulo, texto]}>{grupo.titulo}</Text>
+              {aviso ? <Text style={[estilos.aviso, texto]}>{aviso}</Text> : null}
+              <View style={estilos.envio}>
+                <TextInput
+                  accessibilityLabel="Mensagem"
+                  placeholder="Mensagem"
+                  placeholderTextColor={tema.cor.textoSuave}
+                  value={rascunho}
+                  onChangeText={setRascunho}
+                  maxLength={MAX_TEXTO}
+                  multiline
+                  style={[
+                    estilos.campo,
+                    texto,
+                    { borderColor: tema.cor.borda, backgroundColor: tema.cor.superficie },
+                  ]}
+                />
+                <Botao
+                  titulo="Enviar"
+                  desabilitado={!sala.conectado}
+                  onPress={() => {
+                    void enviar();
+                  }}
+                />
+              </View>
             </View>
           ) : null}
-          {grupo ? (
-            <Text style={suave}>
-              {sala.conectado ? `${sala.presentes} na sala agora` : 'Reconectando…'} · As
-              mensagens não ficam guardadas
-            </Text>
-          ) : isLoading ? null : (
-            <Text style={suave}>Você não está neste grupo.</Text>
-          )}
-        </View>
-
-        {grupo ? (
-          <>
-            <View style={estilos.pessoas}>
-              <Text style={suave}>
-                {membros.length} {membros.length === 1 ? 'pessoa' : 'pessoas'} no grupo
-              </Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={estilos.faixa}
-              >
-                {membros.map((m) => (
-                  <View key={m.userId} style={estilos.pessoa}>
-                    <AvatarUsuario nome={m.nome} avatarUrl={m.avatarUrl} tamanho={32} />
-                    <Text numberOfLines={1} style={[estilos.nomePessoa, texto]}>
-                      {m.nome}
-                    </Text>
-                  </View>
-                ))}
-              </ScrollView>
-            </View>
-            <FlatList
-              inverted
-              data={invertidas}
-              keyExtractor={(m) => m.id}
-              contentContainerStyle={estilos.lista}
-              keyboardShouldPersistTaps="handled"
-              renderItem={({ item }) => (
-                <View style={estilos.mensagem}>
-                  <AvatarUsuario
-                    nome={item.nome}
-                    avatarUrl={item.avatarUrl}
-                    tamanho={28}
-                  />
-                  <View style={estilos.corpo}>
-                    <Text style={suave}>{item.nome}</Text>
-                    <Text style={texto}>{item.texto}</Text>
-                  </View>
-                </View>
-              )}
-            />
-            {aviso ? <Text style={[estilos.aviso, texto]}>{aviso}</Text> : null}
-            <View style={estilos.envio}>
-              <TextInput
-                accessibilityLabel="Mensagem"
-                placeholder="Mensagem"
-                placeholderTextColor={tema.cor.textoSuave}
-                value={rascunho}
-                onChangeText={setRascunho}
-                maxLength={MAX_TEXTO}
-                multiline
-                style={[
-                  estilos.campo,
-                  texto,
-                  { borderColor: tema.cor.borda, backgroundColor: tema.cor.superficie },
-                ]}
-              />
-              <Botao
-                titulo="Enviar"
-                desabilitado={!sala.conectado}
-                onPress={() => {
-                  void enviar();
-                }}
-              />
-            </View>
-          </>
-        ) : null}
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </ShellWeb>
   );
 }
 
 const estilos = StyleSheet.create({
   tela: { flex: 1 },
-  topo: { paddingHorizontal: 16, paddingTop: 8, gap: 4, alignItems: 'flex-start' },
+  topo: { paddingHorizontal: 16, paddingTop: 8, gap: 8 },
+  cabecalho: { flexGrow: 0 },
+  salaDesktop: {
+    flexDirection: 'row',
+    width: '100%',
+    maxWidth: 1160,
+    alignSelf: 'center',
+    gap: 24,
+    padding: 24,
+  },
+  lateral: { width: 260, flexGrow: 0 },
+  painel: { borderWidth: 1, borderRadius: 12, overflow: 'hidden' },
+  tituloColuna: { gap: 8 },
+  listaPessoas: { gap: 8 },
+  pessoaLinha: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   titulo: { fontSize: 22 },
   blocoTitulo: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   nomeTitulo: { flexShrink: 1, fontSize: 16 },
-  pessoas: { paddingHorizontal: 16, paddingTop: 8, gap: 6 },
+  pessoas: { paddingTop: 8, gap: 6 },
   faixa: { gap: 12 },
   pessoa: { width: 56, alignItems: 'center', gap: 2 },
   nomePessoa: { fontSize: 12 },

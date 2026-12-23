@@ -12,6 +12,7 @@ import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Botao } from '../src/componentes/Botao';
+import { ShellWeb } from '../src/componentes/ShellWeb';
 import { Cartao } from '../src/componentes/Cartao';
 import {
   useHistoricoImportacoes,
@@ -88,162 +89,164 @@ export default function ImportarScreen() {
   }
 
   return (
-    <SafeAreaView style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}>
-      <ScrollView contentContainerStyle={estilos.conteudo}>
-        <Botao
-          titulo="Voltar"
-          variante="fantasma"
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-        />
-        <Text
-          style={[
-            estilos.titulo,
-            { color: tema.cor.texto, fontFamily: tema.fonte.titulo },
-          ]}
-        >
-          Importar do IMDb
-        </Text>
-        <Text style={suave}>
-          No site do IMDb, use Export nas suas notas, na Watchlist ou numa lista. Depois
-          escolha o arquivo .csv aqui.
-        </Text>
+    <ShellWeb abaAtiva="ajustes">
+      <SafeAreaView style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}>
+        <ScrollView contentContainerStyle={[estilos.conteudo, estilos.largura]}>
+          <Botao
+            titulo="Voltar"
+            variante="fantasma"
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+          />
+          <Text
+            style={[
+              estilos.titulo,
+              { color: tema.cor.texto, fontFamily: tema.fonte.titulo },
+            ]}
+          >
+            Importar do IMDb
+          </Text>
+          <Text style={suave}>
+            No site do IMDb, use Export nas suas notas, na Watchlist ou numa lista. Depois
+            escolha o arquivo .csv aqui.
+          </Text>
 
-        <View style={estilos.linha}>
-          {TIPOS.map((t) => (
-            <Botao
-              key={t.id}
-              titulo={t.rotulo}
-              variante={tipo === t.id ? 'primario' : 'secundario'}
-              desabilitado={imdb.importando}
-              onPress={() => setTipo(t.id)}
-            />
-          ))}
-        </View>
-        <Botao
-          titulo="Escolher arquivo"
-          variante="secundario"
-          desabilitado={imdb.importando}
-          onPress={() => {
-            void escolher();
-          }}
-        />
-        {erroArquivo ? <Text style={texto}>{erroArquivo}</Text> : null}
-
-        {arquivo ? (
-          <Cartao style={estilos.cartao}>
-            <Text style={suave}>{arquivo.nome}</Text>
-            {!previa ? (
-              <Text style={texto}>Não achei a coluna de id do IMDb neste arquivo</Text>
-            ) : (
-              <>
-                <Text style={texto}>{previa.titulos} filmes e séries</Text>
-                <Text style={texto}>{previa.episodios} episódios ignorados</Text>
-                {lido && lido.erros.length > 0 ? (
-                  <Text style={texto}>{lido.erros.length} linhas com erro</Text>
-                ) : null}
-                {tipo === 'list' ? (
-                  <View style={estilos.linha}>
-                    {DESTINOS.map((d) => (
-                      <Botao
-                        key={d.id}
-                        titulo={d.rotulo}
-                        variante={destinoLista === d.id ? 'primario' : 'secundario'}
-                        desabilitado={imdb.importando}
-                        onPress={() => setDestinoLista(d.id)}
-                      />
-                    ))}
-                  </View>
-                ) : null}
-                {tipo === 'ratings' ? (
-                  <View style={estilos.opcao}>
-                    <Text style={[estilos.rotuloOpcao, texto]}>
-                      Trocar pelas notas do IMDb
-                    </Text>
-                    <Switch
-                      accessibilityRole="switch"
-                      accessibilityLabel="Trocar pelas notas do IMDb"
-                      value={substituir}
-                      onValueChange={setSubstituir}
-                      trackColor={{ false: tema.cor.borda, true: tema.cor.destaque }}
-                      thumbColor={tema.cor.superficie}
-                    />
-                  </View>
-                ) : null}
-                <Botao
-                  titulo="Importar"
-                  carregando={imdb.importando}
-                  desabilitado={imdb.importando || previa.titulos === 0}
-                  onPress={importar}
-                />
-              </>
-            )}
-          </Cartao>
-        ) : null}
-
-        {imdb.importando && imdb.progresso ? (
-          <View style={estilos.bloco}>
-            <ActivityIndicator color={tema.cor.destaque} />
-            <Text style={texto}>
-              {imdb.progresso.feitos} de {imdb.progresso.total}
-            </Text>
-            <View style={[estilos.barra, { backgroundColor: tema.cor.borda }]}>
-              <View
-                style={[
-                  estilos.preenchimento,
-                  {
-                    backgroundColor: tema.cor.destaque,
-                    width: `${(imdb.progresso.feitos / Math.max(1, imdb.progresso.total)) * 100}%`,
-                  },
-                ]}
-              />
-            </View>
-          </View>
-        ) : null}
-
-        {imdb.erro ? (
-          <View style={estilos.bloco}>
-            <Text style={texto}>{imdb.erro}</Text>
-            {imdb.podeRetomar ? (
+          <View style={estilos.linha}>
+            {TIPOS.map((t) => (
               <Botao
-                titulo="Tentar de novo"
-                variante="secundario"
-                onPress={() => {
-                  void imdb.tentarDeNovo();
-                }}
+                key={t.id}
+                titulo={t.rotulo}
+                variante={tipo === t.id ? 'primario' : 'secundario'}
+                desabilitado={imdb.importando}
+                onPress={() => setTipo(t.id)}
               />
-            ) : null}
-          </View>
-        ) : null}
-
-        {imdb.resumo ? (
-          <Cartao style={estilos.cartao}>
-            <Text style={texto}>{imdb.resumo.importados} importados</Text>
-            <Text style={texto}>{imdb.resumo.pulados} já no app ou pulados</Text>
-            {imdb.resumo.episodios > 0 ? (
-              <Text style={texto}>{imdb.resumo.episodios} episódios ignorados</Text>
-            ) : null}
-            {imdb.resumo.falhas.map((f, i) => (
-              <Text key={`${f.titulo}-${i}`} style={suave}>
-                {f.titulo}: {f.motivo}
-              </Text>
-            ))}
-          </Cartao>
-        ) : null}
-
-        {historico.data && historico.data.length > 0 ? (
-          <View style={estilos.bloco}>
-            <Text style={[estilos.rotuloOpcao, texto]}>Últimas importações</Text>
-            {historico.data.map((h) => (
-              <Text key={h.id} style={suave}>
-                {new Date(h.created_at).toLocaleDateString('pt-BR')} ·{' '}
-                {NOME_TIPO[h.kind] ?? h.kind} · {h.imported} de {h.total}
-                {h.status === 'done' ? '' : ' (incompleta)'}
-              </Text>
             ))}
           </View>
-        ) : null}
-      </ScrollView>
-    </SafeAreaView>
+          <Botao
+            titulo="Escolher arquivo"
+            variante="secundario"
+            desabilitado={imdb.importando}
+            onPress={() => {
+              void escolher();
+            }}
+          />
+          {erroArquivo ? <Text style={texto}>{erroArquivo}</Text> : null}
+
+          {arquivo ? (
+            <Cartao style={estilos.cartao}>
+              <Text style={suave}>{arquivo.nome}</Text>
+              {!previa ? (
+                <Text style={texto}>Não achei a coluna de id do IMDb neste arquivo</Text>
+              ) : (
+                <>
+                  <Text style={texto}>{previa.titulos} filmes e séries</Text>
+                  <Text style={texto}>{previa.episodios} episódios ignorados</Text>
+                  {lido && lido.erros.length > 0 ? (
+                    <Text style={texto}>{lido.erros.length} linhas com erro</Text>
+                  ) : null}
+                  {tipo === 'list' ? (
+                    <View style={estilos.linha}>
+                      {DESTINOS.map((d) => (
+                        <Botao
+                          key={d.id}
+                          titulo={d.rotulo}
+                          variante={destinoLista === d.id ? 'primario' : 'secundario'}
+                          desabilitado={imdb.importando}
+                          onPress={() => setDestinoLista(d.id)}
+                        />
+                      ))}
+                    </View>
+                  ) : null}
+                  {tipo === 'ratings' ? (
+                    <View style={estilos.opcao}>
+                      <Text style={[estilos.rotuloOpcao, texto]}>
+                        Trocar pelas notas do IMDb
+                      </Text>
+                      <Switch
+                        accessibilityRole="switch"
+                        accessibilityLabel="Trocar pelas notas do IMDb"
+                        value={substituir}
+                        onValueChange={setSubstituir}
+                        trackColor={{ false: tema.cor.borda, true: tema.cor.destaque }}
+                        thumbColor={tema.cor.superficie}
+                      />
+                    </View>
+                  ) : null}
+                  <Botao
+                    titulo="Importar"
+                    carregando={imdb.importando}
+                    desabilitado={imdb.importando || previa.titulos === 0}
+                    onPress={importar}
+                  />
+                </>
+              )}
+            </Cartao>
+          ) : null}
+
+          {imdb.importando && imdb.progresso ? (
+            <View style={estilos.bloco}>
+              <ActivityIndicator color={tema.cor.destaque} />
+              <Text style={texto}>
+                {imdb.progresso.feitos} de {imdb.progresso.total}
+              </Text>
+              <View style={[estilos.barra, { backgroundColor: tema.cor.borda }]}>
+                <View
+                  style={[
+                    estilos.preenchimento,
+                    {
+                      backgroundColor: tema.cor.destaque,
+                      width: `${(imdb.progresso.feitos / Math.max(1, imdb.progresso.total)) * 100}%`,
+                    },
+                  ]}
+                />
+              </View>
+            </View>
+          ) : null}
+
+          {imdb.erro ? (
+            <View style={estilos.bloco}>
+              <Text style={texto}>{imdb.erro}</Text>
+              {imdb.podeRetomar ? (
+                <Botao
+                  titulo="Tentar de novo"
+                  variante="secundario"
+                  onPress={() => {
+                    void imdb.tentarDeNovo();
+                  }}
+                />
+              ) : null}
+            </View>
+          ) : null}
+
+          {imdb.resumo ? (
+            <Cartao style={estilos.cartao}>
+              <Text style={texto}>{imdb.resumo.importados} importados</Text>
+              <Text style={texto}>{imdb.resumo.pulados} já no app ou pulados</Text>
+              {imdb.resumo.episodios > 0 ? (
+                <Text style={texto}>{imdb.resumo.episodios} episódios ignorados</Text>
+              ) : null}
+              {imdb.resumo.falhas.map((f, i) => (
+                <Text key={`${f.titulo}-${i}`} style={suave}>
+                  {f.titulo}: {f.motivo}
+                </Text>
+              ))}
+            </Cartao>
+          ) : null}
+
+          {historico.data && historico.data.length > 0 ? (
+            <View style={estilos.bloco}>
+              <Text style={[estilos.rotuloOpcao, texto]}>Últimas importações</Text>
+              {historico.data.map((h) => (
+                <Text key={h.id} style={suave}>
+                  {new Date(h.created_at).toLocaleDateString('pt-BR')} ·{' '}
+                  {NOME_TIPO[h.kind] ?? h.kind} · {h.imported} de {h.total}
+                  {h.status === 'done' ? '' : ' (incompleta)'}
+                </Text>
+              ))}
+            </View>
+          ) : null}
+        </ScrollView>
+      </SafeAreaView>
+    </ShellWeb>
   );
 }
 
@@ -251,6 +254,7 @@ const estilos = StyleSheet.create({
   tela: { flex: 1 },
   conteudo: { padding: 16, gap: 12 },
   titulo: { fontSize: 26 },
+  largura: { width: '100%', maxWidth: 760, alignSelf: 'center' },
   linha: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   cartao: { gap: 8 },
   opcao: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
