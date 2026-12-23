@@ -142,8 +142,8 @@ function useInvalidarAssistindo() {
   // O gatilho tira o título de Quero assistir no servidor.
   return () =>
     Promise.all(
-      ['watching_now', 'watchlist', 'estado-titulos-usuario'].map((chave) =>
-        queryClient.invalidateQueries({ queryKey: [chave] }),
+      ['watching_now', 'watchlist', 'estado-titulo', 'estado-titulos-usuario'].map(
+        (chave) => queryClient.invalidateQueries({ queryKey: [chave] }),
       ),
     );
 }

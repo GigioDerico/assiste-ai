@@ -101,11 +101,12 @@ export function CardPoster({
     height: ladoIcone,
     borderRadius: ladoIcone / 2,
   };
+  const tamanhoGlifo = quatroIcones && !ehDesktop ? 13 : 16;
   const folga = quatroIcones ? { top: 11, bottom: 11, left: 2, right: 2 } : 8;
   const [emHover, setEmHover] = useState(false);
-  const [iconeHover, setIconeHover] = useState<'lista' | 'assistido' | 'selo' | null>(
-    null,
-  );
+  const [iconeHover, setIconeHover] = useState<
+    'lista' | 'assistido' | 'selo' | 'assistindo' | null
+  >(null);
   const mostrarStatusRodape = Boolean(statusTexto && !acoesCard);
   const temNotaTmdb =
     typeof notaTmdb === 'number' && Number.isFinite(notaTmdb) && notaTmdb > 0;
@@ -132,7 +133,7 @@ export function CardPoster({
   const raioRecorte = Math.max(0, raio - 1);
 
   function opacidadeIcone(
-    id: 'lista' | 'assistido' | 'selo',
+    id: 'lista' | 'assistido' | 'selo' | 'assistindo',
     ativo: boolean,
     desabilitado: boolean,
     pressionado: boolean,
@@ -528,7 +529,7 @@ export function CardPoster({
           >
             <IconeBookmark
               cor={acoesCard.naLista ? tema.cor.sobreDestaque : tema.cor.texto}
-              tamanho={16}
+              tamanho={tamanhoGlifo}
             />
           </Pressable>
 
@@ -573,7 +574,7 @@ export function CardPoster({
           >
             <IconeOlho
               cor={acoesCard.assistido ? tema.cor.sobreDestaque : tema.cor.texto}
-              tamanho={16}
+              tamanho={tamanhoGlifo}
             />
           </Pressable>
 
@@ -625,7 +626,7 @@ export function CardPoster({
           >
             <IconeSelo
               cor={acoesCard.seloDado ? tema.cor.sobreDestaque : tema.cor.texto}
-              tamanho={16}
+              tamanho={tamanhoGlifo}
             />
           </Pressable>
           {acoesCard.onAlternarAssistindo ? (
@@ -644,6 +645,14 @@ export function CardPoster({
               }}
               disabled={Boolean(acoesCard.ocupado)}
               hitSlop={folga}
+              onHoverIn={() => {
+                setEmHover(true);
+                setIconeHover('assistindo');
+              }}
+              onHoverOut={() => {
+                setEmHover(false);
+                setIconeHover((atual) => (atual === 'assistindo' ? null : atual));
+              }}
               onPress={(evento) => {
                 evento?.stopPropagation?.();
                 void acoesCard.onAlternarAssistindo?.();
@@ -658,13 +667,18 @@ export function CardPoster({
                     : tema.cor.superficie,
                   borderColor: acoesCard.assistindo ? tema.cor.destaque : tema.cor.borda,
                   shadowColor: tema.extras.sombraCor,
-                  opacity: pressed ? 0.7 : 1,
+                  opacity: opacidadeIcone(
+                    'assistindo',
+                    Boolean(acoesCard.assistindo),
+                    false,
+                    pressed,
+                  ),
                 },
               ]}
             >
               <IconeProjecao
                 cor={acoesCard.assistindo ? tema.cor.sobreDestaque : tema.cor.texto}
-                tamanho={quatroIcones && !ehDesktop ? 13 : 16}
+                tamanho={tamanhoGlifo}
               />
             </Pressable>
           ) : null}

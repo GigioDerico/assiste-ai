@@ -73,6 +73,16 @@ describe('useAcaoAssistindo', () => {
     expect(result.current.folha.visivel).toBe(false);
   });
 
+  test('fica ocupado enquanto grava', async () => {
+    (useMarcarAssistindo as jest.Mock).mockReturnValue({
+      mutateAsync: marcar,
+      isPending: true,
+    });
+    const { result } = await renderHook(() => useAcaoAssistindo());
+    expect(result.current.ocupado).toBe(true);
+    expect(result.current.folha.ocupado).toBe(true);
+  });
+
   test('falha ao gravar mantém a folha com aviso', async () => {
     marcar.mockRejectedValueOnce(new Error('x'));
     const { result } = await renderHook(() => useAcaoAssistindo());

@@ -115,7 +115,12 @@ describe('hooks de Assistindo agora', () => {
       },
       { onConflict: 'user_id,media_type,tmdb_id' },
     );
-    for (const chave of ['watching_now', 'watchlist', 'estado-titulos-usuario']) {
+    for (const chave of [
+      'watching_now',
+      'watchlist',
+      'estado-titulo',
+      'estado-titulos-usuario',
+    ]) {
       expect(invalidar).toHaveBeenCalledWith({ queryKey: [chave] });
     }
   });

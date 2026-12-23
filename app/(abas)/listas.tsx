@@ -684,6 +684,7 @@ export default function ListasScreen() {
                     onPress={() => setAbaAtiva(aba.id)}
                     style={({ pressed }) => [
                       estilos.tabItem,
+                      !ehDesktop && estilos.tabItemCompacto,
                       {
                         borderRadius: tema.raio.botao,
                         backgroundColor: selecionada ? tema.cor.destaque : 'transparent',
@@ -787,6 +788,9 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 12,
+  },
+  tabItemCompacto: {
+    paddingHorizontal: 4,
   },
   tabTexto: {
     textAlign: 'center',

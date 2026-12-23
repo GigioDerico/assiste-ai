@@ -81,7 +81,8 @@ export function useAcoesCardTitulo() {
     marcarAssistido.isPending ||
     desmarcarAssistido.isPending ||
     toggleQueroAssistir.isPending ||
-    toggleSelo.isPending;
+    toggleSelo.isPending ||
+    acaoAssistindo.ocupado;
 
   async function alternarQueroAssistir(item: ItemAcaoCard) {
     const estado = estadoTitulos.mapaEstados.get(

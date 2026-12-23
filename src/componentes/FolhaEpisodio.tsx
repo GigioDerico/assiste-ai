@@ -27,6 +27,8 @@ export interface FolhaEpisodioProps {
   carregando?: boolean;
   /** Só o aviso, sem seletores (falha ao marcar um filme). */
   somenteErro?: boolean;
+  /** Gravando: trava Salvar e Parar. */
+  ocupado?: boolean;
   erro?: string | null;
   aoConfirmar: (ponto: Ponto) => void;
   aoParar: () => void;
@@ -89,7 +91,13 @@ export function FolhaEpisodio(props: FolhaEpisodioProps) {
 }
 
 /** Montado só com as temporadas prontas, para o valor inicial nascer certo. */
-function Seletores({ temporadas, atual, aoConfirmar, aoParar }: FolhaEpisodioProps) {
+function Seletores({
+  temporadas,
+  atual,
+  ocupado,
+  aoConfirmar,
+  aoParar,
+}: FolhaEpisodioProps) {
   const [inicial] = useState(() => proximoEpisodio(temporadas, atual));
   const [temporada, setTemporada] = useState(String(inicial.temporada));
   const [episodio, setEpisodio] = useState(String(inicial.episodio));
@@ -122,12 +130,19 @@ function Seletores({ temporadas, atual, aoConfirmar, aoParar }: FolhaEpisodioPro
       />
       <Botao
         titulo="Salvar"
-        desabilitado={!valido}
+        desabilitado={!valido || ocupado}
         onPress={() =>
           aoConfirmar({ temporada: numeroTemporada, episodio: numeroEpisodio })
         }
       />
-      {atual ? <Botao titulo="Parar" variante="secundario" onPress={aoParar} /> : null}
+      {atual ? (
+        <Botao
+          titulo="Parar"
+          variante="secundario"
+          desabilitado={ocupado}
+          onPress={aoParar}
+        />
+      ) : null}
     </View>
   );
 }

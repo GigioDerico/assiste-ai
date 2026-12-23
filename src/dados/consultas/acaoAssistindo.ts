@@ -34,6 +34,7 @@ export function useAcaoAssistindo() {
   const marcar = useMarcarAssistindo();
   const parar = usePararAssistindo();
   const [estado, setEstado] = useState<EstadoFolha | null>(null);
+  const ocupado = Boolean(marcar.isPending || parar.isPending);
 
   const achar = (mediaType: 'movie' | 'tv', tmdbId: number) =>
     itens.find((i) => i.mediaType === mediaType && i.tmdbId === tmdbId);
@@ -96,6 +97,7 @@ export function useAcaoAssistindo() {
     atual: estado ? (achar('tv', estado.alvo.tmdbId)?.ponto ?? null) : null,
     carregando: estado?.carregando ?? false,
     somenteErro: estado?.somenteErro ?? false,
+    ocupado,
     erro: estado?.erro ?? null,
     aoConfirmar: (ponto) => {
       if (estado) {
@@ -115,5 +117,6 @@ export function useAcaoAssistindo() {
       Boolean(achar(mediaType, tmdbId)),
     alternar,
     folha,
+    ocupado,
   };
 }
