@@ -11,7 +11,6 @@ import {
   type TextStyle,
   View,
 } from 'react-native';
-import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -37,7 +36,7 @@ import {
   useMudarTipoUsuario,
   useReenviarConvite,
   useTirarAcessoUsuario,
-  type ConviteCabine,
+  type CanalConvite,
   type PapelUsuario,
   type ResultadoCriarConvite,
 } from '../src/dados/consultas/cabine';
@@ -49,11 +48,8 @@ import {
 } from '../src/dados/consultas/reportes';
 import { formatarDataCurtaPtBr } from '../src/dominio/avaliacoes';
 import { normalizarEmail, validarEmail } from '../src/dominio/autenticacao';
-import {
-  conviteVenceu,
-  montarLinkWhatsApp,
-  normalizarTelefoneBr,
-} from '../src/dominio/convites';
+import { prepararLink, type LinkPreparado } from '../src/dados/abrirLink';
+import { montarLinkWhatsApp, normalizarTelefoneBr } from '../src/dominio/convites';
 import { useTema } from '../src/temas/ThemeProvider';
 import { useResponsivo } from '../src/temas/useResponsivo';
 
@@ -83,7 +79,8 @@ export default function CabineScreen() {
   const [papelConvite, setPapelConvite] = useState<PapelUsuario>('critic');
   const [recadoConvite, setRecadoConvite] = useState('');
   const [telefoneConvite, setTelefoneConvite] = useState('');
-  const [abertaEm] = useState(() => Date.now());
+  const [canalConvite, setCanalConvite] = useState<CanalConvite>('email');
+  const [whatsAppBloqueado, setWhatsAppBloqueado] = useState(false);
   const [erroModal, setErroModal] = useState<string | null>(null);
   const [conviteEnviado, setConviteEnviado] = useState<ResultadoCriarConvite | null>(
     null,
@@ -124,6 +121,8 @@ export default function CabineScreen() {
     setPapelConvite('critic');
     setRecadoConvite('');
     setTelefoneConvite('');
+    setCanalConvite('email');
+    setWhatsAppBloqueado(false);
     setErroModal(null);
     setConviteEnviado(null);
     setModalAberto(true);
@@ -137,11 +136,15 @@ export default function CabineScreen() {
       return;
     }
 
-    const telefone = normalizarTelefoneBr(telefoneConvite);
-    if (telefoneConvite.trim() && !telefone) {
+    const porWhatsApp = canalConvite === 'whatsapp';
+    const telefone = porWhatsApp ? normalizarTelefoneBr(telefoneConvite) : null;
+    if (porWhatsApp && !telefone) {
       setErroModal('Digite um número de WhatsApp com DDD.');
       return;
     }
+
+    // Preparado aqui, ainda dentro do toque, por causa do bloqueio de pop-up.
+    const link = porWhatsApp ? prepararLink() : null;
 
     try {
       const criado = await criarConvite.mutateAsync({
@@ -150,25 +153,25 @@ export default function CabineScreen() {
         role: papelConvite,
         note: recadoConvite.trim() || undefined,
         phone: telefone ?? undefined,
+        channel: canalConvite,
       });
       setConviteEnviado(criado);
+      if (link) {
+        await abrirWhatsApp(criado, link);
+      }
       setFeedbackAcao(
         `Convite criado para ${criado.email} como ${criado.role === 'director' ? 'Diretor' : 'Crítico'}.`,
       );
     } catch {
+      link?.cancelar();
       setErroModal(
         'Não foi possível criar o convite agora (verifique se o e-mail já não está cadastrado).',
       );
     }
   }
 
-  // O link abre antes de qualquer `await`: o navegador bloqueia pop-up fora do toque.
-  function enviarPorWhatsApp(convite: ConviteCabine) {
-    if (conviteVenceu(convite.expiresAt)) {
-      setErroAcao('Este convite venceu. Crie um novo convite.');
-      return;
-    }
-    void Linking.openURL(
+  async function abrirWhatsApp(convite: ResultadoCriarConvite, link: LinkPreparado) {
+    const abriu = await link.abrir(
       montarLinkWhatsApp({
         telefone: convite.phone,
         nome: convite.name?.trim() || convite.email.split('@')[0],
@@ -176,22 +179,11 @@ export default function CabineScreen() {
         validoAte: convite.expiresAt,
       }),
     );
-    // Só um registro: se falhar, a mensagem já foi aberta e não há o que mostrar.
-    marcarWhatsApp.mutateAsync(convite.id).catch(() => undefined);
-  }
-
-  function botaoWhatsApp(convite: ConviteCabine) {
-    // Sem `inviteUrl` a função `cabine` publicada ainda é a antiga.
-    if (!convite.inviteUrl || conviteVenceu(convite.expiresAt, abertaEm)) {
-      return null;
+    setWhatsAppBloqueado(!abriu);
+    if (abriu) {
+      // Só um registro: se falhar, a conversa já está aberta.
+      marcarWhatsApp.mutateAsync(convite.id).catch(() => undefined);
     }
-    return (
-      <Botao
-        titulo="Enviar pelo WhatsApp"
-        variante="secundario"
-        onPress={() => enviarPorWhatsApp(convite)}
-      />
-    );
   }
 
   async function aoLimparCache() {
@@ -692,7 +684,6 @@ export default function CabineScreen() {
 
                         {ehDesktop ? (
                           <View style={estilos.pessoaAcoes}>
-                            {botaoWhatsApp(convite)}
                             <Botao
                               titulo="Reenviar"
                               variante="secundario"
@@ -713,11 +704,6 @@ export default function CabineScreen() {
                           </View>
                         ) : null}
                       </View>
-                      {!ehDesktop ? (
-                        <View style={estilos.confirmacaoBotoes}>
-                          {botaoWhatsApp(convite)}
-                        </View>
-                      ) : null}
                     </View>
                   );
                 })}
@@ -1374,9 +1360,11 @@ export default function CabineScreen() {
                         { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
                       ]}
                     >
-                      {conviteEnviado.emailSent
-                        ? `Mandamos o convite para ${conviteEnviado.email} como ${conviteEnviado.role === 'director' ? 'Diretor' : 'Crítico'}. Ele vale por 7 dias e aparece na lista como convite esperando.`
-                        : `Convite criado para ${conviteEnviado.email}. O e-mail não saiu: envie o link pelo WhatsApp.`}
+                      {canalConvite === 'whatsapp'
+                        ? `Convite criado para ${conviteEnviado.email}. ${whatsAppBloqueado ? 'Toque em Abrir WhatsApp' : 'Envie a mensagem no WhatsApp'} para a pessoa receber o link. Ele vale por 7 dias.`
+                        : conviteEnviado.emailSent
+                          ? `Mandamos o convite para ${conviteEnviado.email} como ${conviteEnviado.role === 'director' ? 'Diretor' : 'Crítico'}. Ele vale por 7 dias e aparece na lista como convite esperando.`
+                          : `Convite criado para ${conviteEnviado.email}. O e-mail não saiu: copie o link abaixo e envie para a pessoa.`}
                     </Text>
                     <View
                       style={[
@@ -1398,7 +1386,15 @@ export default function CabineScreen() {
                         {conviteEnviado.inviteUrl}
                       </Text>
                     </View>
-                    {botaoWhatsApp(conviteEnviado)}
+                    {whatsAppBloqueado ? (
+                      <Botao
+                        titulo="Abrir WhatsApp"
+                        variante="secundario"
+                        onPress={() => {
+                          void abrirWhatsApp(conviteEnviado, prepararLink());
+                        }}
+                      />
+                    ) : null}
                     <Botao
                       titulo="Fechar"
                       variante="primario"
@@ -1476,28 +1472,79 @@ export default function CabineScreen() {
                           { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
                         ]}
                       >
-                        WhatsApp (opcional)
+                        Enviar por
                       </Text>
-                      <TextInput
-                        value={telefoneConvite}
-                        onChangeText={setTelefoneConvite}
-                        placeholder="(11) 99999-8888"
-                        keyboardType="phone-pad"
-                        placeholderTextColor={tema.cor.textoSuave}
-                        accessibilityLabel="WhatsApp"
-                        style={[
-                          estilos.inputModal,
-                          estiloSemOutlineWeb,
-                          {
-                            backgroundColor: tema.cor.fundo,
-                            borderColor: tema.cor.borda,
-                            borderRadius: tema.raio.pequeno,
-                            color: tema.cor.texto,
-                            fontFamily: tema.fonte.texto,
-                          },
-                        ]}
-                      />
+                      <View style={estilos.opcoesCanal}>
+                        {(['email', 'whatsapp'] as const).map((canal) => {
+                          const rotulo = canal === 'email' ? 'E-mail' : 'WhatsApp';
+                          const marcado = canalConvite === canal;
+                          return (
+                            <Pressable
+                              key={canal}
+                              accessibilityRole="button"
+                              accessibilityLabel={`Enviar por ${rotulo}`}
+                              accessibilityState={{ selected: marcado }}
+                              onPress={() => setCanalConvite(canal)}
+                              style={[
+                                estilos.opcaoCanal,
+                                {
+                                  backgroundColor: tema.cor.fundo,
+                                  borderColor: marcado
+                                    ? tema.cor.destaque
+                                    : tema.cor.borda,
+                                  borderWidth: marcado ? 2 : 1,
+                                  borderRadius: tema.raio.pequeno,
+                                },
+                              ]}
+                            >
+                              <Text
+                                style={[
+                                  estilos.rotuloModal,
+                                  {
+                                    color: tema.cor.texto,
+                                    fontFamily: tema.fonte.textoSemi,
+                                  },
+                                ]}
+                              >
+                                {rotulo}
+                              </Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
                     </View>
+
+                    {canalConvite === 'whatsapp' ? (
+                      <View style={estilos.campoModal}>
+                        <Text
+                          style={[
+                            estilos.rotuloModal,
+                            { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
+                          ]}
+                        >
+                          WhatsApp
+                        </Text>
+                        <TextInput
+                          value={telefoneConvite}
+                          onChangeText={setTelefoneConvite}
+                          placeholder="(11) 99999-8888"
+                          keyboardType="phone-pad"
+                          placeholderTextColor={tema.cor.textoSuave}
+                          accessibilityLabel="WhatsApp"
+                          style={[
+                            estilos.inputModal,
+                            estiloSemOutlineWeb,
+                            {
+                              backgroundColor: tema.cor.fundo,
+                              borderColor: tema.cor.borda,
+                              borderRadius: tema.raio.pequeno,
+                              color: tema.cor.texto,
+                              fontFamily: tema.fonte.texto,
+                            },
+                          ]}
+                        />
+                      </View>
+                    ) : null}
 
                     <View style={estilos.campoModal}>
                       <Text
@@ -1645,7 +1692,9 @@ export default function CabineScreen() {
                         { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
                       ]}
                     >
-                      A pessoa recebe o e-mail de convite e cria a senha dela pelo link.
+                      {canalConvite === 'whatsapp'
+                        ? 'O WhatsApp abre com a mensagem pronta. A pessoa cria a senha dela pelo link.'
+                        : 'A pessoa recebe o e-mail de convite e cria a senha dela pelo link.'}
                     </Text>
 
                     {erroModal ? (
@@ -1866,6 +1915,16 @@ const estilos = StyleSheet.create({
   modalCorpoScroll: { maxHeight: 540 },
   modalCorpo: { padding: 22 },
   blocoModal: { gap: 14 },
+  opcoesCanal: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  opcaoCanal: {
+    flex: 1,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   campoModal: { gap: 6 },
   rotuloModal: { fontSize: 14, fontWeight: '600' },
   inputModal: { minHeight: 46, borderWidth: 1, paddingHorizontal: 14, fontSize: 15 },

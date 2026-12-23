@@ -43,8 +43,3 @@ export function montarLinkWhatsApp({
   const mensagem = `Oi, ${nome}! Você recebeu um convite para o Assiste Aí. Crie sua senha por este link, que vale até ${dia}: ${link}`;
   return `https://wa.me/${telefone ?? ''}?text=${encodeURIComponent(mensagem)}`;
 }
-
-/** O link do convite deixa de valer na data de expiração. */
-export function conviteVenceu(validoAte: string, agora = Date.now()): boolean {
-  return new Date(validoAte).getTime() <= agora;
-}

@@ -128,3 +128,23 @@ Deno.test('mark_whatsapp_shared recusa Crítico e id inválido', async () => {
   const invalido = await chamar({ action: 'mark_whatsapp_shared', inviteId: 'x' });
   assertEquals(invalido.status, 400);
 });
+
+Deno.test('por WhatsApp não manda e-mail e exige telefone', async () => {
+  Deno.env.set('RESEND_API_KEY', 'chave');
+  try {
+    const base = { action: 'create_invite', email: 'ana@email.com', channel: 'whatsapp' };
+    const r = await chamar({ ...base, phone: '5511999998888' });
+    assertEquals(r.status, 200);
+    assertEquals(r.dados.emailSent, false);
+    assertEquals(
+      r.gravacoes.filter((g) => g.url.includes('resend.com')),
+      [],
+    );
+
+    const semTelefone = await chamar(base);
+    assertEquals(semTelefone.status, 400);
+    assertEquals(semTelefone.gravacoes, []);
+  } finally {
+    Deno.env.delete('RESEND_API_KEY');
+  }
+});

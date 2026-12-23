@@ -4,6 +4,7 @@ import { chamarFuncao } from '../funcoes';
 import { useSession } from '../sessao';
 
 export type PapelUsuario = 'director' | 'critic';
+export type CanalConvite = 'email' | 'whatsapp';
 
 export interface MetricasCabine {
   pessoas: number;
@@ -105,6 +106,7 @@ export function useCriarConvite() {
       role: PapelUsuario;
       note?: string;
       phone?: string;
+      channel: CanalConvite;
     }) =>
       chamarFuncao<Record<string, unknown>, ResultadoCriarConvite>('cabine', {
         action: 'create_invite',
@@ -113,6 +115,7 @@ export function useCriarConvite() {
         role: params.role,
         note: params.note,
         phone: params.phone,
+        channel: params.channel,
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['cabine', 'overview'] });

@@ -446,7 +446,10 @@ export async function handler(req: Request): Promise<Response> {
       }
 
       const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
-      if (phone && !REGEX_TELEFONE.test(phone)) {
+      const porWhatsApp = body.channel === 'whatsapp';
+      if (
+        porWhatsApp ? !REGEX_TELEFONE.test(phone) : phone && !REGEX_TELEFONE.test(phone)
+      ) {
         throw new ErroFuncao('invalid_phone', 400);
       }
 
@@ -492,15 +495,18 @@ export async function handler(req: Request): Promise<Response> {
       }
 
       const inviteUrl = montarLinkConvite(inserido.token);
-      const emailSent = await tentarEnviarEmailConvite({
-        para: email,
-        nome: name ?? email.split('@')[0],
-        quemConvidou: diretor.displayName,
-        recado: note,
-        role,
-        expiresAt: inserido.expires_at,
-        link: inviteUrl,
-      });
+      // Por WhatsApp quem envia é o Diretor, pelo aparelho dele.
+      const emailSent = porWhatsApp
+        ? false
+        : await tentarEnviarEmailConvite({
+            para: email,
+            nome: name ?? email.split('@')[0],
+            quemConvidou: diretor.displayName,
+            recado: note,
+            role,
+            expiresAt: inserido.expires_at,
+            link: inviteUrl,
+          });
 
       return jsonResposta(
         {
