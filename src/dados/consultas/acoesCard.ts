@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 
@@ -21,6 +21,9 @@ export interface ItemAcaoCard {
   year: number | null;
   posterPath: string | null;
 }
+
+/** Prazo para um card consumir a marca de recém-marcado. */
+const VALIDADE_MARCA_MS = 1000;
 
 /** Aquece o cache em `public.titles` em segundo plano ao salvar direto de um card da Bilheteria/Pessoa. */
 async function aquecerCacheTitulo(
@@ -58,6 +61,19 @@ export function useAcoesCardTitulo() {
     /** `chaveTitulo` de quem ainda vai animar o carimbo. */
     recemMarcado: string | null;
   }>({ itemClassificar: null, recemMarcado: null });
+
+  // Sem card montado para animar, a marca não pode sobrar e carimbar mais tarde.
+  useEffect(() => {
+    if (recemMarcado === null) {
+      return undefined;
+    }
+    const prazo = setTimeout(() => {
+      setMarcacao((atual) =>
+        atual.recemMarcado === recemMarcado ? { ...atual, recemMarcado: null } : atual,
+      );
+    }, VALIDADE_MARCA_MS);
+    return () => clearTimeout(prazo);
+  }, [recemMarcado]);
 
   const ocupado =
     marcarAssistido.isPending ||

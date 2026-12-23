@@ -114,6 +114,24 @@ describe('useAcoesCardTitulo: animação do carimbo', () => {
     expect(card().acabouDeMarcar).toBe(false);
   });
 
+  test('marca que nenhum card consome expira', async () => {
+    jest.useFakeTimers();
+    try {
+      const { card, alternar, fechar } = await montar();
+      await alternar();
+      await fechar();
+      expect(card().acabouDeMarcar).toBe(true);
+
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+
+      expect(card().acabouDeMarcar).toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   test('falha ao marcar não anima', async () => {
     mockMarcar.mockRejectedValue(new Error('sem rede'));
     const { card, fechar } = await montar();
