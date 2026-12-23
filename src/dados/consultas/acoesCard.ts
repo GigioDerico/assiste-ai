@@ -52,7 +52,12 @@ export function useAcoesCardTitulo() {
   const toggleQueroAssistir = useToggleQueroAssistir();
   const toggleSelo = useToggleSelo();
 
-  const [itemClassificar, setItemClassificar] = useState<ItemAcaoCard | null>(null);
+  // Popup e marca no mesmo estado: fechar de novo (ex.: salvar após voltar) não reanima.
+  const [{ itemClassificar, recemMarcado }, setMarcacao] = useState<{
+    itemClassificar: ItemAcaoCard | null;
+    /** `chaveTitulo` de quem ainda vai animar o carimbo. */
+    recemMarcado: string | null;
+  }>({ itemClassificar: null, recemMarcado: null });
 
   const ocupado =
     marcarAssistido.isPending ||
@@ -94,6 +99,8 @@ export function useAcoesCardTitulo() {
       chaveTitulo(item.mediaType, item.tmdbId),
     );
     const assistido = Boolean(estado?.assistido);
+    // Uma marca que sobrou não pode animar atrás do popup da próxima marcação.
+    setMarcacao((atual) => ({ ...atual, recemMarcado: null }));
 
     if (assistido) {
       await desmarcarAssistido.mutateAsync({
@@ -110,7 +117,7 @@ export function useAcoesCardTitulo() {
       mediaType: item.mediaType,
       tmdbId: item.tmdbId,
     });
-    setItemClassificar(item);
+    setMarcacao((atual) => ({ ...atual, itemClassificar: item }));
 
     const aqueceu = await promessaCache;
     if (aqueceu) {
@@ -141,9 +148,8 @@ export function useAcoesCardTitulo() {
   }
 
   function construirAcoesCard(item: ItemAcaoCard): AcoesCardPoster {
-    const estado = estadoTitulos.mapaEstados.get(
-      chaveTitulo(item.mediaType, item.tmdbId),
-    );
+    const chave = chaveTitulo(item.mediaType, item.tmdbId);
+    const estado = estadoTitulos.mapaEstados.get(chave);
     const assistido = Boolean(estado?.assistido);
     const naLista = !assistido && Boolean(estado?.naLista);
     const seloDado = meusSelos.temSelo(item.mediaType, item.tmdbId);
@@ -154,14 +160,28 @@ export function useAcoesCardTitulo() {
       assistido,
       seloDado,
       ocupado,
+      acabouDeMarcar: recemMarcado === chave,
+      onFimAnimacao: () =>
+        setMarcacao((atual) =>
+          atual.recemMarcado === chave ? { ...atual, recemMarcado: null } : atual,
+        ),
       onAlternarQueroAssistir: () => alternarQueroAssistir(item),
       onAlternarAssistido: () => alternarAssistido(item),
       onAlternarSelo: () => alternarSelo(item),
     };
   }
 
+  // A animação só liga aqui: no toque, o popup de nota a esconderia.
   function fecharClassificar() {
-    setItemClassificar(null);
+    setMarcacao((atual) => {
+      const item = atual.itemClassificar;
+      return item
+        ? {
+            itemClassificar: null,
+            recemMarcado: chaveTitulo(item.mediaType, item.tmdbId),
+          }
+        : atual;
+    });
   }
 
   return {
