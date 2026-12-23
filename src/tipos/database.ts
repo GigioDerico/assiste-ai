@@ -520,6 +520,16 @@ export type Database = {
         };
         Returns: undefined;
       };
+      membros_do_grupo: {
+        Args: {
+          p_id: string;
+        };
+        Returns: {
+          avatar_url: string | null;
+          display_name: string;
+          user_id: string;
+        }[];
+      };
       grupos_visiveis: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -527,11 +537,13 @@ export type Database = {
           created_by: string;
           criador: string;
           id: string;
+          media_type: Database['public']['Enums']['media_type'] | null;
           membros: number;
           name: string;
           poster_path: string | null;
           sou_membro: boolean;
           titulo: string | null;
+          tmdb_id: number | null;
         }[];
       };
       assistindo_agora_feed: {

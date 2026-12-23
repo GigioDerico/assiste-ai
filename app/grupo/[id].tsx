@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -13,7 +14,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AvatarUsuario } from '../../src/componentes/AvatarUsuario';
 import { Botao } from '../../src/componentes/Botao';
-import { useGrupos, useSalaGrupo } from '../../src/dados/consultas/conversa';
+import { Poster } from '../../src/componentes/Poster';
+import {
+  useGrupos,
+  useMembrosGrupo,
+  useSalaGrupo,
+} from '../../src/dados/consultas/conversa';
 import { MAX_TEXTO } from '../../src/dominio/conversa';
 import { useTema } from '../../src/temas/ThemeProvider';
 
@@ -24,6 +30,13 @@ export default function GrupoScreen() {
   const { grupos, isLoading } = useGrupos();
   const grupo = grupos.find((g) => g.id === id && g.aprovado && g.souMembro);
   const sala = useSalaGrupo(grupo?.id ?? null);
+  const { membros, refetch } = useMembrosGrupo(grupo?.id ?? null);
+  // Alguém que acabou de entrar aparece na presença antes de estar na lista.
+  useEffect(() => {
+    if (sala.presentes > 0) {
+      void refetch();
+    }
+  }, [sala.presentes, refetch]);
   const [rascunho, setRascunho] = useState('');
   const [aviso, setAviso] = useState<string | null>(null);
   // Lista invertida: a mais nova vem primeiro.
@@ -64,7 +77,17 @@ export default function GrupoScreen() {
           >
             {grupo?.nome ?? 'Grupo'}
           </Text>
-          {grupo?.titulo ? <Text style={texto}>{grupo.titulo}</Text> : null}
+          {grupo?.titulo ? (
+            <View style={estilos.blocoTitulo}>
+              <Poster
+                caminho={grupo.posterPath}
+                largura={64}
+                altura={96}
+                textoAlternativo={`Capa de ${grupo.titulo}`}
+              />
+              <Text style={[estilos.nomeTitulo, texto]}>{grupo.titulo}</Text>
+            </View>
+          ) : null}
           {grupo ? (
             <Text style={suave}>
               {sala.conectado ? `${sala.presentes} na sala agora` : 'Reconectando…'} · As
@@ -77,6 +100,25 @@ export default function GrupoScreen() {
 
         {grupo ? (
           <>
+            <View style={estilos.pessoas}>
+              <Text style={suave}>
+                {membros.length} {membros.length === 1 ? 'pessoa' : 'pessoas'} no grupo
+              </Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={estilos.faixa}
+              >
+                {membros.map((m) => (
+                  <View key={m.userId} style={estilos.pessoa}>
+                    <AvatarUsuario nome={m.nome} avatarUrl={m.avatarUrl} tamanho={32} />
+                    <Text numberOfLines={1} style={[estilos.nomePessoa, texto]}>
+                      {m.nome}
+                    </Text>
+                  </View>
+                ))}
+              </ScrollView>
+            </View>
             <FlatList
               inverted
               data={invertidas}
@@ -132,6 +174,12 @@ const estilos = StyleSheet.create({
   tela: { flex: 1 },
   topo: { paddingHorizontal: 16, paddingTop: 8, gap: 4, alignItems: 'flex-start' },
   titulo: { fontSize: 22 },
+  blocoTitulo: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  nomeTitulo: { flexShrink: 1, fontSize: 16 },
+  pessoas: { paddingHorizontal: 16, paddingTop: 8, gap: 6 },
+  faixa: { gap: 12 },
+  pessoa: { width: 56, alignItems: 'center', gap: 2 },
+  nomePessoa: { fontSize: 12 },
   lista: { padding: 16, gap: 12 },
   mensagem: { flexDirection: 'row', gap: 8 },
   corpo: { flex: 1 },

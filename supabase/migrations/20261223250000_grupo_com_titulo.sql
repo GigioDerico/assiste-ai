@@ -22,7 +22,8 @@ create function public.grupos_visiveis()
 returns table (
   id uuid, name text, created_by uuid, criador text,
   aprovado boolean, membros bigint, sou_membro boolean,
-  titulo text, poster_path text
+  titulo text, poster_path text,
+  media_type public.media_type, tmdb_id int
 )
 language sql stable security definer set search_path = public
 as $$
@@ -34,7 +35,7 @@ as $$
            select 1 from public.chat_group_members m
            where m.group_id = g.id and m.user_id = (select auth.uid())
          ),
-         t.title, t.poster_path
+         t.title, t.poster_path, g.media_type, g.tmdb_id
   from public.chat_groups g
   left join public.profiles p on p.id = g.created_by
   left join public.titles t on t.media_type = g.media_type and t.tmdb_id = g.tmdb_id
@@ -48,3 +49,26 @@ as $$
 $$;
 revoke all on function public.grupos_visiveis() from public, anon;
 grant execute on function public.grupos_visiveis() to authenticated;
+
+-- Pessoas do grupo: só para quem está nele, ou o Diretor.
+create function public.membros_do_grupo(p_id uuid)
+returns table (user_id uuid, display_name text, avatar_url text)
+language sql stable security definer set search_path = public
+as $$
+  select m.user_id,
+         coalesce(nullif(btrim(p.display_name), ''), 'Cinéfilo'),
+         p.avatar_url
+  from public.chat_group_members m
+  left join public.profiles p on p.id = m.user_id
+  where m.group_id = p_id
+    and (
+      (select public.is_director())
+      or exists (
+        select 1 from public.chat_group_members eu
+        where eu.group_id = p_id and eu.user_id = (select auth.uid())
+      )
+    )
+  order by lower(p.display_name), m.joined_at;
+$$;
+revoke all on function public.membros_do_grupo(uuid) from public, anon;
+grant execute on function public.membros_do_grupo(uuid) to authenticated;

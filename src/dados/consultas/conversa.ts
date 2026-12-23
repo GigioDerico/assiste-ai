@@ -24,6 +24,8 @@ export interface Grupo {
   /** Nulo só em grupo criado antes de o título ser obrigatório. */
   titulo: string | null;
   posterPath: string | null;
+  mediaType: 'movie' | 'tv' | null;
+  tmdbId: number | null;
 }
 
 const SEM_GRUPOS: Grupo[] = [];
@@ -50,6 +52,8 @@ export function useGrupos() {
         souMembro: g.sou_membro,
         titulo: g.titulo,
         posterPath: g.poster_path,
+        mediaType: g.media_type,
+        tmdbId: g.tmdb_id,
       }));
     },
   });
@@ -67,6 +71,36 @@ async function exigir(pedido: PromiseLike<{ error: unknown }>) {
   if (error) {
     throw error;
   }
+}
+
+export interface MembroGrupo {
+  userId: string;
+  nome: string;
+  avatarUrl: string | null;
+}
+
+const SEM_MEMBROS: MembroGrupo[] = [];
+
+export function useMembrosGrupo(id: string | null) {
+  const consulta = useQuery<MembroGrupo[]>({
+    queryKey: ['grupos', 'membros', id],
+    enabled: Boolean(id),
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('membros_do_grupo', {
+        p_id: id as string,
+      });
+      if (error) {
+        throw error;
+      }
+      return (data ?? []).map((m) => ({
+        userId: m.user_id,
+        nome: m.display_name,
+        avatarUrl: m.avatar_url,
+      }));
+    },
+  });
+
+  return { membros: consulta.data ?? SEM_MEMBROS, refetch: consulta.refetch };
 }
 
 export interface NovoGrupo {

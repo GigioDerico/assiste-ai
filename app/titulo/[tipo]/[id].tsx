@@ -18,6 +18,7 @@ import { Cartao } from '../../../src/componentes/Cartao';
 import { FaixaDeNotas } from '../../../src/componentes/FaixaDeNotas';
 import { IconeSelo, IconeVoltar } from '../../../src/componentes/Icones';
 import { AssistindoNoTitulo } from '../../../src/componentes/Assistindo';
+import { GruposDoTitulo } from '../../../src/componentes/GruposDoTitulo';
 import { IngressoTitulo } from '../../../src/componentes/IngressoTitulo';
 import { OndeAssistir } from '../../../src/componentes/OndeAssistir';
 import { PicoteVertical } from '../../../src/componentes/Picote';
@@ -1280,6 +1281,8 @@ export default function TituloScreen() {
                   />
                 }
               />
+
+              <GruposDoTitulo mediaType={titulo.mediaType} tmdbId={titulo.tmdbId} />
 
               {resumoSelosFilme &&
               (resumoSelosFilme.total > 0 || Boolean(registroPrincipal)) ? (
