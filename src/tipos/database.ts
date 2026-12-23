@@ -34,6 +34,62 @@ export type Database = {
   };
   public: {
     Tables: {
+      imdb_imports: {
+        Row: {
+          created_at: string;
+          destination: string;
+          failed: Json;
+          file_name: string | null;
+          finished_at: string | null;
+          id: string;
+          imported: number;
+          kind: string;
+          skipped: number;
+          status: string;
+          total: number;
+          user_id: string;
+        };
+        Insert: {
+          destination: string;
+          file_name?: string | null;
+          id?: string;
+          kind: string;
+          total?: number;
+          user_id?: string;
+        };
+        Update: {
+          destination?: string;
+          failed?: Json;
+          finished_at?: string | null;
+          imported?: number;
+          skipped?: number;
+          status?: string;
+        };
+        Relationships: [];
+      };
+      imdb_map: {
+        Row: {
+          fetched_at: string;
+          imdb_id: string;
+          kind: string;
+          media_type: Database['public']['Enums']['media_type'] | null;
+          tmdb_id: number | null;
+        };
+        Insert: {
+          fetched_at?: string;
+          imdb_id: string;
+          kind: string;
+          media_type?: Database['public']['Enums']['media_type'] | null;
+          tmdb_id?: number | null;
+        };
+        Update: {
+          fetched_at?: string;
+          kind?: string;
+          media_type?: Database['public']['Enums']['media_type'] | null;
+          tmdb_id?: number | null;
+        };
+        Relationships: [];
+      };
       bug_reports: {
         Row: {
           created_at: string;
