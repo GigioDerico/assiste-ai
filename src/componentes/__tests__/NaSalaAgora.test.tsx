@@ -37,6 +37,7 @@ function feed(extra: object) {
     isLoading: false,
     isError: false,
     refetch,
+    atualizadoEm: Date.now(),
     ...extra,
   });
 }
@@ -72,6 +73,22 @@ test('mostra pessoa, episódio e tempo; pôster e foto abrem o título', async (
   await fireEvent.press(screen.getByRole('button', { name: 'Abrir Dark' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Ver o que Caio assiste' }));
   expect(mockPush.mock.calls).toEqual([['/titulo/serie/1'], ['/titulo/filme/2']]);
+});
+
+test('o tempo acompanha a hora da última leitura', async () => {
+  const marcado = Date.now() - 5 * 60_000;
+  const itens = [item({ updatedAt: new Date(marcado).toISOString() })];
+  feed({ itens, atualizadoEm: marcado + 5 * 60_000 });
+  const { rerender } = await abrir();
+  expect(screen.getByText('há 5 min')).toBeTruthy();
+
+  feed({ itens, atualizadoEm: marcado + 3 * 3600_000 });
+  await rerender(
+    <ThemeProvider>
+      <NaSalaAgora />
+    </ThemeProvider>,
+  );
+  expect(screen.getByText('há 3 h')).toBeTruthy();
 });
 
 test('sem ninguém o bloco some', async () => {

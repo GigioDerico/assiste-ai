@@ -253,6 +253,8 @@ export function useAssistindoAgoraFeed(limite = 20) {
 
   return {
     itens: consulta.data ?? FEED_VAZIO,
+    /** Hora da última leitura: base do "há X". */
+    atualizadoEm: consulta.dataUpdatedAt,
     isLoading: userId ? consulta.isLoading : false,
     isError: consulta.isError,
     refetch: consulta.refetch,

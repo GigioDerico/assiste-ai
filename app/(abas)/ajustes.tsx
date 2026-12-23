@@ -652,6 +652,18 @@ export default function AjustesScreen() {
                   thumbColor={tema.cor.superficie}
                 />
               </Cartao>
+            </View>
+
+            <View style={estilos.secao}>
+              <Text
+                style={[
+                  estilos.subtituloSecao,
+                  { fontSize: ehDesktop ? 22 : 18 },
+                  estiloTituloSecao,
+                ]}
+              >
+                Privacidade
+              </Text>
               <Cartao style={estilos.cartaoLinha}>
                 <Text
                   style={[

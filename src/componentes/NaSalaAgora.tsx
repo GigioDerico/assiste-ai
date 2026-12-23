@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
@@ -24,10 +24,9 @@ function useRecarregarAoFocar(refetch: () => unknown) {
 }
 
 /** Pessoa, pôster, onde parou e há quanto tempo. */
-export function ItemSala({ item }: { item: ItemFeed }) {
+export function ItemSala({ item, agora }: { item: ItemFeed; agora: Date }) {
   const { tema } = useTema();
   const router = useRouter();
-  const [agora] = useState(() => new Date());
   const abrir = () => router.push(rotaTitulo(item));
   const suave = [
     estilos.detalhe,
@@ -132,6 +131,7 @@ export function NaSalaAgora() {
             <ItemSala
               key={`${item.userId}-${item.mediaType}-${item.tmdbId}`}
               item={item}
+              agora={new Date(feed.atualizadoEm)}
             />
           ))}
         </ScrollView>

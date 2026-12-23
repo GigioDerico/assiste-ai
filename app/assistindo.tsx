@@ -49,6 +49,7 @@ export default function AssistindoScreen() {
             <ItemSala
               key={`${item.userId}-${item.mediaType}-${item.tmdbId}`}
               item={item}
+              agora={new Date(feed.atualizadoEm)}
             />
           ))}
         </View>
