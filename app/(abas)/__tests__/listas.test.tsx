@@ -40,6 +40,13 @@ jest.mock('../../../src/dados/consultas/avaliacoes', () => ({
   useToggleQueroAssistir: jest.fn(),
 }));
 
+const mockAssistindo = jest.fn(() => ({ itens: [] as unknown[], total: 0 }));
+jest.mock('../../../src/dados/consultas/assistindo', () => ({
+  useAssistindoAgora: () => mockAssistindo(),
+  useMarcarAssistindo: () => ({ mutateAsync: jest.fn(), isPending: false }),
+  usePararAssistindo: () => ({ mutateAsync: jest.fn(), isPending: false }),
+}));
+
 const mockUseAcoesCardTitulo = jest.fn();
 jest.mock('../../../src/dados/consultas/acoesCard', () => ({
   useAcoesCardTitulo: () => mockUseAcoesCardTitulo(),
@@ -67,6 +74,31 @@ async function renderizarListas() {
 
 describe('Tela 6 · Minhas listas (app/(abas)/listas.tsx)', () => {
   let mockMutateToggle: jest.Mock;
+
+  test('aba Em exibição mostra a lista e leva ao título', async () => {
+    mockAssistindo.mockReturnValue({
+      total: 1,
+      itens: [
+        {
+          mediaType: 'tv',
+          tmdbId: 1,
+          title: 'Dark',
+          year: 2017,
+          posterPath: null,
+          ponto: { temporada: 2, episodio: 5 },
+          temporadas: [],
+          updatedAt: new Date().toISOString(),
+        },
+      ],
+    });
+    await renderizarListas();
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Em exibição (1)' }));
+
+    expect(screen.getByText('T2 E5')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Abrir Dark' }));
+    expect(mockPush).toHaveBeenCalledWith('/titulo/serie/1');
+  });
 
   beforeEach(async () => {
     await AsyncStorage.clear();

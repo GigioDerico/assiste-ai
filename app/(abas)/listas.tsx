@@ -10,6 +10,7 @@ import {
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ControlesAssistindo } from '../../src/componentes/Assistindo';
 import { Botao } from '../../src/componentes/Botao';
 import { CarimboVisto } from '../../src/componentes/CarimboVisto';
 import { CardPoster } from '../../src/componentes/CardPoster';
@@ -19,6 +20,7 @@ import { ModalClassificarRapido } from '../../src/componentes/ModalClassificarRa
 import { PicoteVertical } from '../../src/componentes/Picote';
 import { Poster } from '../../src/componentes/Poster';
 import { useAcoesCardTitulo } from '../../src/dados/consultas/acoesCard';
+import { useAssistindoAgora } from '../../src/dados/consultas/assistindo';
 import { useToggleQueroAssistir } from '../../src/dados/consultas/avaliacoes';
 import { useAssistidos, useQueroAssistir } from '../../src/dados/consultas/listas';
 import { formatarDataCurtaPtBr } from '../../src/dominio/avaliacoes';
@@ -27,7 +29,7 @@ import { formatarNotaDecimal } from '../../src/dominio/notas';
 import { useTema } from '../../src/temas/ThemeProvider';
 import { useResponsivo } from '../../src/temas/useResponsivo';
 
-type AbaLista = 'assistidos' | 'quero_assistir';
+type AbaLista = 'assistidos' | 'assistindo' | 'quero_assistir';
 
 function rotaTitulo(mediaType: 'movie' | 'tv', tmdbId: number): string {
   return mediaType === 'tv' ? `/titulo/serie/${tmdbId}` : `/titulo/filme/${tmdbId}`;
@@ -76,6 +78,7 @@ export default function ListasScreen() {
 
   const assistidos = useAssistidos();
   const queroAssistir = useQueroAssistir();
+  const assistindo = useAssistindoAgora();
   const toggleQueroAssistir = useToggleQueroAssistir();
   const acoesCard = useAcoesCardTitulo();
 
@@ -95,10 +98,20 @@ export default function ListasScreen() {
       return `${rotuloQtd} · mais recentes primeiro`;
     }
 
+    if (abaAtiva === 'assistindo') {
+      return assistindo.total === 1 ? '1 título' : `${assistindo.total} títulos`;
+    }
+
     const rotuloWant =
       queroAssistir.total === 1 ? '1 título' : `${queroAssistir.total} títulos`;
     return `${rotuloWant} · os incluídos por último primeiro`;
-  }, [abaAtiva, assistidos.mediaNotas, assistidos.total, queroAssistir.total]);
+  }, [
+    abaAtiva,
+    assistidos.mediaNotas,
+    assistidos.total,
+    assistindo.total,
+    queroAssistir.total,
+  ]);
 
   function renderizarAssistidos() {
     if (assistidos.isLoading) {
@@ -301,6 +314,88 @@ export default function ListasScreen() {
             </View>
           );
         })}
+      </View>
+    );
+  }
+
+  function renderizarEmExibicao() {
+    if (assistindo.isLoading) {
+      return (
+        <View style={estilos.estadoCentral}>
+          <ActivityIndicator size="small" color={tema.cor.destaque} />
+        </View>
+      );
+    }
+
+    const textoSuave = [
+      estilos.mensagemSuave,
+      { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+    ];
+
+    if (assistindo.isError) {
+      return (
+        <View style={estilos.estadoCentral}>
+          <Text style={textoSuave}>
+            Não foi possível carregar o que está em exibição.
+          </Text>
+          <Botao
+            titulo="Tentar novamente"
+            variante="secundario"
+            onPress={() => {
+              void assistindo.refetch();
+            }}
+          />
+        </View>
+      );
+    }
+
+    if (assistindo.total === 0) {
+      return (
+        <View style={estilos.estadoCentral}>
+          <Text style={textoSuave}>
+            Nada em exibição. Marque o que está assistindo pelo ícone do projetor.
+          </Text>
+        </View>
+      );
+    }
+
+    return (
+      <View style={estilos.listaIngressosMobile}>
+        {assistindo.itens.map((item) => (
+          <View
+            key={`${item.mediaType}-${item.tmdbId}`}
+            style={[
+              estilos.linhaExibicao,
+              {
+                backgroundColor: tema.cor.cartao,
+                borderColor: tema.cor.borda,
+                borderRadius: tema.raio.cartao,
+              },
+            ]}
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Abrir ${item.title}`}
+              onPress={() => router.push(rotaTitulo(item.mediaType, item.tmdbId))}
+            >
+              <Poster
+                caminho={item.posterPath}
+                largura={64}
+                altura={96}
+                textoAlternativo={`Capa de ${item.title}`}
+              />
+            </Pressable>
+            <View style={estilos.infoExibicao}>
+              <Text
+                numberOfLines={2}
+                style={{ color: tema.cor.texto, fontFamily: tema.fonte.titulo }}
+              >
+                {item.title}
+              </Text>
+              <ControlesAssistindo item={item} />
+            </View>
+          </View>
+        ))}
       </View>
     );
   }
@@ -570,6 +665,10 @@ export default function ListasScreen() {
                     rotulo: `Sessões vistas (${assistidos.total})`,
                   },
                   {
+                    id: 'assistindo' as const,
+                    rotulo: `Em exibição (${assistindo.total})`,
+                  },
+                  {
                     id: 'quero_assistir' as const,
                     rotulo: `Próximas atrações (${queroAssistir.total})`,
                   },
@@ -623,7 +722,9 @@ export default function ListasScreen() {
             </Text>
           </View>
 
-          {abaAtiva === 'assistidos' ? renderizarAssistidos() : renderizarQueroAssistir()}
+          {abaAtiva === 'assistidos' ? renderizarAssistidos() : null}
+          {abaAtiva === 'assistindo' ? renderizarEmExibicao() : null}
+          {abaAtiva === 'quero_assistir' ? renderizarQueroAssistir() : null}
         </View>
       </ScrollView>
 
@@ -676,7 +777,7 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     padding: 4,
     borderWidth: 1,
-    width: 460,
+    width: 560,
     maxWidth: '100%',
     gap: 6,
   },
@@ -688,7 +789,18 @@ const estilos = StyleSheet.create({
     paddingHorizontal: 12,
   },
   tabTexto: {
-    fontSize: 15,
+    textAlign: 'center',
+    fontSize: 14,
+  },
+  linhaExibicao: {
+    flexDirection: 'row',
+    gap: 12,
+    padding: 10,
+    borderWidth: 1,
+  },
+  infoExibicao: {
+    flex: 1,
+    gap: 6,
   },
   resumo: {
     fontSize: 15,

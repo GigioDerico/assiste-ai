@@ -17,6 +17,7 @@ import { Botao } from '../../../src/componentes/Botao';
 import { Cartao } from '../../../src/componentes/Cartao';
 import { FaixaDeNotas } from '../../../src/componentes/FaixaDeNotas';
 import { IconeSelo, IconeVoltar } from '../../../src/componentes/Icones';
+import { AssistindoNoTitulo } from '../../../src/componentes/Assistindo';
 import { IngressoTitulo } from '../../../src/componentes/IngressoTitulo';
 import { OndeAssistir } from '../../../src/componentes/OndeAssistir';
 import { PicoteVertical } from '../../../src/componentes/Picote';
@@ -1271,6 +1272,13 @@ export default function TituloScreen() {
                     ? () => aoAlternarSelo(null, resumoSelosFilme?.meuSelo ?? false)
                     : undefined
                 }
+              />
+
+              <AssistindoNoTitulo
+                key={`assistindo-${titulo.mediaType}-${titulo.tmdbId}`}
+                mediaType={titulo.mediaType}
+                tmdbId={titulo.tmdbId}
+                title={titulo.title}
               />
 
               {resumoSelosFilme &&
