@@ -1,215 +1,255 @@
 {
- "v": 3,
- "createdOnFiles": {
-  "v": 1,
-  "at": "2026-12-16T16:15:00Z"
- },
- "title": "Assiste AI: protótipo do MVP com 3 temas",
- "launch": {
-  "view": "canvas"
- },
- "pages": [
-  {
-   "id": "mobile",
-   "name": "Mobile"
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-16T16:15:00Z"
   },
-  {
-   "id": "web",
-   "name": "Web"
-  }
- ],
- "boards": {
-  "Main.dc.html": {
-   "x": 0,
-   "y": 0,
-   "w": 3090,
-   "h": 1420,
-   "title": "As 7 telas do MVP, com troca de tema",
-   "is_interactive": true,
-   "page": "mobile"
+  "title": "Assiste AI: protótipo do MVP com 3 temas",
+  "launch": {
+    "view": "canvas"
   },
-  "Logo.dc.html": {
-   "x": 0,
-   "y": 1540,
-   "w": 1840,
-   "h": 820,
-   "title": "Logo com sofá, pipoca e play",
-   "page": "mobile"
+  "pages": [
+    {
+      "id": "mobile",
+      "name": "Mobile"
+    },
+    {
+      "id": "web",
+      "name": "Web"
+    }
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 3090,
+      "h": 1420,
+      "title": "As 7 telas do MVP, com troca de tema",
+      "is_interactive": true,
+      "page": "mobile"
+    },
+    "Logo.dc.html": {
+      "x": 0,
+      "y": 1540,
+      "w": 1840,
+      "h": 820,
+      "title": "Logo com sofá, pipoca e play",
+      "page": "mobile"
+    },
+    "Web-Entrar.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Web: Entrar",
+      "page": "web",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Web-Busca.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "Web: Buscar",
+      "page": "web",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Web-Titulo.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 2020,
+      "title": "Web: Página do filme",
+      "page": "web",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Web-Serie.dc.html": {
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 2300,
+      "title": "Web: Página da série",
+      "page": "web",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Web-Pessoa.dc.html": {
+      "x": 0,
+      "y": 3060,
+      "w": 1440,
+      "h": 1500,
+      "title": "Web: Página da pessoa",
+      "page": "web",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Web-Nota.dc.html": {
+      "x": 1520,
+      "y": 3060,
+      "w": 1440,
+      "h": 1000,
+      "title": "Web: Dar nota",
+      "page": "web",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Web-Listas.dc.html": {
+      "x": 3040,
+      "y": 3060,
+      "w": 1440,
+      "h": 1000,
+      "title": "Web: Minhas listas",
+      "page": "web",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Web-Ajustes.dc.html": {
+      "x": 4560,
+      "y": 3060,
+      "w": 1440,
+      "h": 1100,
+      "title": "Web: Ajustes",
+      "page": "web",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Web-Acoes.dc.html": {
+      "x": 6080,
+      "y": 0,
+      "w": 1440,
+      "h": 3600,
+      "title": "Web: ideias para Assistido, lista e nota",
+      "page": "web",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Web-Perfil.dc.html": {
+      "x": 7600,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "Web: Perfil",
+      "page": "web",
+      "expand": "fill",
+      "is_interactive": true
+    }
   },
-  "Web-Entrar.dc.html": {
-   "x": 0,
-   "y": 0,
-   "w": 1440,
-   "h": 900,
-   "title": "Web: Entrar",
-   "page": "web",
-   "expand": "fill",
-   "is_interactive": true
+  "order": [
+    "Main.dc.html",
+    "Logo.dc.html",
+    "Web-Entrar.dc.html",
+    "Web-Busca.dc.html",
+    "Web-Titulo.dc.html",
+    "Web-Serie.dc.html",
+    "Web-Pessoa.dc.html",
+    "Web-Nota.dc.html",
+    "Web-Listas.dc.html",
+    "Web-Ajustes.dc.html",
+    "Web-Acoes.dc.html",
+    "Web-Perfil.dc.html"
+  ],
+  "notes": {
+    "web_title": {
+      "x": 0,
+      "y": -320,
+      "text": "Versão web (tela larga)",
+      "kind": "title1",
+      "maxW": 6000,
+      "page": "web"
+    },
+    "n_Web_Entrar": {
+      "x": 0,
+      "y": 980,
+      "text": "No celular: o painel da marca some e fica só o cartão de login, com a logo menor em cima. Na web as duas metades ficam lado a lado.",
+      "w": 560,
+      "size": "m",
+      "fill": "blue",
+      "page": "web"
+    },
+    "n_Web_Busca": {
+      "x": 1520,
+      "y": 1080,
+      "text": "No celular: o menu lateral vira a barra de baixo (Buscar, Listas, Ajustes). A grade de pôsteres cai de 6 para 2 colunas sozinha, pelo tamanho mínimo de 160 px. Campo vazio mostra Vistos por último.",
+      "w": 560,
+      "size": "m",
+      "fill": "blue",
+      "page": "web"
+    },
+    "n_Web_Titulo": {
+      "x": 3040,
+      "y": 2100,
+      "text": "No celular: a coluna da direita (Detalhes) desce para baixo da sinopse, abaixo de 1080 px. O pôster sobe para cima do título e as 5 notas viram 2 ou 3 por linha.",
+      "w": 560,
+      "size": "m",
+      "fill": "blue",
+      "page": "web"
+    },
+    "n_Web_Serie": {
+      "x": 4560,
+      "y": 2380,
+      "text": "No celular: igual à página do filme. As temporadas viram uma lista de uma coluna e o botão Dar nota de cada temporada fica com 44 px de altura para o dedo.",
+      "w": 560,
+      "size": "m",
+      "fill": "blue",
+      "page": "web"
+    },
+    "n_Web_Pessoa": {
+      "x": 0,
+      "y": 4640,
+      "text": "No celular: a foto fica em cima da biografia. A tabela da filmografia rola para o lado dentro da própria caixa, sem empurrar a página.",
+      "w": 560,
+      "size": "m",
+      "fill": "blue",
+      "page": "web"
+    },
+    "n_Web_Nota": {
+      "x": 1520,
+      "y": 4140,
+      "text": "Na web: Dar nota abre como janela por cima da página do título. No celular: a mesma janela vira uma folha que sobe de baixo e ocupa a largura toda.",
+      "w": 560,
+      "size": "m",
+      "fill": "blue",
+      "page": "web"
+    },
+    "n_Web_Listas": {
+      "x": 3040,
+      "y": 4140,
+      "text": "No celular: as abas Assistidos e Quero assistir ficam no topo, e a grade cai para 2 colunas. O resumo (quantidade e média) fica numa linha só.",
+      "w": 560,
+      "size": "m",
+      "fill": "blue",
+      "page": "web"
+    },
+    "n_Web_Ajustes": {
+      "x": 4560,
+      "y": 4240,
+      "text": "No celular: os 4 cartões de tema viram 2 por linha e as seções ficam empilhadas. A troca de tema vale para todas as telas, nos dois tamanhos.",
+      "w": 560,
+      "size": "m",
+      "fill": "blue",
+      "page": "web"
+    },
+    "n_Web_Acoes": {
+      "x": 6080,
+      "y": 3680,
+      "text": "Giorgio escolheu o Ingresso: ele já está nas páginas do filme e da série (web) e na tela do filme no celular. Esta tela fica como referência dos 4 estados.",
+      "w": 560,
+      "size": "m",
+      "fill": "blue",
+      "page": "web"
+    },
+    "n_Web_Perfil": {
+      "x": 7600,
+      "y": 1080,
+      "text": "Perfil novo: nome, e-mail, seus números e o botão Sair do app. Na web fica no rodapé do menu lateral; no celular, Perfil vira o 4º item da barra de baixo.",
+      "w": 560,
+      "size": "m",
+      "fill": "blue",
+      "page": "web"
+    }
   },
-  "Web-Busca.dc.html": {
-   "x": 1520,
-   "y": 0,
-   "w": 1440,
-   "h": 1000,
-   "title": "Web: Buscar",
-   "page": "web",
-   "expand": "fill",
-   "is_interactive": true
-  },
-  "Web-Titulo.dc.html": {
-   "x": 3040,
-   "y": 0,
-   "w": 1440,
-   "h": 2020,
-   "title": "Web: Página do filme",
-   "page": "web",
-   "expand": "fill",
-   "is_interactive": true
-  },
-  "Web-Serie.dc.html": {
-   "x": 4560,
-   "y": 0,
-   "w": 1440,
-   "h": 2300,
-   "title": "Web: Página da série",
-   "page": "web",
-   "expand": "fill",
-   "is_interactive": true
-  },
-  "Web-Pessoa.dc.html": {
-   "x": 0,
-   "y": 3060,
-   "w": 1440,
-   "h": 1500,
-   "title": "Web: Página da pessoa",
-   "page": "web",
-   "expand": "fill",
-   "is_interactive": true
-  },
-  "Web-Nota.dc.html": {
-   "x": 1520,
-   "y": 3060,
-   "w": 1440,
-   "h": 1000,
-   "title": "Web: Dar nota",
-   "page": "web",
-   "expand": "fill",
-   "is_interactive": true
-  },
-  "Web-Listas.dc.html": {
-   "x": 3040,
-   "y": 3060,
-   "w": 1440,
-   "h": 1000,
-   "title": "Web: Minhas listas",
-   "page": "web",
-   "expand": "fill",
-   "is_interactive": true
-  },
-  "Web-Ajustes.dc.html": {
-   "x": 4560,
-   "y": 3060,
-   "w": 1440,
-   "h": 1100,
-   "title": "Web: Ajustes",
-   "page": "web",
-   "expand": "fill",
-   "is_interactive": true
-  }
- },
- "order": [
-  "Main.dc.html",
-  "Logo.dc.html",
-  "Web-Entrar.dc.html",
-  "Web-Busca.dc.html",
-  "Web-Titulo.dc.html",
-  "Web-Serie.dc.html",
-  "Web-Pessoa.dc.html",
-  "Web-Nota.dc.html",
-  "Web-Listas.dc.html",
-  "Web-Ajustes.dc.html"
- ],
- "notes": {
-  "web_title": {
-   "x": 0,
-   "y": -320,
-   "text": "Versão web (tela larga)",
-   "kind": "title1",
-   "maxW": 6000,
-   "page": "web"
-  },
-  "n_Web_Entrar": {
-   "x": 0,
-   "y": 980,
-   "text": "No celular: o painel da marca some e fica só o cartão de login, com a logo menor em cima. Na web as duas metades ficam lado a lado.",
-   "w": 560,
-   "size": "m",
-   "fill": "blue",
-   "page": "web"
-  },
-  "n_Web_Busca": {
-   "x": 1520,
-   "y": 1080,
-   "text": "No celular: o menu lateral vira a barra de baixo (Buscar, Listas, Ajustes). A grade de pôsteres cai de 6 para 2 colunas sozinha, pelo tamanho mínimo de 160 px. Campo vazio mostra Vistos por último.",
-   "w": 560,
-   "size": "m",
-   "fill": "blue",
-   "page": "web"
-  },
-  "n_Web_Titulo": {
-   "x": 3040,
-   "y": 2100,
-   "text": "No celular: a coluna da direita (Detalhes) desce para baixo da sinopse, abaixo de 1080 px. O pôster sobe para cima do título e as 5 notas viram 2 ou 3 por linha.",
-   "w": 560,
-   "size": "m",
-   "fill": "blue",
-   "page": "web"
-  },
-  "n_Web_Serie": {
-   "x": 4560,
-   "y": 2380,
-   "text": "No celular: igual à página do filme. As temporadas viram uma lista de uma coluna e o botão Dar nota de cada temporada fica com 44 px de altura para o dedo.",
-   "w": 560,
-   "size": "m",
-   "fill": "blue",
-   "page": "web"
-  },
-  "n_Web_Pessoa": {
-   "x": 0,
-   "y": 4640,
-   "text": "No celular: a foto fica em cima da biografia. A tabela da filmografia rola para o lado dentro da própria caixa, sem empurrar a página.",
-   "w": 560,
-   "size": "m",
-   "fill": "blue",
-   "page": "web"
-  },
-  "n_Web_Nota": {
-   "x": 1520,
-   "y": 4140,
-   "text": "Na web: Dar nota abre como janela por cima da página do título. No celular: a mesma janela vira uma folha que sobe de baixo e ocupa a largura toda.",
-   "w": 560,
-   "size": "m",
-   "fill": "blue",
-   "page": "web"
-  },
-  "n_Web_Listas": {
-   "x": 3040,
-   "y": 4140,
-   "text": "No celular: as abas Assistidos e Quero assistir ficam no topo, e a grade cai para 2 colunas. O resumo (quantidade e média) fica numa linha só.",
-   "w": 560,
-   "size": "m",
-   "fill": "blue",
-   "page": "web"
-  },
-  "n_Web_Ajustes": {
-   "x": 4560,
-   "y": 4240,
-   "text": "No celular: os 4 cartões de tema viram 2 por linha e as seções ficam empilhadas. A troca de tema vale para todas as telas, nos dois tamanhos.",
-   "w": 560,
-   "size": "m",
-   "fill": "blue",
-   "page": "web"
-  }
- },
- "designSystems": []
+  "designSystems": []
 }
