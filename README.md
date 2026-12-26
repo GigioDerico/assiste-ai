@@ -269,6 +269,7 @@ npm run typecheck      # TypeScript
 npm run lint           # ESLint, sem avisos
 npm run format:check   # Prettier
 
+npm run test:banco     # Permissões (RLS) e limites num Postgres descartável
 cd supabase/functions && deno test --allow-env   # Edge Functions
 ```
 
