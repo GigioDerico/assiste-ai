@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import type { DadosPedidoAcesso } from '../../dominio/pedidosAcesso';
 import { chamarFuncao } from '../funcoes';
 import { useSession } from '../sessao';
 
@@ -39,10 +40,21 @@ export interface ConviteCabine {
   createdAt: string;
 }
 
+export interface PedidoAcesso {
+  id: string;
+  email: string;
+  name: string;
+  phone: string | null;
+  note: string | null;
+  createdAt: string;
+}
+
 export interface OverviewCabine {
   metricas: MetricasCabine;
   pessoas: PessoaCabine[];
   convites: ConviteCabine[];
+  /** Ausente enquanto a função publicada for anterior aos pedidos de acesso. */
+  pedidos?: PedidoAcesso[];
 }
 
 export interface ResultadoCriarConvite extends ConviteCabine {
@@ -77,6 +89,19 @@ export async function aceitarConviteComSenha(params: {
     action: 'accept_invite',
     token: params.token,
     password: params.password,
+  });
+}
+
+/** Pede acesso ao app; não exige login. */
+export async function solicitarAcesso(
+  pedido: DadosPedidoAcesso,
+): Promise<{ ok: boolean }> {
+  return chamarFuncao('cabine', {
+    action: 'request_access',
+    name: pedido.nome,
+    email: pedido.email,
+    phone: pedido.telefone,
+    note: pedido.recado,
   });
 }
 
@@ -162,6 +187,22 @@ export function useCancelarConvite() {
       chamarFuncao<Record<string, unknown>, { ok: boolean }>('cabine', {
         action: 'cancel_invite',
         inviteId,
+      }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['cabine', 'overview'] });
+    },
+  });
+}
+
+/** Apaga um pedido de acesso sem convidar a pessoa. */
+export function useDispensarPedido() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (requestId: string) =>
+      chamarFuncao<Record<string, unknown>, { ok: boolean }>('cabine', {
+        action: 'dismiss_request',
+        requestId,
       }),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['cabine', 'overview'] });

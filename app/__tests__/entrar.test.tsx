@@ -17,6 +17,11 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
+const mockSolicitarAcesso = jest.fn();
+jest.mock('../../src/dados/consultas/cabine', () => ({
+  solicitarAcesso: (pedido: unknown) => mockSolicitarAcesso(pedido),
+}));
+
 jest.mock('../../src/dados/sessao', () => ({
   useSession: () => ({
     sessao: null,
@@ -132,6 +137,66 @@ describe('Tela 1 · Entrar (app/entrar.tsx)', () => {
         'Link enviado. Abra seu e-mail e clique no link para criar a senha nova. Ele vale por 1 hora.',
       ),
     ).toBeTruthy();
+  });
+
+  test('o olho mostra a senha digitada', async () => {
+    await renderizarEntrar();
+    await fireEvent.press(screen.getByRole('button', { name: 'Mostrar senha' }));
+    expect(screen.getByLabelText('Senha').props.secureTextEntry).toBe(false);
+  });
+
+  async function preencherPedido() {
+    await renderizarEntrar();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Não tem convite? Pedir acesso' }),
+    );
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Ana');
+    await fireEvent.changeText(screen.getByLabelText('E-mail'), 'Ana@Exemplo.com');
+  }
+
+  test('pedir acesso envia os dados e confirma', async () => {
+    mockSolicitarAcesso.mockResolvedValue({ ok: true });
+    await preencherPedido();
+    await fireEvent.changeText(
+      screen.getByLabelText('WhatsApp (opcional)'),
+      '11999998888',
+    );
+    await fireEvent.changeText(screen.getByLabelText('Recado (opcional)'), 'Oi');
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar pedido' }));
+
+    expect(
+      await screen.findByText(
+        'Pedido enviado. Se for aprovado, você recebe o convite para criar sua senha.',
+      ),
+    ).toBeTruthy();
+    expect(mockSolicitarAcesso).toHaveBeenCalledWith({
+      nome: 'Ana',
+      email: 'ana@exemplo.com',
+      telefone: '5511999998888',
+      recado: 'Oi',
+    });
+  });
+
+  test('pedido incompleto avisa e não envia', async () => {
+    await renderizarEntrar();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Não tem convite? Pedir acesso' }),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar pedido' }));
+    expect(await screen.findByText('Digite seu nome.')).toBeTruthy();
+    expect(mockSolicitarAcesso).not.toHaveBeenCalled();
+  });
+
+  test('falha ao pedir acesso avisa e mantém o que foi digitado', async () => {
+    mockSolicitarAcesso.mockRejectedValue(new Error('rede'));
+    await preencherPedido();
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar pedido' }));
+    expect(
+      await screen.findByText(
+        'Não foi possível enviar o pedido agora. Tente de novo mais tarde.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Nome').props.value).toBe('Ana');
   });
 
   test('no desktop (> 760px) exibe layout dividido com "Entrar" e os 3 destaques', async () => {

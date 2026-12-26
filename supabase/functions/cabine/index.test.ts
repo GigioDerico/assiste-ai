@@ -20,6 +20,15 @@ const CONVITE = {
   created_at: '2026-12-23T00:00:00Z',
 };
 
+const PEDIDO = {
+  id: ID,
+  email: 'bia@email.com',
+  name: 'Bia',
+  phone: null,
+  note: 'Oi',
+  created_at: '2026-12-26T00:00:00Z',
+};
+
 interface Gravacao {
   method: string;
   url: string;
@@ -27,7 +36,11 @@ interface Gravacao {
 }
 
 /** Responde às chamadas do supabase-js e anota o que seria gravado. */
-async function chamar(corpo: Record<string, unknown>, papel = 'director') {
+async function chamar(
+  corpo: Record<string, unknown>,
+  papel = 'director',
+  aceitaPedido = true,
+) {
   const gravacoes: Gravacao[] = [];
   const original = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
@@ -43,9 +56,16 @@ async function chamar(corpo: Record<string, unknown>, papel = 'director') {
       return responder({ id: ID, email: 'diretor@email.com' });
     }
     if (url.pathname === '/auth/v1/admin/users') return responder({ users: [] });
+    if (req.method === 'DELETE') {
+      gravacoes.push({ method: req.method, url: req.url, body: {} });
+      return responder([]);
+    }
     if (req.method === 'POST' || req.method === 'PATCH') {
       const body = await req.json();
       gravacoes.push({ method: req.method, url: req.url, body });
+      if (url.pathname.endsWith('/registrar_pedido_acesso')) {
+        return responder(aceitaPedido);
+      }
       return responder({ ...CONVITE, ...body });
     }
     const linha =
@@ -53,7 +73,9 @@ async function chamar(corpo: Record<string, unknown>, papel = 'director') {
         ? { id: ID, role: papel, display_name: 'Diretor', created_at: '2026-01-01' }
         : url.pathname === '/rest/v1/invites'
           ? CONVITE
-          : null;
+          : url.pathname === '/rest/v1/access_requests'
+            ? PEDIDO
+            : null;
     if (umSo) return responder(linha);
     return responder(linha ? [linha] : []);
   };
@@ -147,4 +169,79 @@ Deno.test('por WhatsApp não manda e-mail e exige telefone', async () => {
   } finally {
     Deno.env.delete('RESEND_API_KEY');
   }
+});
+
+const pedir = (troca: Record<string, unknown> = {}, aceita = true) =>
+  chamar(
+    { action: 'request_access', name: ' Bia ', email: ' Bia@Email.com ', ...troca },
+    'critic',
+    aceita,
+  );
+
+Deno.test('request_access não exige Diretor e grava os dados normalizados', async () => {
+  const r = await pedir({ phone: '5511999998888', note: ' Oi ' });
+  assertEquals(r.status, 200);
+  assertEquals(r.dados, { ok: true });
+  assertEquals(r.gravacoes[0].body, {
+    p_email: 'bia@email.com',
+    p_nome: 'Bia',
+    p_telefone: '5511999998888',
+    p_recado: 'Oi',
+  });
+});
+
+Deno.test('request_access corta nome e recado longos', async () => {
+  const r = await pedir({ name: 'n'.repeat(900), note: 'r'.repeat(900) });
+  assertEquals((r.gravacoes[0].body.p_nome as string).length, 80);
+  assertEquals((r.gravacoes[0].body.p_recado as string).length, 500);
+});
+
+Deno.test('request_access recusa dados inválidos sem gravar', async () => {
+  for (const troca of [
+    { name: ' ' },
+    { email: 'bia' },
+    { email: `${'b'.repeat(300)}@email.com` },
+    { phone: '123' },
+  ]) {
+    const r = await pedir(troca);
+    assertEquals(r.status, 400);
+    assertEquals(r.gravacoes, []);
+  }
+});
+
+Deno.test('request_access responde 429 quando o limite do dia acabou', async () => {
+  const r = await pedir({}, false);
+  assertEquals(r.status, 429);
+});
+
+Deno.test('overview devolve os pedidos de acesso', async () => {
+  const r = await chamar({ action: 'overview' });
+  assertEquals(r.dados.pedidos, [
+    {
+      id: ID,
+      email: 'bia@email.com',
+      name: 'Bia',
+      phone: null,
+      note: 'Oi',
+      createdAt: '2026-12-26T00:00:00Z',
+    },
+  ]);
+});
+
+Deno.test('criar o convite tira o pedido do mesmo e-mail da lista', async () => {
+  const r = await chamar({ action: 'create_invite', email: 'Bia@email.com' });
+  const apagado = r.gravacoes.find((g) => g.method === 'DELETE');
+  assert(apagado?.url.includes('/access_requests?email=eq.bia%40email.com'));
+});
+
+Deno.test('dismiss_request apaga o pedido, só para Diretor e com id válido', async () => {
+  const r = await chamar({ action: 'dismiss_request', requestId: ID });
+  assertEquals(r.status, 200);
+  assertEquals(r.gravacoes[0].method, 'DELETE');
+  assert(r.gravacoes[0].url.includes(`/access_requests?id=eq.${ID}`));
+
+  const critico = await chamar({ action: 'dismiss_request', requestId: ID }, 'critic');
+  assertEquals(critico.status, 403);
+  assertEquals(critico.gravacoes, []);
+  assertEquals((await chamar({ action: 'dismiss_request', requestId: 'x' })).status, 400);
 });

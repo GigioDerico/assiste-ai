@@ -66,3 +66,10 @@ export function formatarTelefoneBr(texto: string): string {
   }
   return `(${ddd})${numero.slice(0, -4)}-${numero.slice(-4)}`;
 }
+
+/** Telefone guardado (só dígitos, com país) de volta ao formato do campo. */
+export function telefoneParaCampo(telefone: string): string {
+  return /^55\d{10,11}$/.test(telefone)
+    ? formatarTelefoneBr(telefone.slice(2))
+    : `+${telefone}`;
+}

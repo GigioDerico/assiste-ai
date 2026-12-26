@@ -14,6 +14,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Botao } from '../src/componentes/Botao';
+import { CampoSenha } from '../src/componentes/CampoSenha';
 import { IconeOlho } from '../src/componentes/Icones';
 import { Logo } from '../src/componentes/Logo';
 import { PicoteHorizontal } from '../src/componentes/Picote';
@@ -358,11 +359,9 @@ export default function SenhaScreen() {
                     >
                       {modo === 'convite' ? 'Crie uma senha' : 'Senha nova'}
                     </Text>
-                    <TextInput
+                    <CampoSenha
                       value={senha}
                       onChangeText={setSenha}
-                      secureTextEntry
-                      autoCapitalize="none"
                       autoComplete="new-password"
                       placeholder="Pelo menos 8 caracteres"
                       placeholderTextColor={tema.cor.textoSuave}
@@ -392,11 +391,10 @@ export default function SenhaScreen() {
                     >
                       Repita a senha
                     </Text>
-                    <TextInput
+                    <CampoSenha
+                      nomeNoBotao="senha repetida"
                       value={confirmacao}
                       onChangeText={setConfirmacao}
-                      secureTextEntry
-                      autoCapitalize="none"
                       autoComplete="new-password"
                       accessibilityLabel="Repita a senha"
                       style={[

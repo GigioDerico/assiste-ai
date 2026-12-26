@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AvatarUsuario } from '../src/componentes/AvatarUsuario';
 import { Botao } from '../src/componentes/Botao';
 import { CabineGrupos } from '../src/componentes/CabineGrupos';
+import { CabinePedidos } from '../src/componentes/CabinePedidos';
 import { Cartao } from '../src/componentes/Cartao';
 import {
   IconeCadeiraDiretor,
@@ -32,6 +33,7 @@ import {
   useCabineOverview,
   useCancelarConvite,
   useCriarConvite,
+  useDispensarPedido,
   useLimparCacheTraducoes,
   useMarcarWhatsApp,
   useMudarTipoUsuario,
@@ -39,6 +41,7 @@ import {
   useTirarAcessoUsuario,
   type CanalConvite,
   type PapelUsuario,
+  type PedidoAcesso,
   type ResultadoCriarConvite,
 } from '../src/dados/consultas/cabine';
 import { usePerfil } from '../src/dados/consultas/perfil';
@@ -54,6 +57,7 @@ import {
   formatarTelefoneBr,
   montarLinkWhatsApp,
   normalizarTelefoneBr,
+  telefoneParaCampo,
 } from '../src/dominio/convites';
 import { useTema } from '../src/temas/ThemeProvider';
 import { useResponsivo } from '../src/temas/useResponsivo';
@@ -76,6 +80,7 @@ export default function CabineScreen() {
   const marcarWhatsApp = useMarcarWhatsApp();
   const reenviarConvite = useReenviarConvite();
   const cancelarConvite = useCancelarConvite();
+  const dispensarPedido = useDispensarPedido();
   const mudarTipo = useMudarTipoUsuario();
   const tirarAcesso = useTirarAcessoUsuario();
   const limparCache = useLimparCacheTraducoes();
@@ -127,12 +132,12 @@ export default function CabineScreen() {
     router.replace('/ajustes');
   }
 
-  function abrirModalConvite() {
-    setEmailConvite('');
-    setNomeConvite('');
+  function abrirModalConvite(pedido?: PedidoAcesso) {
+    setEmailConvite(pedido?.email ?? '');
+    setNomeConvite(pedido?.name ?? '');
     setPapelConvite('critic');
     setRecadoConvite('');
-    setTelefoneConvite('');
+    setTelefoneConvite(pedido?.phone ? telefoneParaCampo(pedido.phone) : '');
     setCanalConvite('email');
     setWhatsAppBloqueado(false);
     setErroModal(null);
@@ -205,6 +210,16 @@ export default function CabineScreen() {
       setFeedbackAcao('Convite cancelado.');
     } catch {
       setErroAcao('Não foi possível cancelar o convite agora.');
+    }
+  }
+
+  async function aoDispensarPedido(pedido: PedidoAcesso) {
+    setErroAcao(null);
+    try {
+      await dispensarPedido.mutateAsync(pedido.id);
+      setFeedbackAcao(`Pedido de ${pedido.name} dispensado.`);
+    } catch {
+      setErroAcao('Não foi possível dispensar o pedido agora.');
     }
   }
 
@@ -440,6 +455,16 @@ export default function CabineScreen() {
               )}
             </View>
 
+            {dados ? (
+              <CabinePedidos
+                pedidos={dados.pedidos ?? []}
+                aoConvidar={abrirModalConvite}
+                aoDispensar={(pedido) => {
+                  void aoDispensarPedido(pedido);
+                }}
+              />
+            ) : null}
+
             <View style={estilos.secao}>
               <View style={estilos.cabecalhoPessoas}>
                 <View style={estilos.cabecalhoPessoasTexto}>
@@ -465,7 +490,7 @@ export default function CabineScreen() {
                 <Botao
                   titulo="+ Convidar pessoa"
                   variante="primario"
-                  onPress={abrirModalConvite}
+                  onPress={() => abrirModalConvite()}
                 />
               </View>
 

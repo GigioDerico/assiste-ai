@@ -304,6 +304,37 @@ async function aceitarConviteComSenha(
   return { ok: true, email };
 }
 
+/** Registra o pedido de quem não tem convite. A resposta não revela se há conta. */
+async function registrarPedido(admin: SupabaseClient, body: Record<string, unknown>) {
+  const email = normalizarEmail(body.email);
+  const nome = typeof body.name === 'string' ? body.name.trim().slice(0, 80) : '';
+  const telefone = typeof body.phone === 'string' ? body.phone.trim() : '';
+  const recado = typeof body.note === 'string' ? body.note.trim().slice(0, 500) : '';
+  if (!REGEX_EMAIL.test(email) || email.length > 254) {
+    throw new ErroFuncao('invalid_email', 400);
+  }
+  if (!nome) {
+    throw new ErroFuncao('invalid_name', 400);
+  }
+  if (telefone && !REGEX_TELEFONE.test(telefone)) {
+    throw new ErroFuncao('invalid_phone', 400);
+  }
+
+  const { data: aceito, error } = await admin.rpc('registrar_pedido_acesso', {
+    p_email: email,
+    p_nome: nome,
+    p_telefone: telefone || null,
+    p_recado: recado || null,
+  });
+  if (error) {
+    throw new ErroFuncao('failed_to_request_access', 500);
+  }
+  if (!aceito) {
+    throw new ErroFuncao('daily_limit_reached', 429);
+  }
+  return { ok: true };
+}
+
 async function buscarOverview(admin: SupabaseClient, userIdAtual: string) {
   const [
     usuarios,
@@ -312,6 +343,7 @@ async function buscarOverview(admin: SupabaseClient, userIdAtual: string) {
     resEntradas,
     resWatchlist,
     resTranslationsCount,
+    resPedidos,
   ] = await Promise.all([
     listarTodosUsuarios(admin),
     admin.from('profiles').select('id, display_name, avatar_url, role, created_at'),
@@ -323,6 +355,10 @@ async function buscarOverview(admin: SupabaseClient, userIdAtual: string) {
     admin.from('watch_entries').select('media_type, tmdb_id, score, comment'),
     admin.from('watchlist').select('tmdb_id', { count: 'exact', head: true }),
     admin.from('translations').select('source_hash', { count: 'exact', head: true }),
+    admin
+      .from('access_requests')
+      .select('id, email, name, phone, note, created_at')
+      .order('created_at', { ascending: false }),
   ]);
 
   const authMap = new Map(usuarios.map((u) => [u.id, u]));
@@ -395,6 +431,14 @@ async function buscarOverview(admin: SupabaseClient, userIdAtual: string) {
     },
     pessoas,
     convites,
+    pedidos: (resPedidos.data ?? []).map((p) => ({
+      id: p.id,
+      email: p.email,
+      name: p.name,
+      phone: p.phone,
+      note: p.note,
+      createdAt: p.created_at,
+    })),
   };
 }
 
@@ -431,6 +475,10 @@ export async function handler(req: Request): Promise<Response> {
         await aceitarConviteComSenha(admin, body.token, body.password),
         200,
       );
+    }
+
+    if (action === 'request_access') {
+      return jsonResposta(await registrarPedido(admin, body), 200);
     }
 
     const diretor = await exigirDiretor(req, admin);
@@ -492,6 +540,15 @@ export async function handler(req: Request): Promise<Response> {
 
       if (erroInsert || !inserido) {
         throw new ErroFuncao('failed_to_create_invite', 500);
+      }
+
+      // O convite já existe: se falhar aqui, o pedido só continua na lista.
+      const { error: erroPedido } = await admin
+        .from('access_requests')
+        .delete()
+        .eq('email', email);
+      if (erroPedido) {
+        console.error('Erro ao tirar o pedido de acesso da lista:', erroPedido);
       }
 
       const inviteUrl = montarLinkConvite(inserido.token);
@@ -576,6 +633,19 @@ export async function handler(req: Request): Promise<Response> {
 
       if (error) {
         throw new ErroFuncao('failed_to_cancel_invite', 500);
+      }
+      return jsonResposta({ ok: true }, 200);
+    }
+
+    if (action === 'dismiss_request') {
+      const requestId = typeof body.requestId === 'string' ? body.requestId.trim() : '';
+      if (!REGEX_UUID.test(requestId)) {
+        throw new ErroFuncao('invalid_request_id', 400);
+      }
+
+      const { error } = await admin.from('access_requests').delete().eq('id', requestId);
+      if (error) {
+        throw new ErroFuncao('failed_to_dismiss_request', 500);
       }
       return jsonResposta({ ok: true }, 200);
     }

@@ -12,15 +12,17 @@ import {
 } from 'react-native';
 
 import { Botao } from '../src/componentes/Botao';
+import { CampoSenha } from '../src/componentes/CampoSenha';
 import { Cartao } from '../src/componentes/Cartao';
 import { IconeEnvelope } from '../src/componentes/Icones';
 import { Logo } from '../src/componentes/Logo';
+import { PedirAcesso } from '../src/componentes/PedirAcesso';
 import { useSession } from '../src/dados/sessao';
 import { normalizarEmail, validarEmail } from '../src/dominio/autenticacao';
 import { useTema } from '../src/temas/ThemeProvider';
 import { useResponsivo } from '../src/temas/useResponsivo';
 
-type EstadoEntrada = 'form' | 'magic' | 'sent' | 'forgot' | 'resetSent';
+type EstadoEntrada = 'form' | 'magic' | 'sent' | 'forgot' | 'resetSent' | 'pedir';
 
 const MENSAGEM_EMAIL_INVALIDO = 'Digite um e-mail válido.';
 
@@ -148,7 +150,9 @@ export default function EntrarScreen() {
       ? 'Entrar'
       : estado === 'forgot' || estado === 'resetSent'
         ? 'Esqueci a senha'
-        : 'Entrar com link';
+        : estado === 'pedir'
+          ? 'Pedir acesso'
+          : 'Entrar com link';
 
   const campoEmail = (
     <TextInput
@@ -258,7 +262,7 @@ export default function EntrarScreen() {
                 </Text>
               </Pressable>
             </View>
-            <TextInput
+            <CampoSenha
               value={senha}
               onChangeText={(texto) => {
                 setSenha(texto);
@@ -268,8 +272,6 @@ export default function EntrarScreen() {
               onBlur={() => setSenhaFocada(false)}
               placeholder="Sua senha"
               placeholderTextColor={tema.cor.textoSuave}
-              secureTextEntry
-              autoCapitalize="none"
               autoComplete="current-password"
               returnKeyType="go"
               onSubmitEditing={() => {
@@ -333,7 +335,17 @@ export default function EntrarScreen() {
             O Assiste Aí funciona por convite. Recebeu um? Abra o e-mail do convite para
             criar sua senha.
           </Text>
+          <Botao
+            titulo="Não tem convite? Pedir acesso"
+            variante="fantasma"
+            desabilitado={enviando}
+            onPress={() => irPara('pedir')}
+          />
         </>
+      ) : null}
+
+      {estado === 'pedir' ? (
+        <PedirAcesso emailInicial={email} aoVoltar={() => irPara('form')} />
       ) : null}
 
       {estado === 'magic' ? (
