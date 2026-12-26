@@ -7,6 +7,8 @@
     "start": "expo start",
     "web": "expo start --web",
     "test": "jest",
+    "supabase": "node scripts/supabase.mjs",
+    "test:supabase": "node --test scripts/supabase.teste.mjs",
     "test:banco": "node --test supabase/testes-banco/permissoes.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint -- --max-warnings 0",
