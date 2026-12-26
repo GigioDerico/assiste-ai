@@ -25,6 +25,22 @@ export function IconeOlho({ cor, tamanho = 16 }: IconeProps) {
   );
 }
 
+/** Olho riscado: esconder a senha que está à mostra. */
+export function IconeOlhoFechado({ cor, tamanho = 16 }: IconeProps) {
+  return (
+    <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7zM4 4l16 16"
+        stroke={cor}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Circle cx={12} cy={12} r={3} stroke={cor} strokeWidth={2} />
+    </Svg>
+  );
+}
+
 /** Ícone de marcador (bookmark) usado em Quero assistir. */
 export function IconeBookmark({ cor, tamanho = 18 }: IconeProps) {
   return (

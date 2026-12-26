@@ -2,6 +2,7 @@ import {
   formatarTelefoneBr,
   montarLinkWhatsApp,
   normalizarTelefoneBr,
+  telefoneParaCampo,
 } from '../convites';
 
 describe('normalizarTelefoneBr', () => {
@@ -57,4 +58,13 @@ describe('formatarTelefoneBr', () => {
   ])('formata "%s"', (entrada, esperado) => {
     expect(formatarTelefoneBr(entrada)).toBe(esperado);
   });
+});
+
+test.each([
+  ['5511999998888', '(11)99999-8888'],
+  ['551133334444', '(11)3333-4444'],
+  ['14155552671', '+14155552671'],
+])('telefoneParaCampo(%s) volta igual depois de normalizado', (salvo, campo) => {
+  expect(telefoneParaCampo(salvo)).toBe(campo);
+  expect(normalizarTelefoneBr(campo)).toBe(salvo);
 });

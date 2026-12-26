@@ -77,6 +77,7 @@ beforeEach(async () => {
   await admin.query('delete from chat_groups');
   await admin.query('delete from realtime.messages');
   await admin.query('delete from chat_edit_log');
+  await admin.query('delete from access_requests');
   for (const [nome, entrada] of [
     ['aberto', 'open'],
     ['fechado', 'approval'],
@@ -324,4 +325,47 @@ test('cliente não mexe na própria cota', async () => {
     NEGADO,
   );
   await assert.rejects(como('membro', 'delete from imdb_import_quota'), NEGADO);
+});
+
+// Pedidos de acesso
+
+const pedirAcesso = (email, nome = 'Bia') =>
+  admin
+    .query('select registrar_pedido_acesso($1, $2, null, null) as ok', [email, nome])
+    .then((r) => r.rows[0].ok);
+const pedidos = () =>
+  admin.query('select email, name from access_requests').then((r) => r.rows);
+
+test('segundo pedido do mesmo e-mail não duplica nem troca o primeiro', async () => {
+  assert.equal(await pedirAcesso('bia@teste.local'), true);
+  assert.equal(await pedirAcesso('bia@teste.local', 'Outra'), true);
+  assert.deepEqual(await pedidos(), [{ email: 'bia@teste.local', name: 'Bia' }]);
+});
+
+test('quem já tem conta recebe a mesma resposta e não entra na lista', async () => {
+  assert.equal(await pedirAcesso('membro@teste.local'), true);
+  assert.deepEqual(await pedidos(), []);
+});
+
+test('no 101º pedido do dia todos recebem a mesma recusa', async () => {
+  await admin.query(
+    `insert into access_requests (email, name)
+     select 'p' || i || '@teste.local', 'P' from generate_series(1, 100) i`,
+  );
+  assert.equal(await pedirAcesso('bia@teste.local'), false);
+  assert.equal(await pedirAcesso('membro@teste.local'), false);
+  await admin.query(
+    `update access_requests set created_at = now() - interval '25 hours'`,
+  );
+  assert.equal(await pedirAcesso('bia@teste.local'), true);
+});
+
+test('pedidos de acesso só passam pela função do servidor', async () => {
+  for (const nome of [null, 'fora', 'diretor']) {
+    await assert.rejects(como(nome, 'select * from access_requests'), NEGADO);
+    await assert.rejects(
+      como(nome, `select registrar_pedido_acesso('x@teste.local', 'X', null, null)`),
+      NEGADO,
+    );
+  }
 });

@@ -6,6 +6,7 @@ import {
   useCabineOverview,
   useCancelarConvite,
   useCriarConvite,
+  useDispensarPedido,
   useLimparCacheTraducoes,
   useMarcarWhatsApp,
   useMudarTipoUsuario,
@@ -65,6 +66,7 @@ jest.mock('../../src/dados/consultas/cabine', () => ({
   useTirarAcessoUsuario: jest.fn(),
   useLimparCacheTraducoes: jest.fn(),
   useMarcarWhatsApp: jest.fn(),
+  useDispensarPedido: jest.fn(),
 }));
 
 jest.mock('../../src/dados/abrirLink', () => ({ prepararLink: jest.fn() }));
@@ -103,6 +105,7 @@ describe('Cabine de Projeção (app/cabine.tsx)', () => {
   let mockMarcar: jest.Mock;
   let mockAbrir: jest.Mock;
   let mockCancelarLink: jest.Mock;
+  let mockDispensar: jest.Mock;
 
   beforeEach(async () => {
     await AsyncStorage.clear();
@@ -130,6 +133,8 @@ describe('Cabine de Projeção (app/cabine.tsx)', () => {
     mockLimpar = jest.fn().mockResolvedValue({ ok: true });
     mockMarcar = jest.fn().mockResolvedValue({ ok: true });
     (useMarcarWhatsApp as jest.Mock).mockReturnValue({ mutateAsync: mockMarcar });
+    mockDispensar = jest.fn().mockResolvedValue({ ok: true });
+    (useDispensarPedido as jest.Mock).mockReturnValue({ mutateAsync: mockDispensar });
     mockAbrir = jest.fn().mockResolvedValue(true);
     mockCancelarLink = jest.fn();
     (prepararLink as jest.Mock).mockReturnValue({
@@ -448,5 +453,77 @@ describe('Cabine de Projeção (app/cabine.tsx)', () => {
 
     await waitFor(() => expect(screen.getByText('Convite cancelado.')).toBeTruthy());
     expect(mockCancelar).toHaveBeenCalledWith('inv-1');
+  });
+
+  function comPedido() {
+    const atual = mockUseCabineOverview(true);
+    mockUseCabineOverview.mockReturnValue({
+      ...atual,
+      data: {
+        ...atual.data,
+        pedidos: [
+          {
+            id: 'ped-1',
+            email: 'bia@email.com',
+            name: 'Bia',
+            phone: '5511988887777',
+            note: 'Sou amiga do Pedro',
+            createdAt: '2026-12-20T10:00:00Z',
+          },
+        ],
+      },
+    } as ReturnType<typeof useCabineOverview>);
+  }
+
+  test('lista os pedidos de acesso com o total', async () => {
+    comPedido();
+    await render(
+      <ThemeProvider>
+        <CabineScreen />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText('Pedidos de acesso (1)')).toBeTruthy();
+    expect(screen.getByText('Bia')).toBeTruthy();
+    expect(screen.getByText('“Sou amiga do Pedro”')).toBeTruthy();
+  });
+
+  test('sem pedidos mostra a lista vazia', async () => {
+    await render(
+      <ThemeProvider>
+        <CabineScreen />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText('Nenhum pedido no momento.')).toBeTruthy();
+  });
+
+  test('enviar convite de um pedido abre o formulário preenchido', async () => {
+    comPedido();
+    await render(
+      <ThemeProvider>
+        <CabineScreen />
+      </ThemeProvider>,
+    );
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Enviar convite para Bia' }),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Enviar convite' }));
+    await waitFor(() =>
+      expect(mockCriar).toHaveBeenCalledWith(
+        expect.objectContaining({ email: 'bia@email.com', name: 'Bia', role: 'critic' }),
+      ),
+    );
+  });
+
+  test('dispensar apaga o pedido', async () => {
+    comPedido();
+    await render(
+      <ThemeProvider>
+        <CabineScreen />
+      </ThemeProvider>,
+    );
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Dispensar pedido de Bia' }),
+    );
+    await waitFor(() => expect(mockDispensar).toHaveBeenCalledWith('ped-1'));
   });
 });
