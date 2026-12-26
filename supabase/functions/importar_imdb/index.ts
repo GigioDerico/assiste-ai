@@ -9,6 +9,7 @@ import {
 } from '../_shared/cors.ts';
 
 const MAX_LINHAS = 50;
+const MAX_TITULO = 300;
 const CONSULTAS_SIMULTANEAS = 5;
 const TIMEOUT_MS = 8000;
 
@@ -40,7 +41,7 @@ function lerPedido(corpo: unknown) {
   const p = (corpo ?? {}) as Record<string, unknown>;
   const linhas = p.linhas as Linha[];
   const valida = (l: Linha) =>
-    /^tt\d+$/.test(l?.imdbId ?? '') &&
+    /^tt\d{1,12}$/.test(l?.imdbId ?? '') &&
     typeof l.titulo === 'string' &&
     (l.nota === null || (Number.isInteger(l.nota) && l.nota >= 1 && l.nota <= 10)) &&
     (l.data === null || /^\d{4}-\d{2}-\d{2}$/.test(l.data));
@@ -248,6 +249,17 @@ export async function handler(req: Request): Promise<Response> {
       throw new ErroFuncao('not_found', 404);
     }
 
+    const { data: dentroDaCota, error: erroCota } = await admin.rpc(
+      'consumir_cota_importacao',
+      { p_usuario: usuario.id, p_linhas: pedido.linhas.length },
+    );
+    if (erroCota) {
+      throw new ErroFuncao('database_error', 500);
+    }
+    if (!dentroDaCota) {
+      throw new ErroFuncao('daily_limit_reached', 429);
+    }
+
     const mapa = await resolver([...new Set(pedido.linhas.map((l) => l.imdbId))]);
 
     let pulados = 0;
@@ -268,7 +280,7 @@ export async function handler(req: Request): Promise<Response> {
       } else {
         falhas.push({
           imdbId: linha.imdbId,
-          titulo: linha.titulo,
+          titulo: linha.titulo.slice(0, MAX_TITULO),
           motivo: 'Não encontrado no TMDB',
         });
       }

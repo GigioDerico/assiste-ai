@@ -21,6 +21,7 @@ interface Cenario {
   cache?: Record<string, unknown>[];
   entradas?: Record<string, unknown>[];
   tmdb?: Record<string, unknown>;
+  cota?: boolean;
 }
 
 interface Chamada {
@@ -57,6 +58,7 @@ async function chamar(corpo: Record<string, unknown>, cenario: Cenario = {}) {
     }
     if (url.pathname === '/auth/v1/user') return responder({ id: USUARIO });
     const tabela = url.pathname.split('/').pop();
+    if (tabela === 'consumir_cota_importacao') return responder(cenario.cota ?? true);
     const umSo = req.headers.get('Accept')?.includes('pgrst.object');
     if (req.method === 'GET' && tabela === 'imdb_imports') {
       const registro = {
@@ -258,4 +260,28 @@ Deno.test('nota de temporada não impede a nota da série', async () => {
   assertEquals(gravacao.body[0].season_number, null);
   assertEquals(gravacao.body[0].score, 8);
   assertEquals(r.dados.importados.length, 1);
+});
+
+Deno.test(
+  'cota do dia esgotada responde 429 sem consultar o TMDB nem gravar',
+  async () => {
+    const r = await chamar({ linhas: [linha('tt1'), linha('tt2')] }, { cota: false });
+    assertEquals(r.status, 429);
+    assertEquals(r.dados, { error: 'daily_limit_reached' });
+    assertEquals(tmdb(r.chamadas).length, 0);
+    assertEquals(gravacoes(r.chamadas, 'imdb_imports').length, 0);
+    const [cota] = gravacoes(r.chamadas, 'consumir_cota_importacao');
+    assertEquals(cota.body, { p_usuario: USUARIO, p_linhas: 2 });
+  },
+);
+
+Deno.test('título enorme é cortado antes de guardar a falha', async () => {
+  const r = await chamar({ linhas: [{ ...linha('tt9'), titulo: 'x'.repeat(5000) }] });
+  const [fim] = gravacoes(r.chamadas, 'imdb_imports');
+  assertEquals(fim.body.failed[0].titulo.length, 300);
+});
+
+Deno.test('id do IMDb longo demais responde 400', async () => {
+  const r = await chamar({ linhas: [linha(`tt${'1'.repeat(5000)}`)] });
+  assertEquals(r.status, 400);
 });

@@ -238,7 +238,7 @@ supabase db reset                                           # aplica as migratio
 supabase functions serve --env-file supabase/functions/.env # roda as funções
 ```
 
-No projeto hospedado, use `supabase db push`, cadastre as variáveis com `supabase secrets set` e publique com `supabase functions deploy`.
+No projeto hospedado, use sempre `npm run supabase -- <comando>` (`db push`, `secrets set`, `functions deploy`). Ele usa só o token de `.env.supabase`, que fica fora do git, e recusa outro projeto. Não use `supabase login` para este projeto: o login vale para o computador inteiro.
 
 | Variável das funções | Para quê |
 | --- | --- |
@@ -269,6 +269,7 @@ npm run typecheck      # TypeScript
 npm run lint           # ESLint, sem avisos
 npm run format:check   # Prettier
 
+npm run test:banco     # Permissões (RLS) e limites num Postgres descartável
 cd supabase/functions && deno test --allow-env   # Edge Functions
 ```
 
