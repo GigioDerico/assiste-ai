@@ -17,6 +17,10 @@ import {
   useEstadoTitulosUsuario,
   useQueroAssistir,
 } from '../../../src/dados/consultas/listas';
+import {
+  APRESENTACAO_FECHADA,
+  ApresentacaoContexto,
+} from '../../../src/componentes/ParteDaApresentacao';
 import { useRankingSelos } from '../../../src/dados/consultas/selos';
 import { criarMapaEstadosUsuario } from '../../../src/dominio/listas';
 import { type ItemRankingSelo } from '../../../src/dominio/selos';
@@ -472,6 +476,25 @@ describe('Tela 2 · Bilheteria e Buscar (app/(abas)/index.tsx)', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Voltar para Bilheteria' }));
     expect(screen.getByText('Vistos por último')).toBeTruthy();
+  });
+
+  test('a apresentação mostra o feed e, no fim, devolve a busca que estava aberta', async () => {
+    const comApresentacao = (aberta: boolean) => (
+      <ThemeProvider>
+        <ApresentacaoContexto.Provider value={{ ...APRESENTACAO_FECHADA, aberta }}>
+          <BuscaScreen />
+        </ApresentacaoContexto.Provider>
+      </ThemeProvider>
+    );
+    const tela = await render(comApresentacao(false));
+    await fireEvent.press(screen.getByRole('button', { name: 'Busca com filtros' }));
+    expect(screen.queryByText('Vistos por último')).toBeNull();
+
+    await tela.rerender(comApresentacao(true));
+    expect(screen.getByText('Vistos por último')).toBeTruthy();
+
+    await tela.rerender(comApresentacao(false));
+    expect(screen.queryByText('Vistos por último')).toBeNull();
   });
 
   test('abre Modo Busca com filtros, seleciona tipo, gênero e melhores avaliados ao tocar em Buscar', async () => {
