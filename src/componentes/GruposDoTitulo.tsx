@@ -121,7 +121,7 @@ export function GruposDoTitulo({
 const estilos = StyleSheet.create({
   cartao: { gap: 12 },
   topo: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16 },
-  apresentacao: { flexGrow: 1, flexShrink: 1, flexBasis: 160, gap: 4 },
+  apresentacao: { flexGrow: 1, flexShrink: 1, flexBasis: 120, gap: 4 },
   titulo: { fontSize: 20 },
   descricao: { fontSize: 15, lineHeight: 22 },
   linha: {

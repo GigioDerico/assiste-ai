@@ -62,8 +62,12 @@ export function PessoasConversando() {
       ]}
     >
       <Svg width={LARGURA} height={ALTURA} viewBox="0 0 132 96">
-        <Circle cx={36} cy={59} r={11} fill={cor.borda} />
-        <Path d="M14 96v-4a18 18 0 0 1 18-18h8a18 18 0 0 1 18 18v4z" fill={cor.borda} />
+        <Circle cx={36} cy={59} r={11} fill={cor.textoSuave} fillOpacity={0.55} />
+        <Path
+          d="M14 96v-4a18 18 0 0 1 18-18h8a18 18 0 0 1 18 18v4z"
+          fill={cor.textoSuave}
+          fillOpacity={0.55}
+        />
         <Circle cx={96} cy={59} r={11} fill={cor.destaque} />
         <Path
           d="M74 96v-4a18 18 0 0 1 18-18h8a18 18 0 0 1 18 18v4z"
