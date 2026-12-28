@@ -3,6 +3,7 @@ import type { ColorValue } from 'react-native';
 import { Tabs, usePathname } from 'expo-router';
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import { ApresentacaoDoApp } from '../../src/componentes/ApresentacaoDoApp';
 import { IconeCineclube, IconeSelo } from '../../src/componentes/Icones';
 import { ShellWeb, type AbaPrincipal } from '../../src/componentes/ShellWeb';
 import { useTema } from '../../src/temas/ThemeProvider';
@@ -72,72 +73,74 @@ export default function AbasLayout() {
   const abaAtiva = resolverAbaAtiva(pathname);
 
   return (
-    <ShellWeb abaAtiva={abaAtiva}>
-      <Tabs
-        screenOptions={{
-          headerShown: false,
-          tabBarActiveTintColor: tema.cor.destaqueTexto,
-          tabBarInactiveTintColor: tema.cor.textoSuave,
-          tabBarStyle: ehDesktop
-            ? { display: 'none' }
-            : {
-                backgroundColor: tema.cor.superficie,
-                borderTopColor: tema.cor.borda,
-                borderTopWidth: 1,
-                height: 84,
-                paddingTop: 8,
-                paddingBottom: 12,
-              },
-          tabBarLabelStyle: {
-            fontFamily: tema.fonte.textoSemi,
-            fontSize: 11,
-            fontWeight: '600',
-          },
-        }}
-      >
-        <Tabs.Screen
-          name="index"
-          options={{
-            title: 'Bilheteria',
-            tabBarIcon: ({ color }) => <IconeBuscar cor={color} />,
+    <ApresentacaoDoApp>
+      <ShellWeb abaAtiva={abaAtiva}>
+        <Tabs
+          screenOptions={{
+            headerShown: false,
+            tabBarActiveTintColor: tema.cor.destaqueTexto,
+            tabBarInactiveTintColor: tema.cor.textoSuave,
+            tabBarStyle: ehDesktop
+              ? { display: 'none' }
+              : {
+                  backgroundColor: tema.cor.superficie,
+                  borderTopColor: tema.cor.borda,
+                  borderTopWidth: 1,
+                  height: 84,
+                  paddingTop: 8,
+                  paddingBottom: 12,
+                },
+            tabBarLabelStyle: {
+              fontFamily: tema.fonte.textoSemi,
+              fontSize: 11,
+              fontWeight: '600',
+            },
           }}
-        />
-        <Tabs.Screen
-          name="em-cartaz"
-          options={{
-            title: 'Em cartaz',
-            tabBarIcon: ({ color }) => <IconeSelo cor={color} tamanho={24} />,
-          }}
-        />
-        <Tabs.Screen
-          name="cineclube"
-          options={{
-            title: 'Cineclube',
-            tabBarIcon: ({ color }) => <IconeCineclube cor={color} />,
-          }}
-        />
-        <Tabs.Screen
-          name="listas"
-          options={{
-            title: 'Programação',
-            tabBarIcon: ({ color }) => <IconeListas cor={color} />,
-          }}
-        />
-        <Tabs.Screen
-          name="ajustes"
-          options={{
-            title: 'Bastidores',
-            tabBarIcon: ({ color }) => <IconeAjustes cor={color} />,
-          }}
-        />
-        <Tabs.Screen
-          name="perfil"
-          options={{
-            title: 'Carteirinha',
-            href: null,
-          }}
-        />
-      </Tabs>
-    </ShellWeb>
+        >
+          <Tabs.Screen
+            name="index"
+            options={{
+              title: 'Bilheteria',
+              tabBarIcon: ({ color }) => <IconeBuscar cor={color} />,
+            }}
+          />
+          <Tabs.Screen
+            name="em-cartaz"
+            options={{
+              title: 'Em cartaz',
+              tabBarIcon: ({ color }) => <IconeSelo cor={color} tamanho={24} />,
+            }}
+          />
+          <Tabs.Screen
+            name="cineclube"
+            options={{
+              title: 'Cineclube',
+              tabBarIcon: ({ color }) => <IconeCineclube cor={color} />,
+            }}
+          />
+          <Tabs.Screen
+            name="listas"
+            options={{
+              title: 'Programação',
+              tabBarIcon: ({ color }) => <IconeListas cor={color} />,
+            }}
+          />
+          <Tabs.Screen
+            name="ajustes"
+            options={{
+              title: 'Bastidores',
+              tabBarIcon: ({ color }) => <IconeAjustes cor={color} />,
+            }}
+          />
+          <Tabs.Screen
+            name="perfil"
+            options={{
+              title: 'Carteirinha',
+              href: null,
+            }}
+          />
+        </Tabs>
+      </ShellWeb>
+    </ApresentacaoDoApp>
   );
 }

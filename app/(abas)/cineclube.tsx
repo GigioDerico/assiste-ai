@@ -2,7 +2,6 @@ import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -19,6 +18,10 @@ import { SeloGrupo } from '../../src/componentes/SeloGrupo';
 import { useAcoesGrupo, useGrupos, type Grupo } from '../../src/dados/consultas/conversa';
 import { useSession } from '../../src/dados/sessao';
 import { horaDaLista, separarGrupos } from '../../src/dominio/conversa';
+import {
+  ParteDaApresentacao,
+  RolagemDaApresentacao,
+} from '../../src/componentes/ParteDaApresentacao';
 import { useTema } from '../../src/temas/ThemeProvider';
 import { useResponsivo } from '../../src/temas/useResponsivo';
 
@@ -203,27 +206,31 @@ export default function CineclubeScreen() {
   }
 
   const meusGrupos = (
-    <View style={[estilos.secao, duasColunas && estilos.colunaMeus]}>
-      {cabecalhoSecao(
-        'Meus grupos',
-        'Última mensagem e a hora, os com novidade primeiro.',
-      )}
-      {isLoading ? <ActivityIndicator color={tema.cor.destaque} /> : null}
-      {isError ? (
-        <Botao
-          titulo="Tentar novamente"
-          variante="secundario"
-          onPress={() => {
-            void refetch();
-          }}
-        />
-      ) : null}
-      {!isLoading && !isError && meus.length === 0 ? (
-        <Text style={suave}>Você ainda não está em nenhum grupo.</Text>
-      ) : null}
-      {meus.length > 0 ? (
-        <View style={[estilos.cartao, caixa]}>{meus.map(linhaMeuGrupo)}</View>
-      ) : null}
+    <View style={duasColunas && estilos.colunaMeus}>
+      <ParteDaApresentacao parte="grupos">
+        <View style={estilos.secao}>
+          {cabecalhoSecao(
+            'Meus grupos',
+            'Última mensagem e a hora, os com novidade primeiro.',
+          )}
+          {isLoading ? <ActivityIndicator color={tema.cor.destaque} /> : null}
+          {isError ? (
+            <Botao
+              titulo="Tentar novamente"
+              variante="secundario"
+              onPress={() => {
+                void refetch();
+              }}
+            />
+          ) : null}
+          {!isLoading && !isError && meus.length === 0 ? (
+            <Text style={suave}>Você ainda não está em nenhum grupo.</Text>
+          ) : null}
+          {meus.length > 0 ? (
+            <View style={[estilos.cartao, caixa]}>{meus.map(linhaMeuGrupo)}</View>
+          ) : null}
+        </View>
+      </ParteDaApresentacao>
     </View>
   );
 
@@ -238,7 +245,7 @@ export default function CineclubeScreen() {
       edges={['top']}
       style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}
     >
-      <ScrollView
+      <RolagemDaApresentacao
         contentContainerStyle={[estilos.conteudo, ehDesktop && estilos.conteudoDesktop]}
       >
         <View style={estilos.cabecalho}>
@@ -333,7 +340,7 @@ export default function CineclubeScreen() {
             </View>
           </View>
         ) : null}
-      </ScrollView>
+      </RolagemDaApresentacao>
       {criando ? (
         <CriarGrupoDialogo aoFechar={() => setCriando(false)} aoEnviar={acoes.criar} />
       ) : null}

@@ -60,6 +60,11 @@ import {
 import { resolverEstadoTitulo } from '../../src/dominio/listas';
 import { formatarNotaDecimal } from '../../src/dominio/notas';
 import { estiloHoverCardWeb, estiloSombraWeb } from '../../src/temas/estiloWeb';
+import {
+  ParteDaApresentacao,
+  RolagemDaApresentacao,
+  useApresentacao,
+} from '../../src/componentes/ParteDaApresentacao';
 import { useTema } from '../../src/temas/ThemeProvider';
 import { useResponsivo } from '../../src/temas/useResponsivo';
 
@@ -285,6 +290,8 @@ export default function BuscaScreen() {
   const { largura, ehDesktop, ehTelaLarga } = useResponsivo();
   const router = useRouter();
 
+  // A apresentação mostra o feed; a busca aberta volta como estava no fim.
+  const { aberta: apresentando } = useApresentacao();
   const [modoBusca, setModoBusca] = useState(false);
   const [termo, setTermo] = useState('');
   const [buscaFocada, setBuscaFocada] = useState(false);
@@ -822,51 +829,55 @@ export default function BuscaScreen() {
     }
 
     return (
-      <CarrosselHorizontal
-        titulo={tituloSecao}
-        estiloTitulo={estiloTituloSecao}
-        gap={ehDesktop ? 16 : 12}
-        onCarregarMais={() => {
-          void carregarMaisCategoria(categoria);
-        }}
-        carregandoMais={estadoCat.carregando}
-        temMais={temMais}
-        rotuloCarregarMais="Ver mais 10"
-      >
-        {itensCompletos.map((item) => {
-          const tipoRotulo = item.kind === 'tv' ? 'Série' : 'Filme';
-          const subtituloCurto = item.year ? `${tipoRotulo} · ${item.year}` : tipoRotulo;
-          const acoesItem =
-            item.kind === 'movie' || item.kind === 'tv'
-              ? acoesCard.construirAcoesCard({
-                  mediaType: item.kind,
-                  tmdbId: item.id,
-                  title: item.title,
-                  year: item.year,
-                  posterPath: item.posterOrProfilePath,
-                })
-              : null;
+      <ParteDaApresentacao parte="capa" ordem={2}>
+        <CarrosselHorizontal
+          titulo={tituloSecao}
+          estiloTitulo={estiloTituloSecao}
+          gap={ehDesktop ? 16 : 12}
+          onCarregarMais={() => {
+            void carregarMaisCategoria(categoria);
+          }}
+          carregandoMais={estadoCat.carregando}
+          temMais={temMais}
+          rotuloCarregarMais="Ver mais 10"
+        >
+          {itensCompletos.map((item) => {
+            const tipoRotulo = item.kind === 'tv' ? 'Série' : 'Filme';
+            const subtituloCurto = item.year
+              ? `${tipoRotulo} · ${item.year}`
+              : tipoRotulo;
+            const acoesItem =
+              item.kind === 'movie' || item.kind === 'tv'
+                ? acoesCard.construirAcoesCard({
+                    mediaType: item.kind,
+                    tmdbId: item.id,
+                    title: item.title,
+                    year: item.year,
+                    posterPath: item.posterOrProfilePath,
+                  })
+                : null;
 
-          return (
-            <View
-              key={`${chavePrefixo}-${item.kind}-${item.id}`}
-              style={{ width: larguraCarrossel, alignSelf: 'stretch' }}
-            >
-              <CardPoster
-                titulo={item.title}
-                subtitulo={subtituloCurto}
-                posterPath={item.posterOrProfilePath}
-                acoesCard={acoesItem}
-                notaTmdb={item.tmdbVoteAverage}
-                notaImdb={item.imdbRating}
-                notaAssisteAi={item.assisteAiRating}
-                accessibilityLabel={`${item.title}. ${subtituloCurto}. Abrir página`}
-                onPress={() => router.push(rotaParaItem(item))}
-              />
-            </View>
-          );
-        })}
-      </CarrosselHorizontal>
+            return (
+              <View
+                key={`${chavePrefixo}-${item.kind}-${item.id}`}
+                style={{ width: larguraCarrossel, alignSelf: 'stretch' }}
+              >
+                <CardPoster
+                  titulo={item.title}
+                  subtitulo={subtituloCurto}
+                  posterPath={item.posterOrProfilePath}
+                  acoesCard={acoesItem}
+                  notaTmdb={item.tmdbVoteAverage}
+                  notaImdb={item.imdbRating}
+                  notaAssisteAi={item.assisteAiRating}
+                  accessibilityLabel={`${item.title}. ${subtituloCurto}. Abrir página`}
+                  onPress={() => router.push(rotaParaItem(item))}
+                />
+              </View>
+            );
+          })}
+        </CarrosselHorizontal>
+      </ParteDaApresentacao>
     );
   }
 
@@ -939,7 +950,7 @@ export default function BuscaScreen() {
       }));
 
     return (
-      <ScrollView
+      <RolagemDaApresentacao
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={estilos.listaConteudo}
@@ -1004,93 +1015,97 @@ export default function BuscaScreen() {
             )}
           </View>
         ) : (
-          <CarrosselHorizontal
-            titulo="Vistos por último"
-            subtitulo="Os títulos que você abriu, do mais recente para o mais antigo. Guarda até 20."
-            estiloTitulo={estiloTituloSecao}
-            gap={ehDesktop ? 16 : 12}
-          >
-            {itensVistos.map((item) => {
-              const tipoRotulo = item.kind === 'tv' ? 'Série' : 'Filme';
-              const subtituloCurto = item.year
-                ? `${tipoRotulo} · ${item.year}`
-                : tipoRotulo;
-              const acoesItem =
-                item.kind === 'movie' || item.kind === 'tv'
-                  ? acoesCard.construirAcoesCard({
-                      mediaType: item.kind,
-                      tmdbId: item.id,
-                      title: item.title,
-                      year: item.year,
-                      posterPath: item.posterOrProfilePath,
-                    })
-                  : null;
+          <ParteDaApresentacao parte="capa" ordem={1}>
+            <CarrosselHorizontal
+              titulo="Vistos por último"
+              subtitulo="Os títulos que você abriu, do mais recente para o mais antigo. Guarda até 20."
+              estiloTitulo={estiloTituloSecao}
+              gap={ehDesktop ? 16 : 12}
+            >
+              {itensVistos.map((item) => {
+                const tipoRotulo = item.kind === 'tv' ? 'Série' : 'Filme';
+                const subtituloCurto = item.year
+                  ? `${tipoRotulo} · ${item.year}`
+                  : tipoRotulo;
+                const acoesItem =
+                  item.kind === 'movie' || item.kind === 'tv'
+                    ? acoesCard.construirAcoesCard({
+                        mediaType: item.kind,
+                        tmdbId: item.id,
+                        title: item.title,
+                        year: item.year,
+                        posterPath: item.posterOrProfilePath,
+                      })
+                    : null;
 
-              return (
-                <View
-                  key={`visto-${item.kind}-${item.id}`}
-                  style={{ width: larguraCarrossel, alignSelf: 'stretch' }}
-                >
-                  <CardPoster
-                    titulo={item.title}
-                    subtitulo={subtituloCurto}
-                    posterPath={item.posterOrProfilePath}
-                    acoesCard={acoesItem}
-                    notaTmdb={item.tmdbVoteAverage}
-                    notaImdb={item.imdbRating}
-                    notaAssisteAi={item.assisteAiRating}
-                    accessibilityLabel={`${item.title}. ${subtituloCurto}. Abrir página`}
-                    onPress={() => router.push(rotaParaItem(item))}
-                  />
-                </View>
-              );
-            })}
-          </CarrosselHorizontal>
+                return (
+                  <View
+                    key={`visto-${item.kind}-${item.id}`}
+                    style={{ width: larguraCarrossel, alignSelf: 'stretch' }}
+                  >
+                    <CardPoster
+                      titulo={item.title}
+                      subtitulo={subtituloCurto}
+                      posterPath={item.posterOrProfilePath}
+                      acoesCard={acoesItem}
+                      notaTmdb={item.tmdbVoteAverage}
+                      notaImdb={item.imdbRating}
+                      notaAssisteAi={item.assisteAiRating}
+                      accessibilityLabel={`${item.title}. ${subtituloCurto}. Abrir página`}
+                      onPress={() => router.push(rotaParaItem(item))}
+                    />
+                  </View>
+                );
+              })}
+            </CarrosselHorizontal>
+          </ParteDaApresentacao>
         )}
 
         {itensParaVoce.length > 0 ? (
-          <CarrosselHorizontal
-            titulo="Para você"
-            subtitulo="Sugestões dos seus gêneros favoritos, sem o que você já viu ou quer ver."
-            estiloTitulo={estiloTituloSecao}
-            gap={ehDesktop ? 16 : 12}
-          >
-            {itensParaVoce.map((item) => {
-              const tipoRotulo = item.kind === 'tv' ? 'Série' : 'Filme';
-              const subtituloCurto = item.year
-                ? `${tipoRotulo} · ${item.year}`
-                : tipoRotulo;
-              const acoesItem =
-                item.kind === 'movie' || item.kind === 'tv'
-                  ? acoesCard.construirAcoesCard({
-                      mediaType: item.kind,
-                      tmdbId: item.id,
-                      title: item.title,
-                      year: item.year,
-                      posterPath: item.posterOrProfilePath,
-                    })
-                  : null;
+          <ParteDaApresentacao parte="capa" ordem={0}>
+            <CarrosselHorizontal
+              titulo="Para você"
+              subtitulo="Sugestões dos seus gêneros favoritos, sem o que você já viu ou quer ver."
+              estiloTitulo={estiloTituloSecao}
+              gap={ehDesktop ? 16 : 12}
+            >
+              {itensParaVoce.map((item) => {
+                const tipoRotulo = item.kind === 'tv' ? 'Série' : 'Filme';
+                const subtituloCurto = item.year
+                  ? `${tipoRotulo} · ${item.year}`
+                  : tipoRotulo;
+                const acoesItem =
+                  item.kind === 'movie' || item.kind === 'tv'
+                    ? acoesCard.construirAcoesCard({
+                        mediaType: item.kind,
+                        tmdbId: item.id,
+                        title: item.title,
+                        year: item.year,
+                        posterPath: item.posterOrProfilePath,
+                      })
+                    : null;
 
-              return (
-                <View
-                  key={`para-voce-${item.kind}-${item.id}`}
-                  style={{ width: larguraCarrossel, alignSelf: 'stretch' }}
-                >
-                  <CardPoster
-                    titulo={item.title}
-                    subtitulo={subtituloCurto}
-                    posterPath={item.posterOrProfilePath}
-                    acoesCard={acoesItem}
-                    notaTmdb={item.tmdbVoteAverage}
-                    notaImdb={item.imdbRating}
-                    notaAssisteAi={item.assisteAiRating}
-                    accessibilityLabel={`${item.title}. ${subtituloCurto}. Abrir página`}
-                    onPress={() => router.push(rotaParaItem(item))}
-                  />
-                </View>
-              );
-            })}
-          </CarrosselHorizontal>
+                return (
+                  <View
+                    key={`para-voce-${item.kind}-${item.id}`}
+                    style={{ width: larguraCarrossel, alignSelf: 'stretch' }}
+                  >
+                    <CardPoster
+                      titulo={item.title}
+                      subtitulo={subtituloCurto}
+                      posterPath={item.posterOrProfilePath}
+                      acoesCard={acoesItem}
+                      notaTmdb={item.tmdbVoteAverage}
+                      notaImdb={item.imdbRating}
+                      notaAssisteAi={item.assisteAiRating}
+                      accessibilityLabel={`${item.title}. ${subtituloCurto}. Abrir página`}
+                      onPress={() => router.push(rotaParaItem(item))}
+                    />
+                  </View>
+                );
+              })}
+            </CarrosselHorizontal>
+          </ParteDaApresentacao>
         ) : null}
 
         {itensProximasAtracoes.length > 0 ? (
@@ -1119,7 +1134,7 @@ export default function BuscaScreen() {
             {renderizarGradePosteres(itensProximasAtracoes, 'proximas')}
           </View>
         ) : null}
-      </ScrollView>
+      </RolagemDaApresentacao>
     );
   }
 
@@ -1767,7 +1782,7 @@ export default function BuscaScreen() {
           },
         ]}
       >
-        {modoBusca ? (
+        {modoBusca && !apresentando ? (
           renderizarModoBusca()
         ) : (
           <>
@@ -1797,130 +1812,137 @@ export default function BuscaScreen() {
               </Text>
             </View>
 
-            <View style={estilos.linhaBuscaTopoFeed}>
-              <View
-                testID="campo-busca"
-                style={[
-                  estilos.campoBusca,
-                  estilos.campoBuscaFlex,
-                  {
-                    minHeight: ehDesktop ? 56 : 50,
-                    backgroundColor: tema.cor.superficie,
-                    borderColor: buscaFocada ? tema.cor.destaque : tema.cor.textoSuave,
-                    borderWidth: buscaFocada ? 2 : 1,
-                    borderRadius: tema.raio.botao,
-                    shadowColor: tema.extras.sombraCor,
-                  },
-                  estiloSombraWeb(tema.extras.sombraCss),
-                ]}
-              >
-                <IconeLupa cor={buscaFocada ? tema.cor.destaqueTexto : tema.cor.texto} />
-                <TextInput
-                  value={termo}
-                  onChangeText={setTermo}
-                  onFocus={() => setBuscaFocada(true)}
-                  onBlur={() => setBuscaFocada(false)}
-                  onSubmitEditing={submeterBuscaPorNome}
-                  placeholder="Nome do filme, série ou pessoa"
-                  placeholderTextColor={tema.cor.textoSuave}
-                  accessibilityLabel="Buscar filmes, séries e pessoas"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  returnKeyType="search"
+            <ParteDaApresentacao parte="busca">
+              <View style={estilos.linhaBuscaTopoFeed}>
+                <View
+                  testID="campo-busca"
                   style={[
-                    estilos.entradaBusca,
-                    Platform.OS === 'web'
-                      ? ({
-                          outlineWidth: 0,
-                          outlineStyle: 'none',
-                        } as unknown as TextStyle)
-                      : undefined,
-                    {
-                      fontSize: ehDesktop ? 17 : 16,
-                      color: tema.cor.texto,
-                      fontFamily: tema.fonte.texto,
-                    },
-                  ]}
-                />
-                {termo.length > 0 ? (
-                  <Pressable
-                    testID="botao-limpar-busca"
-                    accessibilityRole="button"
-                    accessibilityLabel="Limpar busca"
-                    hitSlop={6}
-                    onPress={() => setTermo('')}
-                    style={({ pressed }) => [
-                      estilos.botaoLimpar,
-                      { backgroundColor: tema.cor.rebaixada },
-                      pressed && estilos.cartaoPressionado,
-                    ]}
-                  >
-                    <IconeLimpar cor={tema.cor.texto} />
-                  </Pressable>
-                ) : null}
-              </View>
-
-              <View style={estilos.acoesBuscaFeed}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Buscar"
-                  accessibilityState={{ disabled: !podeBuscarNome }}
-                  disabled={!podeBuscarNome}
-                  onPress={submeterBuscaPorNome}
-                  style={({ pressed }) => [
-                    estilos.botaoBuscarPrimario,
-                    {
-                      minHeight: ehDesktop ? 56 : 50,
-                      backgroundColor: podeBuscarNome
-                        ? tema.cor.destaque
-                        : tema.cor.rebaixada,
-                      borderRadius: tema.raio.botao,
-                      opacity: podeBuscarNome ? 1 : 0.65,
-                    },
-                    pressed && podeBuscarNome && estilos.cartaoPressionado,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      estilos.textoBotaoBuscarPrimario,
-                      {
-                        color: podeBuscarNome
-                          ? tema.cor.sobreDestaque
-                          : tema.cor.textoSuave,
-                        fontFamily: tema.fonte.textoSemi,
-                      },
-                    ]}
-                  >
-                    Buscar
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Busca com filtros"
-                  onPress={abrirModoFiltros}
-                  style={({ pressed }) => [
-                    estilos.botaoBuscaComFiltrosLink,
+                    estilos.campoBusca,
+                    estilos.campoBuscaFlex,
                     {
                       minHeight: ehDesktop ? 56 : 50,
                       backgroundColor: tema.cor.superficie,
-                      borderColor: tema.cor.borda,
+                      borderColor: buscaFocada ? tema.cor.destaque : tema.cor.textoSuave,
+                      borderWidth: buscaFocada ? 2 : 1,
                       borderRadius: tema.raio.botao,
+                      shadowColor: tema.extras.sombraCor,
                     },
-                    pressed && estilos.cartaoPressionado,
+                    estiloSombraWeb(tema.extras.sombraCss),
                   ]}
                 >
-                  <Text
+                  <IconeLupa
+                    cor={buscaFocada ? tema.cor.destaqueTexto : tema.cor.texto}
+                  />
+                  <TextInput
+                    value={termo}
+                    onChangeText={setTermo}
+                    onFocus={() => setBuscaFocada(true)}
+                    onBlur={() => setBuscaFocada(false)}
+                    onSubmitEditing={submeterBuscaPorNome}
+                    placeholder="Nome do filme, série ou pessoa"
+                    placeholderTextColor={tema.cor.textoSuave}
+                    accessibilityLabel="Buscar filmes, séries e pessoas"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    returnKeyType="search"
                     style={[
-                      estilos.textoBuscaComFiltrosLink,
-                      { color: tema.cor.destaqueTexto, fontFamily: tema.fonte.textoSemi },
+                      estilos.entradaBusca,
+                      Platform.OS === 'web'
+                        ? ({
+                            outlineWidth: 0,
+                            outlineStyle: 'none',
+                          } as unknown as TextStyle)
+                        : undefined,
+                      {
+                        fontSize: ehDesktop ? 17 : 16,
+                        color: tema.cor.texto,
+                        fontFamily: tema.fonte.texto,
+                      },
+                    ]}
+                  />
+                  {termo.length > 0 ? (
+                    <Pressable
+                      testID="botao-limpar-busca"
+                      accessibilityRole="button"
+                      accessibilityLabel="Limpar busca"
+                      hitSlop={6}
+                      onPress={() => setTermo('')}
+                      style={({ pressed }) => [
+                        estilos.botaoLimpar,
+                        { backgroundColor: tema.cor.rebaixada },
+                        pressed && estilos.cartaoPressionado,
+                      ]}
+                    >
+                      <IconeLimpar cor={tema.cor.texto} />
+                    </Pressable>
+                  ) : null}
+                </View>
+
+                <View style={estilos.acoesBuscaFeed}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Buscar"
+                    accessibilityState={{ disabled: !podeBuscarNome }}
+                    disabled={!podeBuscarNome}
+                    onPress={submeterBuscaPorNome}
+                    style={({ pressed }) => [
+                      estilos.botaoBuscarPrimario,
+                      {
+                        minHeight: ehDesktop ? 56 : 50,
+                        backgroundColor: podeBuscarNome
+                          ? tema.cor.destaque
+                          : tema.cor.rebaixada,
+                        borderRadius: tema.raio.botao,
+                        opacity: podeBuscarNome ? 1 : 0.65,
+                      },
+                      pressed && podeBuscarNome && estilos.cartaoPressionado,
                     ]}
                   >
-                    Busca com filtros
-                  </Text>
-                </Pressable>
+                    <Text
+                      style={[
+                        estilos.textoBotaoBuscarPrimario,
+                        {
+                          color: podeBuscarNome
+                            ? tema.cor.sobreDestaque
+                            : tema.cor.textoSuave,
+                          fontFamily: tema.fonte.textoSemi,
+                        },
+                      ]}
+                    >
+                      Buscar
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Busca com filtros"
+                    onPress={abrirModoFiltros}
+                    style={({ pressed }) => [
+                      estilos.botaoBuscaComFiltrosLink,
+                      {
+                        minHeight: ehDesktop ? 56 : 50,
+                        backgroundColor: tema.cor.superficie,
+                        borderColor: tema.cor.borda,
+                        borderRadius: tema.raio.botao,
+                      },
+                      pressed && estilos.cartaoPressionado,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        estilos.textoBuscaComFiltrosLink,
+                        {
+                          color: tema.cor.destaqueTexto,
+                          fontFamily: tema.fonte.textoSemi,
+                        },
+                      ]}
+                    >
+                      Busca com filtros
+                    </Text>
+                  </Pressable>
+                </View>
               </View>
-            </View>
+            </ParteDaApresentacao>
 
             <View style={estilos.corpo}>{renderizarFeedBilheteria()}</View>
           </>
