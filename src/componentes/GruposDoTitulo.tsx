@@ -6,6 +6,7 @@ import { useAcoesGrupo, useGrupos, type Grupo } from '../dados/consultas/convers
 import { useTema } from '../temas/ThemeProvider';
 import { Botao } from './Botao';
 import { Cartao } from './Cartao';
+import { PessoasConversando } from './PessoasConversando';
 
 /** Salas de chat aprovadas sobre este título; some quando não há nenhuma. */
 export function GruposDoTitulo({
@@ -49,11 +50,46 @@ export function GruposDoTitulo({
 
   return (
     <Cartao style={estilos.cartao}>
-      <Text style={[estilos.titulo, texto]}>Sala de chat</Text>
+      <View style={estilos.topo}>
+        <PessoasConversando />
+        <View style={estilos.apresentacao}>
+          <Text
+            accessibilityRole="header"
+            style={[
+              estilos.titulo,
+              {
+                color: tema.cor.texto,
+                fontFamily: tema.fonte.titulo,
+                fontWeight: tema.fonte.tituloPeso,
+                textTransform: tema.fonte.tituloTransform,
+                letterSpacing: tema.fonte.tituloEspacamento,
+              },
+            ]}
+          >
+            Sala de chat
+          </Text>
+          <Text style={[estilos.descricao, suave]}>
+            {`Converse com quem também curte ${mediaType === 'tv' ? 'esta série' : 'este filme'}.`}
+          </Text>
+        </View>
+      </View>
       {salas.map((g) => (
-        <View key={g.id} style={estilos.linha}>
+        <View
+          key={g.id}
+          style={[
+            estilos.linha,
+            { backgroundColor: tema.cor.rebaixada, borderRadius: tema.raio.pequeno },
+          ]}
+        >
           <View style={estilos.dados}>
-            <Text style={texto}>{g.nome}</Text>
+            <Text
+              style={[
+                estilos.nome,
+                { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
+              ]}
+            >
+              {g.nome}
+            </Text>
             <Text style={suave}>
               {g.membros} {g.membros === 1 ? 'membro' : 'membros'}
             </Text>
@@ -70,7 +106,6 @@ export function GruposDoTitulo({
                     : 'Entrar'
               }
               accessibilityLabel={`${g.souMembro ? 'Abrir' : 'Entrar na'} sala ${g.nome}`}
-              variante="secundario"
               onPress={() => {
                 void abrir(g);
               }}
@@ -84,8 +119,18 @@ export function GruposDoTitulo({
 }
 
 const estilos = StyleSheet.create({
-  cartao: { gap: 8 },
-  titulo: { fontSize: 17 },
-  linha: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  dados: { flex: 1 },
+  cartao: { gap: 12 },
+  topo: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16 },
+  apresentacao: { flexGrow: 1, flexShrink: 1, flexBasis: 120, gap: 4 },
+  titulo: { fontSize: 20 },
+  descricao: { fontSize: 15, lineHeight: 22 },
+  linha: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 12,
+    padding: 12,
+  },
+  dados: { flexGrow: 1, flexShrink: 1, flexBasis: 140 },
+  nome: { fontSize: 16 },
 });

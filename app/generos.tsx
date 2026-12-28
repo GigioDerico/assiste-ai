@@ -1,15 +1,12 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Botao } from '../src/componentes/Botao';
+import { ChipsGeneros } from '../src/componentes/ChipsGeneros';
 import { useAtualizarPerfil, usePerfil } from '../src/dados/consultas/perfil';
-import {
-  alternarGeneroFavorito,
-  GENEROS_UNIFICADOS,
-  MAX_GENEROS_FAVORITOS,
-} from '../src/dominio/generos';
+import { MAX_GENEROS_FAVORITOS } from '../src/dominio/generos';
 import { useTema } from '../src/temas/ThemeProvider';
 
 /** Escolha dos gêneros favoritos: no primeiro acesso ou pela Carteirinha. */
@@ -65,40 +62,7 @@ export default function GenerosScreen() {
         <Text style={{ color: tema.cor.textoSuave, fontFamily: tema.fonte.texto }}>
           Escolha até {MAX_GENEROS_FAVORITOS} para receber sugestões na Bilheteria.
         </Text>
-        <Text style={{ color: tema.cor.texto, fontFamily: tema.fonte.textoSemi }}>
-          {`${marcados.length} de ${MAX_GENEROS_FAVORITOS}`}
-        </Text>
-
-        <View style={estilos.chips}>
-          {GENEROS_UNIFICADOS.map((genero) => {
-            const marcado = marcados.includes(genero.id);
-            return (
-              <Pressable
-                key={genero.id}
-                accessibilityRole="button"
-                accessibilityLabel={genero.nome}
-                accessibilityState={{ selected: marcado }}
-                onPress={() => setEscolha(alternarGeneroFavorito(marcados, genero.id))}
-                style={[
-                  estilos.chip,
-                  {
-                    borderColor: marcado ? tema.cor.destaque : tema.cor.textoSuave,
-                    backgroundColor: marcado ? tema.cor.destaque : tema.cor.superficie,
-                  },
-                ]}
-              >
-                <Text
-                  style={{
-                    color: marcado ? tema.cor.sobreDestaque : tema.cor.texto,
-                    fontFamily: tema.fonte.textoSemi,
-                  }}
-                >
-                  {genero.nome}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <ChipsGeneros marcados={marcados} aoMudar={setEscolha} />
 
         {erro ? (
           <Text style={{ color: tema.cor.destaqueTexto, fontFamily: tema.fonte.texto }}>
@@ -141,12 +105,4 @@ const estilos = StyleSheet.create({
     gap: 12,
   },
   titulo: { fontSize: 26 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
 });

@@ -42,14 +42,12 @@ export default function PerfilScreen() {
   const atualizarAvatar = useAtualizarAvatar();
   const removerAvatar = useRemoverAvatar();
 
-  const [nomeDigitado, setNomeDigitado] = useState(
-    perfil.displayName ?? perfil.nomeExibicao,
-  );
+  const [nomeDigitado, setNomeDigitado] = useState(perfil.displayName ?? '');
   const [mensagemNome, setMensagemNome] = useState<string | null>(null);
   const [erroAcao, setErroAcao] = useState<string | null>(null);
   const [saindo, setSaindo] = useState(false);
 
-  const nomeDoPerfil = perfil.displayName ?? perfil.nomeExibicao;
+  const nomeDoPerfil = perfil.displayName ?? '';
   const [nomeDoPerfilAnterior, setNomeDoPerfilAnterior] = useState(nomeDoPerfil);
   if (nomeDoPerfilAnterior !== nomeDoPerfil) {
     setNomeDoPerfilAnterior(nomeDoPerfil);

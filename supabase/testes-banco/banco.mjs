@@ -80,8 +80,11 @@ function portaLivre() {
   });
 }
 
-/** Sobe um Postgres descartável com todas as migrations. */
-export async function subirBanco() {
+/**
+ * Sobe um Postgres descartável com as migrations. Com `antesDe`, para antes desse
+ * arquivo; `aplicarRestantes` roda as que faltam, para testar dados que já existiam.
+ */
+export async function subirBanco({ antesDe } = {}) {
   const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'assiste-ai-banco-'));
   const postgres = new EmbeddedPostgres({
     databaseDir: path.join(pasta, 'dados'),
@@ -112,12 +115,21 @@ export async function subirBanco() {
   try {
     const admin = await conectar();
     await admin.query(AMBIENTE_SUPABASE);
-    for (const arquivo of fs.readdirSync(MIGRATIONS).sort()) {
-      const sql = fs.readFileSync(path.join(MIGRATIONS, arquivo), 'utf8');
-      // pg_cron não existe fora do Supabase; cron.schedule está simulado acima.
-      await admin.query(sql.replace(/create extension[^;]*;/gi, ''));
+    const aplicar = async (arquivos) => {
+      for (const arquivo of arquivos) {
+        const sql = fs.readFileSync(path.join(MIGRATIONS, arquivo), 'utf8');
+        // pg_cron não existe fora do Supabase; cron.schedule está simulado acima.
+        await admin.query(sql.replace(/create extension[^;]*;/gi, ''));
+      }
+    };
+    const arquivos = fs.readdirSync(MIGRATIONS).sort();
+    const corte = antesDe ? arquivos.indexOf(antesDe) : arquivos.length;
+    if (corte < 0) {
+      throw new Error(`Migration não encontrada: ${antesDe}`);
     }
-    return { admin, conectar, parar };
+    await aplicar(arquivos.slice(0, corte));
+    const aplicarRestantes = () => aplicar(arquivos.slice(corte));
+    return { admin, conectar, parar, aplicarRestantes };
   } catch (erro) {
     await parar();
     throw erro;

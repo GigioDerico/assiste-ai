@@ -1,12 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -26,6 +19,10 @@ import { useAssistidos, useQueroAssistir } from '../../src/dados/consultas/lista
 import { formatarDataCurtaPtBr } from '../../src/dominio/avaliacoes';
 import type { ItemListaAssistido, ItemQueroAssistir } from '../../src/dominio/listas';
 import { formatarNotaDecimal } from '../../src/dominio/notas';
+import {
+  ParteDaApresentacao,
+  RolagemDaApresentacao,
+} from '../../src/componentes/ParteDaApresentacao';
 import { useTema } from '../../src/temas/ThemeProvider';
 import { useResponsivo } from '../../src/temas/useResponsivo';
 
@@ -605,7 +602,7 @@ export default function ListasScreen() {
       edges={['top']}
       style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}
     >
-      <ScrollView
+      <RolagemDaApresentacao
         showsVerticalScrollIndicator={false}
         contentContainerStyle={estilos.conteudoScroll}
       >
@@ -645,89 +642,93 @@ export default function ListasScreen() {
             </Text>
           </View>
 
-          <View style={estilos.barraControles}>
-            <View
-              accessibilityRole="tablist"
-              accessibilityLabel="Listas"
-              style={[
-                estilos.tablist,
-                {
-                  backgroundColor: tema.cor.superficie,
-                  borderColor: tema.cor.borda,
-                  borderRadius: tema.raio.botao,
-                },
-              ]}
-            >
-              {(
-                [
+          <ParteDaApresentacao parte="listas">
+            <View style={estilos.barraControles}>
+              <View
+                accessibilityRole="tablist"
+                accessibilityLabel="Listas"
+                style={[
+                  estilos.tablist,
                   {
-                    id: 'assistidos' as const,
-                    rotulo: `Sessões vistas (${assistidos.total})`,
+                    backgroundColor: tema.cor.superficie,
+                    borderColor: tema.cor.borda,
+                    borderRadius: tema.raio.botao,
                   },
-                  {
-                    id: 'assistindo' as const,
-                    rotulo: `Em exibição (${assistindo.total})`,
-                  },
-                  {
-                    id: 'quero_assistir' as const,
-                    rotulo: `Próximas atrações (${queroAssistir.total})`,
-                  },
-                ] as const
-              ).map((aba) => {
-                const selecionada = abaAtiva === aba.id;
+                ]}
+              >
+                {(
+                  [
+                    {
+                      id: 'assistidos' as const,
+                      rotulo: `Sessões vistas (${assistidos.total})`,
+                    },
+                    {
+                      id: 'assistindo' as const,
+                      rotulo: `Em exibição (${assistindo.total})`,
+                    },
+                    {
+                      id: 'quero_assistir' as const,
+                      rotulo: `Próximas atrações (${queroAssistir.total})`,
+                    },
+                  ] as const
+                ).map((aba) => {
+                  const selecionada = abaAtiva === aba.id;
 
-                return (
-                  <Pressable
-                    key={aba.id}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: selecionada }}
-                    onPress={() => setAbaAtiva(aba.id)}
-                    style={({ pressed }) => [
-                      estilos.tabItem,
-                      !ehDesktop && estilos.tabItemCompacto,
-                      {
-                        borderRadius: tema.raio.botao,
-                        backgroundColor: selecionada ? tema.cor.destaque : 'transparent',
-                      },
-                      pressed && estilos.pressionado,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        estilos.tabTexto,
+                  return (
+                    <Pressable
+                      key={aba.id}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: selecionada }}
+                      onPress={() => setAbaAtiva(aba.id)}
+                      style={({ pressed }) => [
+                        estilos.tabItem,
+                        !ehDesktop && estilos.tabItemCompacto,
                         {
-                          color: selecionada ? tema.cor.sobreDestaque : tema.cor.texto,
-                          fontFamily: tema.fonte.textoSemi,
-                          fontVariant: ['tabular-nums'],
+                          borderRadius: tema.raio.botao,
+                          backgroundColor: selecionada
+                            ? tema.cor.destaque
+                            : 'transparent',
                         },
+                        pressed && estilos.pressionado,
                       ]}
                     >
-                      {aba.rotulo}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+                      <Text
+                        style={[
+                          estilos.tabTexto,
+                          {
+                            color: selecionada ? tema.cor.sobreDestaque : tema.cor.texto,
+                            fontFamily: tema.fonte.textoSemi,
+                            fontVariant: ['tabular-nums'],
+                          },
+                        ]}
+                      >
+                        {aba.rotulo}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
 
-            <Text
-              style={[
-                estilos.resumo,
-                {
-                  color: tema.cor.textoSuave,
-                  fontFamily: tema.fonte.texto,
-                  fontVariant: ['tabular-nums'],
-                },
-              ]}
-            >
-              {textoResumo}
-            </Text>
-          </View>
+              <Text
+                style={[
+                  estilos.resumo,
+                  {
+                    color: tema.cor.textoSuave,
+                    fontFamily: tema.fonte.texto,
+                    fontVariant: ['tabular-nums'],
+                  },
+                ]}
+              >
+                {textoResumo}
+              </Text>
+            </View>
+          </ParteDaApresentacao>
 
           {abaAtiva === 'assistidos' ? renderizarAssistidos() : null}
           {abaAtiva === 'assistindo' ? renderizarEmExibicao() : null}
           {abaAtiva === 'quero_assistir' ? renderizarQueroAssistir() : null}
         </View>
-      </ScrollView>
+      </RolagemDaApresentacao>
 
       <FolhaEpisodio {...acoesCard.folhaEpisodio} />
       <ModalClassificarRapido

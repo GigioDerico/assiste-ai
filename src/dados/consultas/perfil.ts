@@ -4,8 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTema } from '../../temas/ThemeProvider';
 import type { TemaId } from '../../temas/tokens';
 import {
-  derivarNomeUsuario,
   escolherEEnviarAvatar,
+  nomeDoSocio,
   obterInicialUsuario,
   removerAvatarStorage,
 } from '../avatar';
@@ -25,6 +25,8 @@ export interface PreferenciasPerfil {
   role: PapelUsuario;
   favoriteGenres: string[];
   genresPromptedAt: string | null;
+  onboardingFinishedAt: string | null;
+  appTourSeenAt: string | null;
 }
 
 const PERFIL_PADRAO: PreferenciasPerfil = {
@@ -36,6 +38,8 @@ const PERFIL_PADRAO: PreferenciasPerfil = {
   role: 'critic',
   favoriteGenres: [],
   genresPromptedAt: null,
+  onboardingFinishedAt: null,
+  appTourSeenAt: null,
 };
 
 function normalizarPapel(valor: string | null | undefined): PapelUsuario {
@@ -54,7 +58,7 @@ function normalizarTemaId(valor: string | null | undefined): TemaId {
   }
 }
 
-/** Lê `theme`, `show_translate`, `display_name`, `avatar_url` e `role` de `profiles`. */
+/** Lê as preferências, a identidade e o andamento do primeiro acesso de `profiles`. */
 export function usePerfil() {
   const { sessao } = useSession();
   const userId = sessao?.user?.id ?? null;
@@ -70,7 +74,7 @@ export function usePerfil() {
       const { data, error } = await supabase
         .from('profiles')
         .select(
-          'theme, show_translate, show_watching, display_name, avatar_url, role, favorite_genres, genres_prompted_at',
+          'theme, show_translate, show_watching, display_name, avatar_url, role, favorite_genres, genres_prompted_at, onboarding_finished_at, app_tour_seen_at',
         )
         .eq('id', userId)
         .maybeSingle();
@@ -99,13 +103,15 @@ export function usePerfil() {
         role: normalizarPapel(data.role),
         favoriteGenres: data.favorite_genres ?? [],
         genresPromptedAt: data.genres_prompted_at ?? null,
+        onboardingFinishedAt: data.onboarding_finished_at ?? null,
+        appTourSeenAt: data.app_tour_seen_at ?? null,
       };
     },
     enabled: Boolean(userId),
   });
 
   const dados = consulta.data ?? PERFIL_PADRAO;
-  const nomeExibicao = derivarNomeUsuario(dados.displayName, email);
+  const nomeExibicao = nomeDoSocio(dados.displayName);
 
   return {
     theme: dados.theme,
@@ -116,6 +122,8 @@ export function usePerfil() {
     role: dados.role,
     favoriteGenres: dados.favoriteGenres,
     genresPromptedAt: dados.genresPromptedAt,
+    onboardingFinishedAt: dados.onboardingFinishedAt,
+    appTourSeenAt: dados.appTourSeenAt,
     ehDiretor: dados.role === 'director',
     nomeExibicao,
     inicial: obterInicialUsuario(nomeExibicao),
@@ -165,6 +173,8 @@ export function useAtualizarPerfil() {
       avatarUrl?: string | null;
       favoriteGenres?: string[];
       genresPromptedAt?: string;
+      onboardingFinishedAt?: string;
+      appTourSeenAt?: string;
     }) => {
       if (params.theme) {
         await definirTema(params.theme);
@@ -184,6 +194,8 @@ export function useAtualizarPerfil() {
         avatar_url?: string | null;
         favorite_genres?: string[];
         genres_prompted_at?: string;
+        onboarding_finished_at?: string;
+        app_tour_seen_at?: string;
       } = { id: userId };
 
       if (params.theme !== undefined) {
@@ -208,6 +220,12 @@ export function useAtualizarPerfil() {
       if (params.genresPromptedAt !== undefined) {
         payload.genres_prompted_at = params.genresPromptedAt;
       }
+      if (params.onboardingFinishedAt !== undefined) {
+        payload.onboarding_finished_at = params.onboardingFinishedAt;
+      }
+      if (params.appTourSeenAt !== undefined) {
+        payload.app_tour_seen_at = params.appTourSeenAt;
+      }
 
       const { error } = await supabase
         .from('profiles')
@@ -223,19 +241,14 @@ export function useAtualizarPerfil() {
         return;
       }
 
+      const { displayName, ...outros } = params;
       queryClient.setQueryData<PreferenciasPerfil>(['perfil', userId], (atual) => ({
-        theme: params.theme ?? atual?.theme ?? 'neutro',
-        showTranslate: params.showTranslate ?? atual?.showTranslate ?? true,
-        showWatching: params.showWatching ?? atual?.showWatching ?? true,
-        displayName:
-          params.displayName !== undefined
-            ? params.displayName?.trim() || null
-            : (atual?.displayName ?? null),
-        avatarUrl:
-          params.avatarUrl !== undefined ? params.avatarUrl : (atual?.avatarUrl ?? null),
-        role: atual?.role ?? 'critic',
-        favoriteGenres: params.favoriteGenres ?? atual?.favoriteGenres ?? [],
-        genresPromptedAt: params.genresPromptedAt ?? atual?.genresPromptedAt ?? null,
+        ...PERFIL_PADRAO,
+        ...atual,
+        ...outros,
+        ...(displayName !== undefined
+          ? { displayName: displayName?.trim() || null }
+          : {}),
       }));
       await queryClient.invalidateQueries({ queryKey: ['perfil', userId] });
       if (params.showWatching !== undefined) {
@@ -279,14 +292,9 @@ export function useAtualizarAvatar() {
       }
 
       queryClient.setQueryData<PreferenciasPerfil>(['perfil', userId], (atual) => ({
-        theme: atual?.theme ?? 'neutro',
-        showTranslate: atual?.showTranslate ?? true,
-        showWatching: atual?.showWatching ?? true,
-        displayName: atual?.displayName ?? null,
+        ...PERFIL_PADRAO,
+        ...atual,
         avatarUrl: urlPublica,
-        role: atual?.role ?? 'critic',
-        favoriteGenres: atual?.favoriteGenres ?? [],
-        genresPromptedAt: atual?.genresPromptedAt ?? null,
       }));
       await queryClient.invalidateQueries({ queryKey: ['perfil', userId] });
     },
@@ -322,14 +330,9 @@ export function useRemoverAvatar() {
       }
 
       queryClient.setQueryData<PreferenciasPerfil>(['perfil', userId], (atual) => ({
-        theme: atual?.theme ?? 'neutro',
-        showTranslate: atual?.showTranslate ?? true,
-        showWatching: atual?.showWatching ?? true,
-        displayName: atual?.displayName ?? null,
+        ...PERFIL_PADRAO,
+        ...atual,
         avatarUrl: null,
-        role: atual?.role ?? 'critic',
-        favoriteGenres: atual?.favoriteGenres ?? [],
-        genresPromptedAt: atual?.genresPromptedAt ?? null,
       }));
       await queryClient.invalidateQueries({ queryKey: ['perfil', userId] });
     },

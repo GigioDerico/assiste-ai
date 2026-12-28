@@ -2,6 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { useAssistindoAgoraFeed, type ItemFeed } from '../../dados/consultas/assistindo';
+import { useGrupos } from '../../dados/consultas/conversa';
 import { ThemeProvider } from '../../temas/ThemeProvider';
 import { NaSalaAgora } from '../NaSalaAgora';
 
@@ -16,6 +17,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 jest.mock('../../dados/consultas/assistindo', () => ({
   useAssistindoAgoraFeed: jest.fn(),
 }));
+jest.mock('../../dados/consultas/conversa', () => ({ useGrupos: jest.fn() }));
 
 const item = (extra: Partial<ItemFeed> = {}): ItemFeed => ({
   userId: 'u1',
@@ -49,7 +51,29 @@ const abrir = () =>
     </ThemeProvider>,
   );
 
-beforeEach(() => jest.clearAllMocks());
+const grupo = (extra: object = {}) => ({
+  nome: 'Terror',
+  aprovado: true,
+  souMembro: true,
+  mediaType: 'tv',
+  tmdbId: 1,
+  ...extra,
+});
+const refetchGrupos = jest.fn();
+function meusGrupos(grupos: object[], extra: object = {}) {
+  (useGrupos as jest.Mock).mockReturnValue({
+    grupos,
+    isLoading: false,
+    isError: false,
+    refetch: refetchGrupos,
+    ...extra,
+  });
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  meusGrupos([grupo(), grupo({ mediaType: 'movie', tmdbId: 2 })]);
+});
 
 test('mostra pessoa, título e tempo; o cartão abre o título', async () => {
   feed({
@@ -103,4 +127,27 @@ test('falha mostra Tentar novamente', async () => {
   await abrir();
   await fireEvent.press(screen.getByRole('button', { name: 'Tentar novamente' }));
   expect(refetch).toHaveBeenCalled();
+});
+
+test('título sem grupo meu não aparece, mesmo de quem divide outro grupo comigo', async () => {
+  meusGrupos([grupo({ nome: 'Harry Potter', tmdbId: 9 })]);
+  feed({ itens: [item({ title: 'Dexter', grupo: 'Harry Potter' })] });
+  await abrir();
+  expect(screen.queryByText('Dexter')).toBeNull();
+  expect(screen.getByText(/Ninguém dos seus grupos/)).toBeTruthy();
+});
+
+test('enquanto os grupos carregam não diz que a sala está vazia', async () => {
+  meusGrupos([], { isLoading: true });
+  feed({ itens: [item()] });
+  await abrir();
+  expect(screen.queryByText(/Ninguém dos seus grupos/)).toBeNull();
+});
+
+test('falha ao ler os grupos também deixa tentar de novo', async () => {
+  meusGrupos([], { isError: true });
+  feed({ itens: [item()] });
+  await abrir();
+  await fireEvent.press(screen.getByRole('button', { name: 'Tentar novamente' }));
+  expect(refetchGrupos).toHaveBeenCalled();
 });

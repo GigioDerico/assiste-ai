@@ -3,7 +3,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
 import { useAssistindoAgoraFeed, type ItemFeed } from '../dados/consultas/assistindo';
+import { useGrupos } from '../dados/consultas/conversa';
 import { rotuloEpisodio, tempoRelativo } from '../dominio/assistindo';
+import { soDosMeusGrupos } from '../dominio/salaAgora';
 import { useTema } from '../temas/ThemeProvider';
 import { AvatarUsuario } from './AvatarUsuario';
 import { Botao } from './Botao';
@@ -73,10 +75,16 @@ export function ItemSala({ item, agora }: { item: ItemFeed; agora: Date }) {
   );
 }
 
-/** Coluna do Cineclube: quem divide um grupo comigo e o que está vendo. */
+const MAX_CARTOES = 20;
+
+/** Coluna do Cineclube: quem está vendo agora o título de um grupo meu. */
 export function NaSalaAgora() {
   const { tema } = useTema();
-  const feed = useAssistindoAgoraFeed(20);
+  // Pede o máximo ao banco: o corte por grupo acontece aqui.
+  const feed = useAssistindoAgoraFeed(100);
+  const { grupos, ...consultaGrupos } = useGrupos();
+  const itens = soDosMeusGrupos(feed.itens, grupos).slice(0, MAX_CARTOES);
+  const carregando = feed.isLoading || consultaGrupos.isLoading;
   useRecarregarAoFocar(feed.refetch);
   const suave = { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto };
 
@@ -96,8 +104,8 @@ export function NaSalaAgora() {
       >
         Na sala agora
       </Text>
-      <Text style={suave}>O que a turma dos seus grupos está assistindo.</Text>
-      {feed.isError ? (
+      <Text style={suave}>Quem está assistindo aos títulos dos seus grupos.</Text>
+      {feed.isError || consultaGrupos.isError ? (
         <View style={estilos.erro}>
           <Text style={suave}>Não foi possível carregar quem está assistindo.</Text>
           <Botao
@@ -105,13 +113,14 @@ export function NaSalaAgora() {
             variante="secundario"
             onPress={() => {
               void feed.refetch();
+              void consultaGrupos.refetch();
             }}
           />
         </View>
-      ) : !feed.isLoading && feed.itens.length === 0 ? (
+      ) : !carregando && itens.length === 0 ? (
         <Text style={suave}>Ninguém dos seus grupos está assistindo agora.</Text>
       ) : (
-        <SalaAgoraCartoes itens={feed.itens} agora={new Date(feed.atualizadoEm)} />
+        <SalaAgoraCartoes itens={itens} agora={new Date(feed.atualizadoEm)} />
       )}
     </View>
   );

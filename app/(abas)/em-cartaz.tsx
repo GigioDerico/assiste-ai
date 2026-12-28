@@ -1,12 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -27,6 +20,10 @@ import {
   type PeriodoRanking,
 } from '../../src/dominio/selos';
 import { estiloHoverCardWeb } from '../../src/temas/estiloWeb';
+import {
+  ParteDaApresentacao,
+  RolagemDaApresentacao,
+} from '../../src/componentes/ParteDaApresentacao';
 import { useTema } from '../../src/temas/ThemeProvider';
 import { useResponsivo } from '../../src/temas/useResponsivo';
 
@@ -377,7 +374,7 @@ export default function EmCartazScreen() {
       edges={['top']}
       style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}
     >
-      <ScrollView
+      <RolagemDaApresentacao
         showsVerticalScrollIndicator={false}
         contentContainerStyle={estilos.conteudoScroll}
       >
@@ -417,66 +414,68 @@ export default function EmCartazScreen() {
             </Text>
           </View>
 
-          <View style={estilos.blocoPeriodo}>
-            <View
-              accessibilityRole="tablist"
-              accessibilityLabel="Período"
-              style={estilos.tablist}
-            >
-              {ABAS_PERIODO_RANKING.map((aba) => {
-                const selecionada = periodo === aba.id;
-                return (
-                  <Pressable
-                    key={aba.id}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: selecionada }}
-                    onPress={() => setPeriodo(aba.id)}
-                    style={({ pressed }) => [
-                      estilos.tabBotao,
-                      {
-                        backgroundColor: selecionada
-                          ? tema.cor.destaqueSuave
-                          : tema.cor.superficie,
-                        borderColor: selecionada ? 'transparent' : tema.cor.borda,
-                        borderRadius: tema.raio.botao,
-                      },
-                      pressed && estilos.pressionado,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        estilos.tabTexto,
+          <ParteDaApresentacao parte="ranking">
+            <View style={estilos.blocoPeriodo}>
+              <View
+                accessibilityRole="tablist"
+                accessibilityLabel="Período"
+                style={estilos.tablist}
+              >
+                {ABAS_PERIODO_RANKING.map((aba) => {
+                  const selecionada = periodo === aba.id;
+                  return (
+                    <Pressable
+                      key={aba.id}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: selecionada }}
+                      onPress={() => setPeriodo(aba.id)}
+                      style={({ pressed }) => [
+                        estilos.tabBotao,
                         {
-                          color: selecionada
-                            ? tema.cor.sobreDestaqueSuave
-                            : tema.cor.texto,
-                          fontFamily: tema.fonte.textoSemi,
+                          backgroundColor: selecionada
+                            ? tema.cor.destaqueSuave
+                            : tema.cor.superficie,
+                          borderColor: selecionada ? 'transparent' : tema.cor.borda,
+                          borderRadius: tema.raio.botao,
                         },
+                        pressed && estilos.pressionado,
                       ]}
                     >
-                      {aba.rotulo}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+                      <Text
+                        style={[
+                          estilos.tabTexto,
+                          {
+                            color: selecionada
+                              ? tema.cor.sobreDestaqueSuave
+                              : tema.cor.texto,
+                            fontFamily: tema.fonte.textoSemi,
+                          },
+                        ]}
+                      >
+                        {aba.rotulo}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Text
+                style={[
+                  estilos.explicacaoPeriodo,
+                  {
+                    color: tema.cor.textoSuave,
+                    fontFamily: tema.fonte.texto,
+                    fontVariant: ['tabular-nums'],
+                  },
+                ]}
+              >
+                {descricaoPeriodo}
+              </Text>
             </View>
-            <Text
-              style={[
-                estilos.explicacaoPeriodo,
-                {
-                  color: tema.cor.textoSuave,
-                  fontFamily: tema.fonte.texto,
-                  fontVariant: ['tabular-nums'],
-                },
-              ]}
-            >
-              {descricaoPeriodo}
-            </Text>
-          </View>
+          </ParteDaApresentacao>
 
           {renderizarCorpo()}
         </View>
-      </ScrollView>
+      </RolagemDaApresentacao>
     </SafeAreaView>
   );
 }

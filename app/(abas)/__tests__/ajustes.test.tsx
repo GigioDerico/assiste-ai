@@ -5,6 +5,10 @@ import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { useAtualizarPerfil, usePerfil } from '../../../src/dados/consultas/perfil';
+import {
+  APRESENTACAO_FECHADA,
+  ApresentacaoContexto,
+} from '../../../src/componentes/ParteDaApresentacao';
 import { useSession } from '../../../src/dados/sessao';
 import { ThemeProvider } from '../../../src/temas/ThemeProvider';
 import * as responsivo from '../../../src/temas/useResponsivo';
@@ -104,6 +108,8 @@ describe('Tela 7 · Ajustes (app/(abas)/ajustes.tsx)', () => {
       favoriteGenres: [],
       showWatching: true,
       genresPromptedAt: null,
+      onboardingFinishedAt: null,
+      appTourSeenAt: null,
       carregado: true,
       isLoading: false,
       isError: false,
@@ -118,6 +124,20 @@ describe('Tela 7 · Ajustes (app/(abas)/ajustes.tsx)', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  test('Rever a apresentação abre a apresentação sem mexer no perfil', async () => {
+    const rever = jest.fn();
+    await render(
+      <ThemeProvider>
+        <ApresentacaoContexto.Provider value={{ ...APRESENTACAO_FECHADA, rever }}>
+          <AjustesScreen />
+        </ApresentacaoContexto.Provider>
+      </ThemeProvider>,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Rever a apresentação' }));
+    expect(rever).toHaveBeenCalledTimes(1);
+    expect(mockMutatePerfil).not.toHaveBeenCalled();
   });
 
   test('a chave de compartilhar o que assiste grava showWatching', async () => {

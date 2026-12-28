@@ -240,12 +240,14 @@ export type Database = {
       };
       profiles: {
         Row: {
+          app_tour_seen_at: string | null;
           avatar_url: string | null;
           created_at: string;
           display_name: string | null;
           favorite_genres: string[];
           genres_prompted_at: string | null;
           id: string;
+          onboarding_finished_at: string | null;
           role: string;
           show_translate: boolean;
           show_watching: boolean;
@@ -253,24 +255,28 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          app_tour_seen_at?: string | null;
           avatar_url?: string | null;
           created_at?: string;
           display_name?: string | null;
           favorite_genres?: string[];
           genres_prompted_at?: string | null;
           id: string;
+          onboarding_finished_at?: string | null;
           role?: string;
           show_translate?: boolean;
           show_watching?: boolean;
           theme?: string;
         };
         Update: {
+          app_tour_seen_at?: string | null;
           avatar_url?: string | null;
           created_at?: string;
           display_name?: string | null;
           favorite_genres?: string[];
           genres_prompted_at?: string | null;
           id?: string;
+          onboarding_finished_at?: string | null;
           role?: string;
           show_translate?: boolean;
           show_watching?: boolean;

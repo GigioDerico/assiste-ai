@@ -369,3 +369,82 @@ test('pedidos de acesso só passam pela função do servidor', async () => {
     );
   }
 });
+
+// Sessão de estreia
+
+const COLUNAS_ESTREIA = 'onboarding_finished_at, app_tour_seen_at';
+
+test('conta nova começa sem os passos e sem a apresentação', async () => {
+  assert.deepEqual(
+    await como('fora', `select ${COLUNAS_ESTREIA} from profiles where id = $1`, [
+      pessoa.fora,
+    ]),
+    [{ onboarding_finished_at: null, app_tour_seen_at: null }],
+  );
+});
+
+test('a pessoa grava o fim dos passos e da apresentação no próprio perfil', async () => {
+  // O app grava com upsert: precisa de insert e de update nas colunas.
+  await como(
+    'membro',
+    `insert into profiles (id, ${COLUNAS_ESTREIA}) values ($1, now(), now())
+     on conflict (id) do update set id = excluded.id,
+       onboarding_finished_at = excluded.onboarding_finished_at,
+       app_tour_seen_at = excluded.app_tour_seen_at`,
+    [pessoa.membro],
+  );
+  const [perfil] = await como(
+    'membro',
+    `select ${COLUNAS_ESTREIA} from profiles where id = $1`,
+    [pessoa.membro],
+  );
+  assert.ok(perfil.onboarding_finished_at);
+  assert.ok(perfil.app_tour_seen_at);
+});
+
+test('ninguém marca a apresentação de outra pessoa', async () => {
+  assert.equal(
+    await como('membro', 'update profiles set app_tour_seen_at = now() where id = $1', [
+      pessoa.fora,
+    ]),
+    0,
+  );
+});
+
+test('selo de quem não tem nome aparece como Cinéfilo, sem o e-mail', async () => {
+  await admin.query('update profiles set display_name = null where id = $1', [
+    pessoa.fora,
+  ]);
+  await como(
+    'fora',
+    `insert into watch_entries (media_type, tmdb_id, score) values ('movie', 1, 8)`,
+  );
+  await como('fora', `insert into selos (tmdb_id, tipo) values (1, 'filme')`);
+
+  const [ranking] = await como('membro', `select quem from ranking_selos('sempre')`);
+  const [selo] = await como(
+    'membro',
+    `select display_name from selos_do_titulo('filme', 1)`,
+  );
+  assert.equal(ranking.quem[0].display_name, 'Cinéfilo');
+  assert.equal(selo.display_name, 'Cinéfilo');
+});
+
+test('selo de quem tem nome mostra o nome', async () => {
+  await como(
+    'dono',
+    `insert into watch_entries (media_type, tmdb_id, score) values ('movie', 1, 9)`,
+  );
+  await como('dono', `insert into selos (tmdb_id, tipo) values (1, 'filme')`);
+  const selos = await como(
+    'membro',
+    `select display_name from selos_do_titulo('filme', 1) where user_id = $1`,
+    [pessoa.dono],
+  );
+  assert.deepEqual(selos, [{ display_name: 'dono' }]);
+});
+
+test('anônimo não vê quem deu selo', async () => {
+  assert.deepEqual(await como(null, `select * from ranking_selos('sempre')`), []);
+  assert.deepEqual(await como(null, `select * from selos_do_titulo('filme', 1)`), []);
+});

@@ -1,5 +1,5 @@
 import React, { useContext, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { QueryClientContext } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,13 +11,17 @@ import { IconeProjetor, IconeSair } from '../../src/componentes/Icones';
 import { LogoTmdb } from '../../src/componentes/LogoTmdb';
 import { PicoteVertical } from '../../src/componentes/Picote';
 import { SeloDiretor } from '../../src/componentes/SeloDiretor';
-import { derivarNomeUsuario } from '../../src/dados/avatar';
 import { useAssistidos } from '../../src/dados/consultas/listas';
 import { useAtualizarPerfil, usePerfil } from '../../src/dados/consultas/perfil';
 import { obterGenerosSelecionados } from '../../src/dominio/generos';
 import { useSession } from '../../src/dados/sessao';
 import { formatarNotaDecimal } from '../../src/dominio/notas';
 import { LISTA_TEMAS } from '../../src/temas/indice';
+import {
+  ParteDaApresentacao,
+  RolagemDaApresentacao,
+  useApresentacao,
+} from '../../src/componentes/ParteDaApresentacao';
 import { useTema } from '../../src/temas/ThemeProvider';
 import type { Tema } from '../../src/temas/tokens';
 import { useResponsivo } from '../../src/temas/useResponsivo';
@@ -127,15 +131,15 @@ export default function AjustesScreen() {
   }
 
   const emailUsuario = sessao?.user?.email ?? 'Conta conectada';
-  const nomeExibicao =
-    perfil.nomeExibicao || derivarNomeUsuario(perfil.displayName, sessao?.user?.email);
+  const { nomeExibicao } = perfil;
+  const { rever } = useApresentacao();
 
   return (
     <SafeAreaView
       edges={['top']}
       style={[estilos.tela, { backgroundColor: tema.cor.fundo }]}
     >
-      <ScrollView
+      <RolagemDaApresentacao
         showsVerticalScrollIndicator={false}
         contentContainerStyle={estilos.conteudoScroll}
       >
@@ -261,22 +265,24 @@ export default function AjustesScreen() {
               </View>
             ) : null}
 
-            <View style={estilos.secao}>
-              <Text
-                style={[
-                  estilos.subtituloSecao,
-                  { fontSize: ehDesktop ? 22 : 18 },
-                  estiloTituloSecao,
-                ]}
-              >
-                Seus dados
-              </Text>
-              <Botao
-                titulo="Importar do IMDb"
-                variante="secundario"
-                onPress={() => router.push('/importar' as never)}
-              />
-            </View>
+            <ParteDaApresentacao parte="imdb">
+              <View style={estilos.secao}>
+                <Text
+                  style={[
+                    estilos.subtituloSecao,
+                    { fontSize: ehDesktop ? 22 : 18 },
+                    estiloTituloSecao,
+                  ]}
+                >
+                  Seus dados
+                </Text>
+                <Botao
+                  titulo="Importar do IMDb"
+                  variante="secundario"
+                  onPress={() => router.push('/importar' as never)}
+                />
+              </View>
+            </ParteDaApresentacao>
 
             <View style={estilos.secao}>
               <Text
@@ -309,6 +315,23 @@ export default function AjustesScreen() {
                   onPress={() => router.push('/generos')}
                 />
               </Cartao>
+            </View>
+
+            <View style={estilos.secao}>
+              <Text
+                style={[
+                  estilos.subtituloSecao,
+                  { fontSize: ehDesktop ? 22 : 18 },
+                  estiloTituloSecao,
+                ]}
+              >
+                Apresentação do app
+              </Text>
+              <Botao
+                titulo="Rever a apresentação"
+                variante="secundario"
+                onPress={rever}
+              />
             </View>
 
             <View style={estilos.secao}>
@@ -803,7 +826,7 @@ export default function AjustesScreen() {
             </View>
           </View>
         </View>
-      </ScrollView>
+      </RolagemDaApresentacao>
     </SafeAreaView>
   );
 }
