@@ -57,3 +57,12 @@ test('quem é membro abre direto; quem não é entra e abre', async () => {
   expect(entrar).toHaveBeenCalledWith('g2');
   expect(mockPush.mock.calls).toEqual([['/grupo/g1'], ['/grupo/g2']]);
 });
+
+test('mostra as pessoas conversando e explica para que serve a sala', async () => {
+  await abrir([grupo({ souMembro: true })]);
+  expect(
+    screen.getByTestId('pessoas-conversando', { includeHiddenElements: true }),
+  ).toBeTruthy();
+  expect(screen.getByText('Converse com quem também curte esta série.')).toBeTruthy();
+  expect(screen.getByRole('header', { name: 'Sala de chat' })).toBeTruthy();
+});
