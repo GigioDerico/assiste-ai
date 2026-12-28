@@ -483,25 +483,36 @@ describe('GuardaAutenticacao em app/_layout.tsx (E3)', () => {
     }));
   });
 
+  // As regras todas estão em src/dominio/__tests__/estreia.test.ts.
   test.each([
-    ['sem gêneros perguntados vai para /generos', [], {}, true],
-    ['não sai da tela de criar senha', ['senha'], {}, false],
-    ['com erro no perfil fica onde está', [], { isError: true }, false],
-    ['já perguntado fica onde está', [], { genresPromptedAt: '2026-12-23' }, false],
-  ])('%s', async (_nome, segmentos, extra, redireciona) => {
+    ['conta nova vai para /estreia', [], {}, '/estreia'],
+    ['não sai da tela de criar senha', ['senha'], {}, null],
+    [
+      'conta antiga sem gêneros vai para /generos',
+      [],
+      { onboardingFinishedAt: '2026-12-28' },
+      '/generos',
+    ],
+  ])('%s', async (_nome, segmentos, extra, destino) => {
     mockGetSession.mockResolvedValue({
       data: { session: criarSessaoFake('novo@exemplo.com') },
       error: null,
     });
     mockSegments = segmentos as string[];
-    mockPerfil = { carregado: true, isError: false, genresPromptedAt: null, ...extra };
+    mockPerfil = {
+      carregado: true,
+      isError: false,
+      onboardingFinishedAt: null,
+      genresPromptedAt: null,
+      ...extra,
+    };
 
     await render(<RootLayout />);
 
     await waitFor(() => expect(mockGetSession).toHaveBeenCalled());
     await act(async () => undefined);
-    if (redireciona) {
-      expect(mockReplace).toHaveBeenCalledWith('/generos');
+    if (destino) {
+      expect(mockReplace).toHaveBeenCalledWith(destino);
     } else {
       expect(mockReplace).not.toHaveBeenCalled();
     }

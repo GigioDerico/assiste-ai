@@ -126,6 +126,8 @@ describe('Tela de Perfil (app/(abas)/perfil.tsx)', () => {
       email: 'giorgio@exemplo.com',
       favoriteGenres: ['drama', 'terror'],
       genresPromptedAt: '2026-12-23T10:00:00Z',
+      onboardingFinishedAt: null,
+      appTourSeenAt: null,
       carregado: true,
       isLoading: false,
       isError: false,
@@ -167,6 +169,20 @@ describe('Tela de Perfil (app/(abas)/perfil.tsx)', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  test('sem nome salvo, o campo fica vazio em vez de sugerir outro nome', async () => {
+    mockUsePerfil.mockReturnValue({
+      ...mockUsePerfil(),
+      displayName: null,
+      nomeExibicao: 'Cinéfilo',
+    });
+    await render(
+      <ThemeProvider>
+        <PerfilScreen />
+      </ThemeProvider>,
+    );
+    expect(screen.getByLabelText('Como você quer ser chamado').props.value).toBe('');
   });
 
   test('exibe carteirinha, permite adicionar foto, editar nome e sair do app', async () => {
@@ -225,6 +241,8 @@ describe('Tela de Perfil (app/(abas)/perfil.tsx)', () => {
       email: 'giorgio@exemplo.com',
       favoriteGenres: ['drama', 'terror'],
       genresPromptedAt: '2026-12-23T10:00:00Z',
+      onboardingFinishedAt: null,
+      appTourSeenAt: null,
       carregado: true,
       isLoading: false,
       isError: false,

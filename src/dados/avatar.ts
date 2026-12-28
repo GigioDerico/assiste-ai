@@ -15,7 +15,12 @@ const MIME_POR_EXTENSAO: Record<ExtensaoAvatar, string> = {
   webp: 'image/webp',
 };
 
-/** Deriva o nome legível do usuário a partir do `displayName` salvo ou da parte local do e-mail. */
+/** Nome que a pessoa e a turma veem: o salvo ou Cinéfilo, nunca o e-mail. */
+export function nomeDoSocio(displayName: string | null | undefined): string {
+  return displayName?.trim() || 'Cinéfilo';
+}
+
+/** Nome na lista da Cabine: sem nome salvo, usa o e-mail, que o Diretor já vê ao lado. */
 export function derivarNomeUsuario(
   displayName: string | null | undefined,
   email: string | null | undefined,

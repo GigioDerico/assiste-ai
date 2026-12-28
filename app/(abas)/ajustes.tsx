@@ -11,7 +11,6 @@ import { IconeProjetor, IconeSair } from '../../src/componentes/Icones';
 import { LogoTmdb } from '../../src/componentes/LogoTmdb';
 import { PicoteVertical } from '../../src/componentes/Picote';
 import { SeloDiretor } from '../../src/componentes/SeloDiretor';
-import { derivarNomeUsuario } from '../../src/dados/avatar';
 import { useAssistidos } from '../../src/dados/consultas/listas';
 import { useAtualizarPerfil, usePerfil } from '../../src/dados/consultas/perfil';
 import { obterGenerosSelecionados } from '../../src/dominio/generos';
@@ -127,8 +126,7 @@ export default function AjustesScreen() {
   }
 
   const emailUsuario = sessao?.user?.email ?? 'Conta conectada';
-  const nomeExibicao =
-    perfil.nomeExibicao || derivarNomeUsuario(perfil.displayName, sessao?.user?.email);
+  const { nomeExibicao } = perfil;
 
   return (
     <SafeAreaView

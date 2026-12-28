@@ -6,7 +6,7 @@ import { QueryClientContext } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { derivarNomeUsuario } from '../dados/avatar';
+import { nomeDoSocio } from '../dados/avatar';
 import { usePerfil } from '../dados/consultas/perfil';
 import { useSessionOpcional } from '../dados/sessao';
 import { razaoContraste } from '../temas/contraste';
@@ -247,7 +247,7 @@ function BlocoIdentidadeComPerfil({
   }
 
   const email = sessaoCtx.sessao.user.email ?? 'Conta conectada';
-  const nome = perfil.nomeExibicao || derivarNomeUsuario(perfil.displayName, email);
+  const nome = perfil.nomeExibicao;
 
   return (
     <BlocoIdentidadeVisual
@@ -277,7 +277,7 @@ function BlocoIdentidadeSomenteSessao({
   }
 
   const email = sessaoCtx.sessao.user.email ?? 'Conta conectada';
-  const nome = derivarNomeUsuario(null, email);
+  const nome = nomeDoSocio(null);
 
   return (
     <BlocoIdentidadeVisual

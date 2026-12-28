@@ -28,6 +28,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { usePerfil, useSincronizarTemaPerfil } from '../src/dados/consultas/perfil';
 import { SessionProvider, useSession } from '../src/dados/sessao';
+import { resolverDestino } from '../src/dominio/estreia';
 import { ThemeProvider } from '../src/temas/ThemeProvider';
 
 function SincronizadorPerfil() {
@@ -45,28 +46,16 @@ export function GuardaAutenticacao({ children }: { children: React.ReactNode }) 
     routerRef.current = router;
   }, [router]);
 
-  const primeiroSegmento = segmentos[0] as string | undefined;
-  const naTelaEntrar = primeiroSegmento === 'entrar';
-  const naTelaSenha = primeiroSegmento === 'senha';
-  const naTelaGeneros = primeiroSegmento === 'generos';
   const perfil = usePerfil();
-  // Erro na leitura não conta como "nunca perguntado".
-  const perguntarGeneros =
-    perfil.carregado && !perfil.isError && perfil.genresPromptedAt === null;
+  const destino = carregando
+    ? null
+    : resolverDestino(Boolean(sessao), segmentos[0] as string | undefined, perfil);
 
   useEffect(() => {
-    if (carregando) {
-      return;
+    if (destino) {
+      routerRef.current.replace(destino);
     }
-
-    if (!sessao && !naTelaEntrar && !naTelaSenha) {
-      routerRef.current.replace('/entrar');
-    } else if (sessao && naTelaEntrar) {
-      routerRef.current.replace('/');
-    } else if (sessao && perguntarGeneros && !naTelaSenha && !naTelaGeneros) {
-      routerRef.current.replace('/generos');
-    }
-  }, [carregando, naTelaEntrar, naTelaGeneros, naTelaSenha, perguntarGeneros, sessao]);
+  }, [destino]);
 
   return <>{children}</>;
 }
@@ -105,6 +94,7 @@ export default function RootLayout() {
                 <Stack.Screen name="(abas)" />
                 <Stack.Screen name="entrar" />
                 <Stack.Screen name="senha" />
+                <Stack.Screen name="estreia" />
                 <Stack.Screen name="generos" />
                 <Stack.Screen name="assistindo" />
                 <Stack.Screen name="importar" />

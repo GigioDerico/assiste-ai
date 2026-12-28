@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { derivarNomeUsuario } from '../avatar';
+import { nomeDoSocio } from '../avatar';
 import { useSession } from '../sessao';
 import { supabase } from '../supabase';
 import {
@@ -42,7 +42,7 @@ function parseQuemJson(raw: unknown): RecomendadorSelo[] {
     const displayName =
       typeof obj.display_name === 'string' && obj.display_name.trim()
         ? obj.display_name.trim()
-        : 'Sócio';
+        : 'Cinéfilo';
     const avatarUrl =
       typeof obj.avatar_url === 'string' && obj.avatar_url.trim()
         ? obj.avatar_url.trim()
@@ -211,7 +211,7 @@ export function useToggleSelo() {
       if (params.seloAtual) {
         queryClient.setQueryData<RegistroSeloTitulo[]>(queryKey, semProprio);
       } else {
-        const nome = derivarNomeUsuario(params.displayName, sessao?.user?.email ?? null);
+        const nome = nomeDoSocio(params.displayName);
         const novo: RegistroSeloTitulo = {
           temporada: params.temporada,
           userId,

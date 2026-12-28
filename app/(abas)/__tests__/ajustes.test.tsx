@@ -104,6 +104,8 @@ describe('Tela 7 · Ajustes (app/(abas)/ajustes.tsx)', () => {
       favoriteGenres: [],
       showWatching: true,
       genresPromptedAt: null,
+      onboardingFinishedAt: null,
+      appTourSeenAt: null,
       carregado: true,
       isLoading: false,
       isError: false,

@@ -8,7 +8,12 @@ import { act, render, screen, waitFor } from '@testing-library/react-native';
 import { ThemeProvider, useTema } from '../../../temas/ThemeProvider';
 import { useSession } from '../../sessao';
 import { supabase } from '../../supabase';
-import { useAtualizarPerfil, usePerfil, useSincronizarTemaPerfil } from '../perfil';
+import {
+  useAtualizarPerfil,
+  usePerfil,
+  useRemoverAvatar,
+  useSincronizarTemaPerfil,
+} from '../perfil';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -21,6 +26,7 @@ jest.mock('../../sessao', () => ({
 jest.mock('../../supabase', () => ({
   supabase: {
     from: jest.fn(),
+    storage: { from: () => ({ remove: jest.fn().mockResolvedValue({}) }) },
   },
 }));
 
@@ -225,5 +231,94 @@ describe('gêneros favoritos no perfil', () => {
         'acao|2026-12-23T10:00:00Z',
       ),
     );
+  });
+});
+
+describe('sessão de estreia no perfil', () => {
+  const FIM = '2026-12-28T10:00:00Z';
+  let perfil!: ReturnType<typeof usePerfil>;
+  let atualizar!: ReturnType<typeof useAtualizarPerfil>['mutateAsync'];
+  let removerAvatar!: ReturnType<typeof useRemoverAvatar>['mutateAsync'];
+  const mockUpsert = jest.fn();
+  const mockLer = jest.fn();
+
+  function Captura() {
+    perfil = usePerfil();
+    atualizar = useAtualizarPerfil().mutateAsync;
+    removerAvatar = useRemoverAvatar().mutateAsync;
+    return null;
+  }
+
+  async function abrir(linha: Record<string, unknown>) {
+    mockLer.mockResolvedValueOnce({ data: linha, error: null });
+    // As releituras falham: o que sobra é o que a gravação deixou no cache.
+    mockLer.mockResolvedValue({ data: null, error: new Error('rede') });
+    await render(
+      <QueryClientProvider client={criarQueryClientTeste()}>
+        <ThemeProvider>
+          <Captura />
+        </ThemeProvider>
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(perfil.carregado).toBe(true));
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockLer.mockReset();
+    mockUpsert.mockResolvedValue({ error: null });
+    mockUseSession.mockReturnValue({
+      sessao: criarSessao(),
+      carregando: false,
+    } as unknown as ReturnType<typeof useSession>);
+    mockSupabaseFrom.mockImplementation(() => ({
+      select: jest.fn().mockReturnThis(),
+      eq: jest.fn().mockReturnThis(),
+      maybeSingle: mockLer,
+      upsert: mockUpsert,
+    }));
+  });
+
+  test('lê o fim dos passos e da apresentação', async () => {
+    await abrir({ onboarding_finished_at: FIM, app_tour_seen_at: null });
+    expect(perfil.onboardingFinishedAt).toBe(FIM);
+    expect(perfil.appTourSeenAt).toBeNull();
+  });
+
+  test('grava os dois e já os deixa no cache', async () => {
+    await abrir({});
+    await act(async () => {
+      await atualizar({ onboardingFinishedAt: FIM, appTourSeenAt: FIM });
+    });
+    expect(mockUpsert).toHaveBeenCalledWith(
+      { id: 'user-123', onboarding_finished_at: FIM, app_tour_seen_at: FIM },
+      { onConflict: 'id' },
+    );
+    await waitFor(() => expect(perfil.onboardingFinishedAt).toBe(FIM));
+    expect(perfil.appTourSeenAt).toBe(FIM);
+  });
+
+  test('mudar a foto não apaga do cache o fim dos passos', async () => {
+    await abrir({
+      avatar_url: 'https://exemplo.com/a.png',
+      onboarding_finished_at: FIM,
+      app_tour_seen_at: FIM,
+    });
+    await act(async () => {
+      await removerAvatar();
+    });
+    await waitFor(() => expect(perfil.avatarUrl).toBeNull());
+    expect(perfil.onboardingFinishedAt).toBe(FIM);
+    expect(perfil.appTourSeenAt).toBe(FIM);
+  });
+
+  test('sem nome, a pessoa se vê como Cinéfilo, não com o e-mail', async () => {
+    const sessao = criarSessao();
+    sessao.user.email = 'joao.silva@exemplo.com';
+    mockUseSession.mockReturnValue({ sessao, carregando: false } as unknown as ReturnType<
+      typeof useSession
+    >);
+    await abrir({ display_name: null });
+    expect(perfil.nomeExibicao).toBe('Cinéfilo');
   });
 });
