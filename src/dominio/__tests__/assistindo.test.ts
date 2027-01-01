@@ -1,6 +1,7 @@
 import {
   avancarEpisodio,
   diasParado,
+  estaNoUltimoEpisodio,
   proximoEpisodio,
   rotuloEpisodio,
   tempoRelativo,
@@ -15,20 +16,26 @@ const T = [
 
 describe('avancarEpisodio', () => {
   it.each([
-    [{ temporada: 1, episodio: 1 }, { temporada: 1, episodio: 2 }, false],
-    [{ temporada: 1, episodio: 2 }, { temporada: 2, episodio: 1 }, true],
-    // fim da última temporada: fica nela
-    [{ temporada: 3, episodio: 4 }, { temporada: 3, episodio: 5 }, false],
-    // além do total (TMDB desatualizado): só soma
-    [{ temporada: 2, episodio: 9 }, { temporada: 2, episodio: 10 }, false],
-  ])('%p -> %p', (atual, ponto, temporadaAcabou) => {
-    expect(avancarEpisodio(T, atual)).toEqual({ ponto, temporadaAcabou });
+    [{ temporada: 1, episodio: 1 }, { temporada: 1, episodio: 2 }, false, false],
+    [{ temporada: 1, episodio: 2 }, { temporada: 2, episodio: 1 }, true, false],
+    // temporada 3 com episodeCount 0 (desconhecido): soma normalmente
+    [{ temporada: 3, episodio: 4 }, { temporada: 3, episodio: 5 }, false, false],
+    // além do total da T2, mas existe T3: avança para T3 E1
+    [{ temporada: 2, episodio: 9 }, { temporada: 3, episodio: 1 }, true, false],
+  ])('%p -> %p', (atual, ponto, temporadaAcabou, noLimite) => {
+    expect(avancarEpisodio(T, atual)).toEqual({ ponto, temporadaAcabou, noLimite });
   });
 
-  it('última temporada com total conhecido avisa o fim sem pular', () => {
+  it('última temporada com total conhecido trava no último episódio sem passar do limite', () => {
     expect(avancarEpisodio(T.slice(0, 3), { temporada: 2, episodio: 8 })).toEqual({
-      ponto: { temporada: 2, episodio: 9 },
+      ponto: { temporada: 2, episodio: 8 },
       temporadaAcabou: true,
+      noLimite: true,
+    });
+    expect(avancarEpisodio(T.slice(0, 3), { temporada: 2, episodio: 10 })).toEqual({
+      ponto: { temporada: 2, episodio: 8 },
+      temporadaAcabou: true,
+      noLimite: true,
     });
   });
 
@@ -36,7 +43,28 @@ describe('avancarEpisodio', () => {
     expect(avancarEpisodio([], { temporada: 1, episodio: 5 })).toEqual({
       ponto: { temporada: 1, episodio: 6 },
       temporadaAcabou: false,
+      noLimite: false,
     });
+  });
+});
+
+describe('estaNoUltimoEpisodio', () => {
+  const duasTemporadas = [
+    { seasonNumber: 1, episodeCount: 2 },
+    { seasonNumber: 2, episodeCount: 8 },
+  ];
+
+  it('retorna true só no último episódio conhecido da última temporada', () => {
+    expect(estaNoUltimoEpisodio(duasTemporadas, { temporada: 1, episodio: 2 })).toBe(
+      false,
+    );
+    expect(estaNoUltimoEpisodio(duasTemporadas, { temporada: 2, episodio: 7 })).toBe(
+      false,
+    );
+    expect(estaNoUltimoEpisodio(duasTemporadas, { temporada: 2, episodio: 8 })).toBe(
+      true,
+    );
+    expect(estaNoUltimoEpisodio([], { temporada: 2, episodio: 8 })).toBe(false);
   });
 });
 
@@ -45,10 +73,14 @@ describe('proximoEpisodio', () => {
     expect(proximoEpisodio(T, null)).toEqual({ temporada: 1, episodio: 1 });
   });
 
-  it('segue o último marcado', () => {
+  it('segue o último marcado e respeita o limite da última temporada', () => {
     expect(proximoEpisodio(T, { temporada: 1, episodio: 2 })).toEqual({
       temporada: 2,
       episodio: 1,
+    });
+    expect(proximoEpisodio(T.slice(0, 3), { temporada: 2, episodio: 8 })).toEqual({
+      temporada: 2,
+      episodio: 8,
     });
   });
 });
