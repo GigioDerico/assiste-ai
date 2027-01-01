@@ -100,6 +100,7 @@ export default function RootLayout() {
                 <Stack.Screen name="importar" />
                 <Stack.Screen name="grupo/[id]" />
                 <Stack.Screen name="cabine" />
+                <Stack.Screen name="reprise/[tipo]/[inicio]" />
                 <Stack.Screen name="titulo/[tipo]/[id]" />
                 <Stack.Screen name="pessoa/[id]" />
                 <Stack.Screen

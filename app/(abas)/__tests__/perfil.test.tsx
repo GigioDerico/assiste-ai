@@ -49,6 +49,10 @@ jest.mock('../../../src/dados/consultas/listas', () => ({
   useQueroAssistir: jest.fn(),
 }));
 
+jest.mock('../../../src/dados/consultas/reprise', () => ({
+  useColecaoReprises: jest.fn(() => ({ data: undefined })),
+}));
+
 const mockUseSession = useSession as jest.MockedFunction<typeof useSession>;
 const mockUsePerfil = usePerfil as jest.MockedFunction<typeof usePerfil>;
 const mockUseAtualizarPerfil = useAtualizarPerfil as jest.MockedFunction<

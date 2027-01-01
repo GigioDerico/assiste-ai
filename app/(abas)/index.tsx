@@ -22,6 +22,7 @@ import { CarimboVisto } from '../../src/componentes/CarimboVisto';
 import { CardPoster } from '../../src/componentes/CardPoster';
 import { FolhaEpisodio } from '../../src/componentes/FolhaEpisodio';
 import { CarrosselHorizontal } from '../../src/componentes/CarrosselHorizontal';
+import { ChamadaReprise } from '../../src/componentes/ChamadaReprise';
 import {
   FaixaEmCartaz,
   MOSTRAR_FAIXA_EM_CARTAZ,
@@ -955,6 +956,7 @@ export default function BuscaScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={estilos.listaConteudo}
       >
+        <ChamadaReprise />
         {MOSTRAR_FAIXA_EM_CARTAZ ? <FaixaEmCartaz /> : null}
         {renderizarLancamentosSemana()}
 
