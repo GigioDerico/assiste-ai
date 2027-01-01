@@ -14,6 +14,35 @@ Abra os arquivos de telas/ no navegador; o dc-shim.js precisa ficar ao lado dele
 
 Os botões de Exemplo são do protótipo, não do app.
 
+## Como programar a partir daqui
+
+Este guia basta por si: quem for programar só precisa desta pasta e do código do app. Siga as regras do CLAUDE.md. Faça uma etapa por vez e só passe para a próxima quando a atual estiver pronta.
+
+| Etapa | O que fazer | Onde olhar | Pronta quando |
+|---|---|---|---|
+| 1. Contas | Criar src/dominio/reprise.ts: filmes, séries, temporadas, tempo, melhor, 5 melhores, mês a mês e gêneros de um período | As contas, neste guia; src/dominio/selos.ts para as datas de São Paulo | Testes cobrem empate do melhor, série marcada inteira, duração que falta, período vazio e virada de ano |
+| 2. Banco | Revisar reprises.sql e criar a migração em supabase/migrations | reprises.sql; supabase/testes-banco | Teste de permissões: cada pessoa só lê a própria reprise e não grava |
+| 3. Função | Função de borda que busca as temporadas no TMDB, calcula e guarda quando o período já fechou | supabase/functions/tmdb/index.ts; Dois cuidados com as datas | Abrir duas vezes devolve o mesmo resultado, mesmo depois de rever um título |
+| 4. Cenas | Rota /reprise/[tipo]/[inicio], com as 6 cenas do mês e as 9 do ano, e a chamada na Bilheteria | telas/Mobile-Reprise.html, telas/Web-Reprise.html e telas/Mapa-Reprise.html; app/(abas)/index.tsx; src/temas/useReduzirMovimento.ts | Passa sozinha, pausa, volta e funciona nos 4 temas e com menos movimento |
+| 5. Cartões | 3 cartões em Story e Feed, com as chaves de nome e capa, e a folha do celular com Baixar de reserva | telas/Cartoes-Reprise.html e telas/Como-Reprise.html; src/componentes/CartazCompartilhar.tsx; src/dados/compartilharImagem.web.ts | Testado num Android e num iPhone de verdade |
+| 6. Coleção e datas | Suas reprises na Carteirinha e a tela Conferir as datas | telas/Mapa-Reprise.html, linha Onde a reprise aparece; app/(abas)/perfil.tsx | Título tirado da conta continua nas Sessões vistas, com a nota |
+
+**Fica para depois:** a página pública do link, a prévia de 1200 × 630 e o Story direto pelo app nativo.
+
+**Ao publicar:** rodar a migração, publicar a função e só então o app, nessa ordem.
+
+### O que já está decidido e o que não está
+
+- **Pedido pelo dono do app:** mês e ano, número de filmes, número de séries, tempo assistindo, o melhor do período, e compartilhar no Instagram, no Facebook e no X.
+- **Proposta, pode mudar:** o nome Reprise, a ordem das cenas, as cenas de mês a mês, gêneros e 5 melhores, a regra de empate, o mínimo de títulos, os dias em que a chamada aparece, a capa ligada no cartão e o limite de 8 títulos num dia.
+- Deixe o nome Reprise num lugar só do código, para trocar fácil.
+
+### Texto para colar no Claude Code
+
+```
+Leia docs/assiste-ai-reprise/LEIAME.md e o CLAUDE.md. Vamos programar a retrospectiva seguindo a seção "Como programar a partir daqui". Comece só pela etapa 1. Antes de escrever código, me mostre o plano da etapa e as dúvidas. Não aplique nada no Supabase nem faça merge sem eu pedir. Ao terminar, rode os testes, o typecheck e o lint, me mostre o resultado e espere eu aprovar antes da etapa 2.
+```
+
 ## As cenas
 
 | | Mês | Ano |
@@ -106,15 +135,6 @@ export async function compartilharArquivo(arquivo: File): Promise<'enviou' | 'ca
 
 - **TMDB:** uso gratuito é para fim não comercial, com o logo e o aviso em Bastidores, que o app já tem. O TMDB diz que não é dono das imagens. Conferir o uso da capa no cartão antes de o app passar a cobrar.
 - **OMDb:** conteúdo em CC BY-NC 4.0, não comercial. Por isso nenhuma nota dele entra no cartão.
-
-## Ordem sugerida
-
-1. src/dominio/reprise.ts com testes, e reprises.sql revisado e copiado para supabase/migrations.
-2. Função de borda que calcula, busca as temporadas e guarda.
-3. Tela das cenas e chamada na Bilheteria.
-4. Cartões e compartilhar com a folha do celular.
-5. Suas reprises na Carteirinha e Conferir as datas.
-6. Depois: página pública do link. No app nativo: Story direto.
 
 ## O que foi testado
 
