@@ -360,6 +360,68 @@ export type Database = {
           },
         ];
       };
+      reprises: {
+        Row: {
+          criada_em: string;
+          dados: NonNullable<Json>;
+          datas_conferidas_em: string | null;
+          fora: string[];
+          inicio: string;
+          tipo: string;
+          user_id: string;
+          vista_em: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          criada_em?: string;
+          dados: NonNullable<Json>;
+          datas_conferidas_em?: string | null;
+          fora?: string[];
+          inicio: string;
+          tipo: string;
+          user_id: string;
+          vista_em?: string | null;
+        };
+        Update: {
+          criada_em?: string;
+          dados?: NonNullable<Json>;
+          datas_conferidas_em?: string | null;
+          fora?: string[];
+          inicio?: string;
+          tipo?: string;
+          user_id?: string;
+          vista_em?: string | null;
+        };
+        Relationships: [];
+      };
+      season_runtimes: {
+        Row: {
+          episodios: number;
+          episodios_com_duracao: number;
+          fetched_at: string;
+          minutos: number;
+          season_number: number;
+          tmdb_id: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          episodios: number;
+          episodios_com_duracao: number;
+          fetched_at?: string;
+          minutos: number;
+          season_number: number;
+          tmdb_id: number;
+        };
+        Update: {
+          episodios?: number;
+          episodios_com_duracao?: number;
+          fetched_at?: string;
+          minutos?: number;
+          season_number?: number;
+          tmdb_id?: number;
+        };
+        Relationships: [];
+      };
       selos: {
         Row: {
           criado_em: string;
