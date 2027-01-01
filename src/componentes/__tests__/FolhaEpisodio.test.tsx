@@ -63,6 +63,17 @@ describe('FolhaEpisodio', () => {
     expect(botao('Salvar').props.accessibilityState.disabled).toBe(true);
   });
 
+  test('não permite salvar episódio ou temporada acima do limite conhecido', async () => {
+    await abrir({ atual: { temporada: 2, episodio: 8 } });
+    // Já no último episódio da última temporada, sugere o próprio limite (não E9)
+    expect(valor('Temporada')).toBe('2');
+    expect(valor('Episódio')).toBe('8');
+    expect(botao('Aumentar Episódio').props.accessibilityState.disabled).toBe(true);
+
+    await fireEvent.changeText(screen.getByLabelText('Episódio'), '9');
+    expect(botao('Salvar').props.accessibilityState.disabled).toBe(true);
+  });
+
   test('Parar só aparece para série já em exibição', async () => {
     await abrir();
     expect(screen.queryByRole('button', { name: 'Parar' })).toBeNull();

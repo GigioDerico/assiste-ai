@@ -109,7 +109,11 @@ function Seletores({
     : null;
   const totalEpisodios =
     temporadas.find((t) => t.seasonNumber === numeroTemporada)?.episodeCount || null;
-  const valido = numeroTemporada >= 1 && numeroEpisodio >= 1;
+  const valido =
+    numeroTemporada >= 1 &&
+    numeroEpisodio >= 1 &&
+    (totalTemporadas === null || numeroTemporada <= totalTemporadas) &&
+    (totalEpisodios === null || numeroEpisodio <= totalEpisodios);
 
   return (
     <View style={estilos.corpo}>

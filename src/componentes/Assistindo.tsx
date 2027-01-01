@@ -9,7 +9,12 @@ import {
   usePararAssistindo,
   type ItemAssistindo,
 } from '../dados/consultas/assistindo';
-import { avancarEpisodio, diasParado, rotuloEpisodio } from '../dominio/assistindo';
+import {
+  avancarEpisodio,
+  diasParado,
+  estaNoUltimoEpisodio,
+  rotuloEpisodio,
+} from '../dominio/assistindo';
 import { useTema } from '../temas/ThemeProvider';
 import { Botao } from './Botao';
 import { CartazCompartilhar } from './CartazCompartilhar';
@@ -29,6 +34,9 @@ export function ControlesAssistindo({ item }: { item: ItemAssistindo }) {
 
   const ocupado = marcar.isPending || parar.isPending;
   const dias = diasParado(item.updatedAt, agora);
+  const noLimite = item.ponto ? estaNoUltimoEpisodio(item.temporadas, item.ponto) : false;
+  const temporadaParaNota =
+    temporadaConcluida ?? (noLimite && item.ponto ? item.ponto.temporada : null);
   const alvo = { mediaType: item.mediaType, tmdbId: item.tmdbId };
 
   async function gravar(operacao: () => Promise<unknown>) {
@@ -46,8 +54,16 @@ export function ControlesAssistindo({ item }: { item: ItemAssistindo }) {
     if (!item.ponto) {
       return;
     }
-    const { ponto, temporadaAcabou } = avancarEpisodio(item.temporadas, item.ponto);
+    const {
+      ponto,
+      temporadaAcabou,
+      noLimite: atingiuLimite,
+    } = avancarEpisodio(item.temporadas, item.ponto);
     const concluida = item.ponto.temporada;
+    if (atingiuLimite) {
+      setTemporadaConcluida(concluida);
+      return;
+    }
     const gravou = await gravar(() => marcar.mutateAsync({ ...alvo, ponto }));
     if (gravou) {
       setTemporadaConcluida(temporadaAcabou ? concluida : null);
@@ -66,13 +82,14 @@ export function ControlesAssistindo({ item }: { item: ItemAssistindo }) {
       >
         {item.ponto ? rotuloEpisodio(item.ponto.temporada, item.ponto.episodio) : 'Filme'}
       </Text>
+      {noLimite ? <Text style={textoSuave}>Último episódio da série</Text> : null}
       {dias !== null ? <Text style={textoSuave}>{`parado há ${dias} dias`}</Text> : null}
 
       <View style={estilos.botoes}>
         {item.ponto ? (
           <Botao
             titulo="+1 episódio"
-            desabilitado={ocupado}
+            desabilitado={ocupado || noLimite}
             onPress={() => {
               void avancar();
             }}
@@ -101,12 +118,12 @@ export function ControlesAssistindo({ item }: { item: ItemAssistindo }) {
         />
       ) : null}
 
-      {temporadaConcluida !== null ? (
+      {temporadaParaNota !== null ? (
         <Botao
-          titulo={`Dar nota à temporada ${temporadaConcluida}`}
+          titulo={`Dar nota à temporada ${temporadaParaNota}`}
           variante="fantasma"
           onPress={() =>
-            router.push(`/nota/serie/${item.tmdbId}?temporada=${temporadaConcluida}`)
+            router.push(`/nota/serie/${item.tmdbId}?temporada=${temporadaParaNota}`)
           }
         />
       ) : null}

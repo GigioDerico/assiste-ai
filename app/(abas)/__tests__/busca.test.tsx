@@ -69,6 +69,10 @@ jest.mock('../../../src/dados/consultas/selos', () => ({
   useRankingSelos: jest.fn(),
 }));
 
+jest.mock('../../../src/dados/consultas/reprise', () => ({
+  useChamadaRepriseBilheteria: jest.fn(() => ({ data: null })),
+}));
+
 jest.mock('../../../src/dados/consultas/acoesCard', () => {
   const {
     useEstadoTitulosUsuario: useEstados,

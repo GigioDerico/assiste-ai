@@ -96,6 +96,19 @@ describe('ControlesAssistindo', () => {
     expect(mockPush).toHaveBeenCalledWith('/nota/serie/1?temporada=1');
   });
 
+  test('no último episódio da última temporada desabilita +1 e oferece dar nota', async () => {
+    await comTema(
+      <ControlesAssistindo item={item({ ponto: { temporada: 2, episodio: 8 } })} />,
+    );
+    expect(screen.getByText('Último episódio da série')).toBeTruthy();
+    expect(botao('+1 episódio').props.accessibilityState.disabled).toBe(true);
+    await fireEvent.press(botao('+1 episódio'));
+    expect(marcar).not.toHaveBeenCalled();
+
+    await fireEvent.press(botao('Dar nota à temporada 2'));
+    expect(mockPush).toHaveBeenCalledWith('/nota/serie/1?temporada=2');
+  });
+
   test('filme não tem +1 e marca quanto tempo está parado', async () => {
     const antigo = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString();
     await comTema(

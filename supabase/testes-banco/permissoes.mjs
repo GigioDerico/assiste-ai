@@ -4,6 +4,7 @@ import { after, before, beforeEach, test } from 'node:test';
 import { entrarComo, subirBanco } from './banco.mjs';
 
 const NEGADO = { code: '42501' };
+const CHECK_VIOLADO = { code: '23514' };
 const LIMITE = { message: 'rate_limited' };
 
 let banco;
@@ -78,6 +79,8 @@ beforeEach(async () => {
   await admin.query('delete from realtime.messages');
   await admin.query('delete from chat_edit_log');
   await admin.query('delete from access_requests');
+  await admin.query('delete from reprises');
+  await admin.query('delete from season_runtimes');
   for (const [nome, entrada] of [
     ['aberto', 'open'],
     ['fechado', 'approval'],
@@ -447,4 +450,169 @@ test('selo de quem tem nome mostra o nome', async () => {
 test('anônimo não vê quem deu selo', async () => {
   assert.deepEqual(await como(null, `select * from ranking_selos('sempre')`), []);
   assert.deepEqual(await como(null, `select * from selos_do_titulo('filme', 1)`), []);
+});
+
+// Reprise (retrospectiva) e duração de temporadas
+
+test('cada pessoa só lê a própria reprise e anônimo é negado', async () => {
+  await admin.query(
+    `insert into reprises (user_id, tipo, inicio, dados) values
+      ($1, 'mes', '2026-12-01', '{"filmes": 14}'),
+      ($2, 'mes', '2026-12-01', '{"filmes": 5}')`,
+    [pessoa.membro, pessoa.dono],
+  );
+
+  const proprias = await como('membro', 'select user_id, tipo, dados from reprises');
+  assert.deepEqual(proprias, [
+    { user_id: pessoa.membro, tipo: 'mes', dados: { filmes: 14 } },
+  ]);
+
+  assert.deepEqual(await como('fora', 'select * from reprises'), []);
+  await assert.rejects(como(null, 'select * from reprises'), NEGADO);
+});
+
+test('ninguém grava, edita ou apaga reprise fora da função do servidor', async () => {
+  await admin.query(
+    `insert into reprises (user_id, tipo, inicio, dados)
+     values ($1, 'mes', '2026-12-01', '{"filmes": 14}')`,
+    [pessoa.membro],
+  );
+
+  for (const nome of [null, 'membro', 'diretor']) {
+    await assert.rejects(
+      como(
+        nome,
+        `insert into reprises (user_id, tipo, inicio, dados)
+         values ($1, 'ano', '2026-01-01', '{}')`,
+        [pessoa.membro],
+      ),
+      NEGADO,
+    );
+    await assert.rejects(
+      como(nome, `update reprises set vista_em = now() where user_id = $1`, [
+        pessoa.membro,
+      ]),
+      NEGADO,
+    );
+    await assert.rejects(
+      como(nome, `delete from reprises where user_id = $1`, [pessoa.membro]),
+      NEGADO,
+    );
+  }
+});
+
+test('reprises valida tipo e exige início no dia 1º do mês ou do ano', async () => {
+  await assert.rejects(
+    admin.query(
+      `insert into reprises (user_id, tipo, inicio, dados)
+       values ($1, 'semana', '2026-12-01', '{}')`,
+      [pessoa.membro],
+    ),
+    CHECK_VIOLADO,
+  );
+  await assert.rejects(
+    admin.query(
+      `insert into reprises (user_id, tipo, inicio, dados)
+       values ($1, 'mes', '2026-12-15', '{}')`,
+      [pessoa.membro],
+    ),
+    CHECK_VIOLADO,
+  );
+  await assert.rejects(
+    admin.query(
+      `insert into reprises (user_id, tipo, inicio, dados)
+       values ($1, 'ano', '2026-06-01', '{}')`,
+      [pessoa.membro],
+    ),
+    CHECK_VIOLADO,
+  );
+});
+
+test('apagar a conta remove as reprises em cascata', async () => {
+  const email = 'temporario-reprise@teste.local';
+  const convite = await admin.query(
+    `insert into invites (email, name, role) values ($1, 'Temp', 'critic') returning token`,
+    [email],
+  );
+  const { rows: usuarios } = await admin.query(
+    `insert into auth.users (email, raw_app_meta_data) values ($1, $2) returning id`,
+    [email, { invite_token: convite.rows[0].token }],
+  );
+  const tempId = usuarios[0].id;
+
+  await admin.query(
+    `insert into reprises (user_id, tipo, inicio, dados)
+     values ($1, 'ano', '2026-01-01', '{}')`,
+    [tempId],
+  );
+  await admin.query('delete from auth.users where id = $1', [tempId]);
+
+  const { rows } = await admin.query('select 1 from reprises where user_id = $1', [
+    tempId,
+  ]);
+  assert.deepEqual(rows, []);
+});
+
+test('season_runtimes permite leitura autenticada, bloqueia escrita e valida números', async () => {
+  await admin.query(
+    `insert into season_runtimes (tmdb_id, season_number, minutos, episodios_com_duracao, episodios)
+     values (99, 1, 420, 8, 8)`,
+  );
+
+  const lidas = await como(
+    'membro',
+    'select tmdb_id, season_number, minutos, episodios_com_duracao, episodios from season_runtimes',
+  );
+  assert.deepEqual(lidas, [
+    {
+      tmdb_id: 99,
+      season_number: 1,
+      minutos: 420,
+      episodios_com_duracao: 8,
+      episodios: 8,
+    },
+  ]);
+
+  await assert.rejects(como(null, 'select * from season_runtimes'), NEGADO);
+
+  for (const nome of [null, 'membro', 'diretor']) {
+    await assert.rejects(
+      como(
+        nome,
+        `insert into season_runtimes (tmdb_id, season_number, minutos, episodios_com_duracao, episodios)
+         values (100, 1, 100, 2, 2)`,
+      ),
+      NEGADO,
+    );
+    await assert.rejects(
+      como(nome, 'update season_runtimes set minutos = 0 where tmdb_id = 99'),
+      NEGADO,
+    );
+    await assert.rejects(
+      como(nome, 'delete from season_runtimes where tmdb_id = 99'),
+      NEGADO,
+    );
+  }
+
+  await assert.rejects(
+    admin.query(
+      `insert into season_runtimes (tmdb_id, season_number, minutos, episodios_com_duracao, episodios)
+       values (101, 1, -1, 0, 0)`,
+    ),
+    CHECK_VIOLADO,
+  );
+  await assert.rejects(
+    admin.query(
+      `insert into season_runtimes (tmdb_id, season_number, minutos, episodios_com_duracao, episodios)
+       values (101, 0, 100, 2, 2)`,
+    ),
+    CHECK_VIOLADO,
+  );
+  await assert.rejects(
+    admin.query(
+      `insert into season_runtimes (tmdb_id, season_number, minutos, episodios_com_duracao, episodios)
+       values (101, 1, 100, 5, 4)`,
+    ),
+    CHECK_VIOLADO,
+  );
 });

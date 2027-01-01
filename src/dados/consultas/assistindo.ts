@@ -106,11 +106,11 @@ export function useAssistindoAgora() {
 export async function garantirTitulo({ mediaType, tmdbId }: TituloAlvo) {
   const { data } = await supabase
     .from('titles')
-    .select('tmdb_id')
+    .select('tmdb_id, details')
     .eq('media_type', mediaType)
     .eq('tmdb_id', tmdbId)
     .maybeSingle();
-  if (data) {
+  if (data && (mediaType !== 'tv' || lerTemporadas(data.details).length > 0)) {
     return;
   }
   const { error } = await supabase.functions.invoke('tmdb', {
