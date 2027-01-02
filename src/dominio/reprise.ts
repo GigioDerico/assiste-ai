@@ -564,7 +564,34 @@ export function formatarTempoReprise(
   return `${tempo.horas}h ${pad2(tempo.minutosRestantes)}`;
 }
 
-/** Identifica dias do período com mais de `limite` (padrão 8) registros marcados de uma vez. */
+/**
+ * Remove a entrada geral de uma série (`seasonNumber === null`) quando a mesma série
+ * já possui temporada(s) registradas no mesmo conjunto, para que dar nota à série
+ * e à temporada conte como 1 (e não 2).
+ */
+export function deduplicarEntradasSerie<
+  T extends { mediaType: 'movie' | 'tv'; tmdbId: number; seasonNumber: number | null },
+>(entradas: readonly T[]): T[] {
+  const seriesComTemporada = new Set<number>();
+  for (const entrada of entradas) {
+    if (entrada.mediaType === 'tv' && entrada.seasonNumber !== null) {
+      seriesComTemporada.add(entrada.tmdbId);
+    }
+  }
+  if (seriesComTemporada.size === 0) {
+    return [...entradas];
+  }
+  return entradas.filter(
+    (entrada) =>
+      !(
+        entrada.mediaType === 'tv' &&
+        entrada.seasonNumber === null &&
+        seriesComTemporada.has(entrada.tmdbId)
+      ),
+  );
+}
+
+/** Identifica dias do período com mais de `limite` (padrão 2) registros marcados de uma vez. */
 export function detectarDiasEmLote(
   entradas: readonly EntradaReprise[],
   periodo: PeriodoReprise,
@@ -586,14 +613,15 @@ export function detectarDiasEmLote(
 
   const lotes: DiaEmLote[] = [];
   for (const [data, itens] of porDia.entries()) {
-    if (itens.length <= limite) {
+    const efetivos = deduplicarEntradasSerie(itens);
+    if (efetivos.length <= limite) {
       continue;
     }
     lotes.push({
       data,
-      total: itens.length,
+      total: efetivos.length,
       ids: itens.map((item) => item.id),
-      amostra: itens.slice(0, 3).map((item) => ({
+      amostra: efetivos.slice(0, 3).map((item) => ({
         id: item.id,
         title: item.title,
         posterPath: item.posterPath,
@@ -858,11 +886,32 @@ export function calcularReprise(
     quadrosPelicula,
   };
 
-  // O melhor e Os 5 melhores (cada registro avaliado concorre sozinho)
+  // Entradas usadas para contagem (remove duplicata série inteira + temporada da mesma série)
+  const entradasContagem = deduplicarEntradasSerie(consideradas);
+
+  // O melhor e Os 5 melhores: evita duplicar série inteira e temporada avaliada da mesma série
+  const seriesComTemporadaAvaliada = new Set<number>();
+  for (const entrada of consideradas) {
+    if (
+      entrada.mediaType === 'tv' &&
+      entrada.seasonNumber !== null &&
+      typeof entrada.score === 'number' &&
+      Number.isFinite(entrada.score)
+    ) {
+      seriesComTemporadaAvaliada.add(entrada.tmdbId);
+    }
+  }
+
   const avaliados: ItemAvaliadoReprise[] = consideradas
     .filter(
       (entrada): entrada is EntradaReprise & { score: number } =>
-        typeof entrada.score === 'number' && Number.isFinite(entrada.score),
+        typeof entrada.score === 'number' &&
+        Number.isFinite(entrada.score) &&
+        !(
+          entrada.mediaType === 'tv' &&
+          entrada.seasonNumber === null &&
+          seriesComTemporadaAvaliada.has(entrada.tmdbId)
+        ),
     )
     .map((entrada) => ({
       id: entrada.id,
@@ -886,11 +935,11 @@ export function calcularReprise(
   const melhor = avaliados[0] ?? null;
   const top5 = avaliados.slice(0, 5);
 
-  // Mês a mês (somente para Reprise anual, contando por registro)
+  // Mês a mês (somente para Reprise anual, sem contar série inteira + temporada como 2)
   let meses: MesReprise[] = [];
   if (periodo.tipo === 'ano') {
     const contagens = Array.from({ length: 12 }, () => 0);
-    for (const entrada of consideradas) {
+    for (const entrada of entradasContagem) {
       const mes = Number.parseInt(entrada.watchedOn.slice(5, 7), 10);
       if (mes >= 1 && mes <= 12) {
         contagens[mes - 1] += 1;
@@ -940,8 +989,8 @@ export function calcularReprise(
     tipo: periodo.tipo,
     inicio: periodo.inicio,
     fim: periodo.fim,
-    totalRegistros: consideradas.length,
-    temMinimo: consideradas.length >= MINIMO_TITULOS_REPRISE[periodo.tipo],
+    totalRegistros: entradasContagem.length,
+    temMinimo: entradasContagem.length >= MINIMO_TITULOS_REPRISE[periodo.tipo],
     filmes: entradasFilmes.length,
     primeiroFilme,
     capasFilmes,

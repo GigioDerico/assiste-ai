@@ -5,6 +5,7 @@ import {
   criarPeriodoReprise,
   dataAberturaPeriodo,
   dataEmSaoPaulo,
+  deduplicarEntradasSerie,
   formatarTempoReprise,
   MINIMO_TITULOS_REPRISE,
   periodoJaFechou,
@@ -229,19 +230,28 @@ async function verificarPeriodoElegivel(
     };
   }
 
-  // 2) Se ainda não foi gerada, verifica se há registros suficientes no período.
-  const { count, error: erroContagem } = await supabase
+  // 2) Se ainda não foi gerada, verifica se há registros suficientes no período
+  //    (sem contar série inteira + temporada da mesma série como 2).
+  const { data: linhas, error: erroContagem } = await supabase
     .from('watch_entries')
-    .select('id', { count: 'exact', head: true })
+    .select('media_type, tmdb_id, season_number')
     .eq('user_id', userId)
     .gte('watched_on', periodo.inicio)
     .lte('watched_on', periodo.fim);
 
-  if (erroContagem || typeof count !== 'number') {
+  if (erroContagem || !Array.isArray(linhas)) {
     return null;
   }
 
-  if (count < MINIMO_TITULOS_REPRISE[periodo.tipo]) {
+  const totalEfetivo = deduplicarEntradasSerie(
+    linhas.map((l) => ({
+      mediaType: l.media_type === 'tv' ? ('tv' as const) : ('movie' as const),
+      tmdbId: l.tmdb_id,
+      seasonNumber: l.season_number,
+    })),
+  ).length;
+
+  if (totalEfetivo < MINIMO_TITULOS_REPRISE[periodo.tipo]) {
     return null;
   }
 
@@ -278,10 +288,14 @@ export function useChamadaRepriseBilheteria() {
   });
 }
 
+interface EntradaSimplesPeriodo {
+  mediaType: 'movie' | 'tv';
+  tmdbId: number;
+  seasonNumber: number | null;
+}
+
 interface AcumuladorPeriodo {
-  filmes: number;
-  seriesIds: Set<number>;
-  totalRegistros: number;
+  entradas: EntradaSimplesPeriodo[];
 }
 
 function acumular(
@@ -289,18 +303,36 @@ function acumular(
   chave: string,
   mediaType: string,
   tmdbId: number,
+  seasonNumber: number | null,
 ) {
   let acc = mapa.get(chave);
   if (!acc) {
-    acc = { filmes: 0, seriesIds: new Set(), totalRegistros: 0 };
+    acc = { entradas: [] };
     mapa.set(chave, acc);
   }
-  acc.totalRegistros += 1;
-  if (mediaType === 'movie') {
-    acc.filmes += 1;
-  } else if (mediaType === 'tv') {
-    acc.seriesIds.add(tmdbId);
+  acc.entradas.push({
+    mediaType: mediaType === 'tv' ? 'tv' : 'movie',
+    tmdbId,
+    seasonNumber,
+  });
+}
+
+function resumirAcumulador(acc: AcumuladorPeriodo): {
+  filmes: number;
+  series: number;
+  totalRegistros: number;
+} {
+  const efetivas = deduplicarEntradasSerie(acc.entradas);
+  let filmes = 0;
+  const seriesIds = new Set<number>();
+  for (const e of efetivas) {
+    if (e.mediaType === 'movie') {
+      filmes += 1;
+    } else {
+      seriesIds.add(e.tmdbId);
+    }
   }
+  return { filmes, series: seriesIds.size, totalRegistros: efetivas.length };
 }
 
 /** Monta a coleção "Suas reprises" da Carteirinha a partir das reprises salvas e dos assistidos. */
@@ -333,7 +365,7 @@ export function useColecaoReprises() {
           .order('inicio', { ascending: false }),
         supabase
           .from('watch_entries')
-          .select('media_type, tmdb_id, watched_on')
+          .select('media_type, tmdb_id, season_number, watched_on')
           .eq('user_id', userId),
       ]);
 
@@ -361,8 +393,20 @@ export function useColecaoReprises() {
 
           const inicioMes = `${ano}-${String(mes).padStart(2, '0')}-01`;
           const inicioAno = `${ano}-01-01`;
-          acumular(acumuladorMes, inicioMes, row.media_type, row.tmdb_id);
-          acumular(acumuladorAno, inicioAno, row.media_type, row.tmdb_id);
+          acumular(
+            acumuladorMes,
+            inicioMes,
+            row.media_type,
+            row.tmdb_id,
+            row.season_number ?? null,
+          );
+          acumular(
+            acumuladorAno,
+            inicioAno,
+            row.media_type,
+            row.tmdb_id,
+            row.season_number ?? null,
+          );
         }
       }
 
@@ -400,16 +444,17 @@ export function useColecaoReprises() {
         }
 
         const acc = acumuladorAno.get(periodo.inicio);
-        if (!acc || acc.totalRegistros === 0) continue;
+        if (!acc || acc.entradas.length === 0) continue;
+        const resumo = resumirAcumulador(acc);
         anos.push({
           periodo,
           estado:
-            acc.totalRegistros >= MINIMO_TITULOS_REPRISE.ano
+            resumo.totalRegistros >= MINIMO_TITULOS_REPRISE.ano
               ? 'disponivel'
               : 'abaixo_minimo',
-          filmes: acc.filmes,
-          series: acc.seriesIds.size,
-          totalRegistros: acc.totalRegistros,
+          filmes: resumo.filmes,
+          series: resumo.series,
+          totalRegistros: resumo.totalRegistros,
           totalCenas: 9,
           tempoTexto: null,
           salva: false,
@@ -451,16 +496,17 @@ export function useColecaoReprises() {
         }
 
         const acc = acumuladorMes.get(periodo.inicio);
-        if (!acc || acc.totalRegistros === 0) continue;
+        if (!acc || acc.entradas.length === 0) continue;
+        const resumo = resumirAcumulador(acc);
         meses.push({
           periodo,
           estado:
-            acc.totalRegistros >= MINIMO_TITULOS_REPRISE.mes
+            resumo.totalRegistros >= MINIMO_TITULOS_REPRISE.mes
               ? 'disponivel'
               : 'abaixo_minimo',
-          filmes: acc.filmes,
-          series: acc.seriesIds.size,
-          totalRegistros: acc.totalRegistros,
+          filmes: resumo.filmes,
+          series: resumo.series,
+          totalRegistros: resumo.totalRegistros,
           totalCenas: 6,
           tempoTexto: null,
           salva: false,

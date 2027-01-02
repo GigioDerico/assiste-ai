@@ -1,12 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   type TextStyle,
@@ -17,7 +15,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { Botao } from '../../src/componentes/Botao';
-import { CampoDataBr } from '../../src/componentes/CampoDataBr';
 import { CarimboVisto } from '../../src/componentes/CarimboVisto';
 import { CardPoster } from '../../src/componentes/CardPoster';
 import { FolhaEpisodio } from '../../src/componentes/FolhaEpisodio';
@@ -28,6 +25,12 @@ import {
   MOSTRAR_FAIXA_EM_CARTAZ,
 } from '../../src/componentes/FaixaEmCartaz';
 import { IconeOlho, IconeVoltar } from '../../src/componentes/Icones';
+import {
+  ModalGenerosBusca,
+  ModalMaisFiltrosBusca,
+  ModalOrdenacaoBusca,
+  ModalStreamingBusca,
+} from '../../src/componentes/ModaisFiltrosBusca';
 import { ModalClassificarRapido } from '../../src/componentes/ModalClassificarRapido';
 import { PicoteVertical } from '../../src/componentes/Picote';
 import { Poster } from '../../src/componentes/Poster';
@@ -49,13 +52,35 @@ import {
   type ItemBusca,
 } from '../../src/dominio/busca';
 import {
-  construirResumoFiltrosBusca,
+  aplicarFiltroMeuStatus,
+  construirResumoFiltrosAvancados,
+  contarFiltrosAvancadosAtivos,
+  ESTADO_FILTROS_INICIAL,
+  FILTROS_DURACAO_FILME,
+  FILTROS_IDIOMA_ORIGEM,
+  FILTROS_MEU_STATUS,
+  FILTROS_NOTA_PUBLICA,
+  FILTROS_STATUS_SERIE,
+  formatarRotuloStreamings,
+  obterStreamingsSelecionados,
+  ORDENACOES_BUSCA,
+  rotuloOpcao,
+  SITUACOES_LANCAMENTO,
+  temAlgumFiltroAtivo,
+  type EstadoFiltrosBusca,
+  type FiltroDuracaoFilme,
+  type FiltroIdiomaOrigem,
+  type FiltroMeuStatus,
+  type FiltroNotaPublica,
+  type FiltroStatusSerie,
+  type ModoGeneros,
+  type OrdenacaoBusca,
+  type SituacaoLancamento,
+} from '../../src/dominio/filtrosBusca';
+import {
   formatarRotuloGenerosSelecionados,
   formatarRotuloPeriodo,
-  GENEROS_UNIFICADOS,
   obterGenerosSelecionados,
-  PERIODOS_LANCAMENTO,
-  type PeriodoLancamentoId,
   resolverIntervaloPeriodo,
 } from '../../src/dominio/generos';
 import { resolverEstadoTitulo } from '../../src/dominio/listas';
@@ -94,8 +119,17 @@ type BuscaAtiva =
   | {
       tipo: 'filtros';
       filter: FiltroBusca;
+      situacao: SituacaoLancamento;
       generosIds: string[];
-      melhoresAvaliados: boolean;
+      generosExcluidosIds: string[];
+      modoGeneros: ModoGeneros;
+      streamingIds: number[];
+      ordenacao: OrdenacaoBusca;
+      notaPublica: FiltroNotaPublica;
+      meuStatus: FiltroMeuStatus;
+      idioma: FiltroIdiomaOrigem;
+      duracaoFilme: FiltroDuracaoFilme;
+      statusSerie: FiltroStatusSerie;
       dateFrom: string | null;
       dateTo: string | null;
       rotuloPeriodo: string | null;
@@ -296,16 +330,12 @@ export default function BuscaScreen() {
   const [modoBusca, setModoBusca] = useState(false);
   const [termo, setTermo] = useState('');
   const [buscaFocada, setBuscaFocada] = useState(false);
-  const [filtroTipo, setFiltroTipo] = useState<FiltroBusca>('all');
-  const [generosSelecionados, setGenerosSelecionados] = useState<string[]>([]);
-  const [melhoresAvaliados, setMelhoresAvaliados] = useState(false);
-  const [periodoLancamento, setPeriodoLancamento] =
-    useState<PeriodoLancamentoId>('qualquer');
-  const [dataDeIso, setDataDeIso] = useState('');
-  const [dataAteIso, setDataAteIso] = useState('');
+  const [filtros, setFiltros] = useState<EstadoFiltrosBusca>(ESTADO_FILTROS_INICIAL);
   const [chaveResetDatas, setChaveResetDatas] = useState(0);
   const [modalGeneroAberto, setModalGeneroAberto] = useState(false);
-  const [modalPeriodoAberto, setModalPeriodoAberto] = useState(false);
+  const [modalStreamingAberto, setModalStreamingAberto] = useState(false);
+  const [modalOrdenacaoAberto, setModalOrdenacaoAberto] = useState(false);
+  const [modalMaisFiltrosAberto, setModalMaisFiltrosAberto] = useState(false);
   const [buscaAtiva, setBuscaAtiva] = useState<BuscaAtiva | null>(null);
 
   const [resultadosAcumulados, setResultadosAcumulados] = useState<ItemBusca[]>([]);
@@ -327,8 +357,16 @@ export default function BuscaScreen() {
     buscaAtiva?.tipo === 'filtros'
       ? {
           filter: buscaAtiva.filter,
+          situacao: buscaAtiva.situacao,
           generosIds: buscaAtiva.generosIds,
-          melhoresAvaliados: buscaAtiva.melhoresAvaliados,
+          generosExcluidosIds: buscaAtiva.generosExcluidosIds,
+          modoGeneros: buscaAtiva.modoGeneros,
+          streamingIds: buscaAtiva.streamingIds,
+          ordenacao: buscaAtiva.ordenacao,
+          notaPublica: buscaAtiva.notaPublica,
+          idioma: buscaAtiva.idioma,
+          duracaoFilme: buscaAtiva.duracaoFilme,
+          statusSerie: buscaAtiva.statusSerie,
           dateFrom: buscaAtiva.dateFrom,
           dateTo: buscaAtiva.dateTo,
           page: buscaAtiva.page,
@@ -354,7 +392,25 @@ export default function BuscaScreen() {
       return `nome:${buscaAtiva.termo}:${buscaAtiva.page}`;
     }
     const generos = [...buscaAtiva.generosIds].sort().join(',');
-    return `filtros:${buscaAtiva.filter}:${generos}:${buscaAtiva.melhoresAvaliados}:${buscaAtiva.dateFrom ?? ''}:${buscaAtiva.dateTo ?? ''}:${buscaAtiva.page}`;
+    const excluidos = [...buscaAtiva.generosExcluidosIds].sort().join(',');
+    const streamings = [...buscaAtiva.streamingIds].sort((a, b) => a - b).join(',');
+    return [
+      'filtros',
+      buscaAtiva.filter,
+      buscaAtiva.situacao,
+      generos,
+      excluidos,
+      buscaAtiva.modoGeneros,
+      streamings,
+      buscaAtiva.ordenacao,
+      buscaAtiva.notaPublica,
+      buscaAtiva.idioma,
+      buscaAtiva.duracaoFilme,
+      buscaAtiva.statusSerie,
+      buscaAtiva.dateFrom ?? '',
+      buscaAtiva.dateTo ?? '',
+      buscaAtiva.page,
+    ].join(':');
   }, [buscaAtiva]);
 
   // Acumula resultados durante o render (padrão "ajustar estado ao mudar dados").
@@ -408,26 +464,49 @@ export default function BuscaScreen() {
     setModoBusca(true);
   }
 
+  function selecionarTipoFiltro(novoTipo: FiltroBusca) {
+    setFiltros((atual) => ({
+      ...atual,
+      filter: novoTipo,
+      situacao:
+        novoTipo === 'tv' && atual.situacao === 'nos_cinemas'
+          ? 'qualquer'
+          : atual.situacao,
+      duracaoFilme: novoTipo === 'tv' ? 'qualquer' : atual.duracaoFilme,
+      statusSerie: novoTipo === 'movie' ? 'qualquer' : atual.statusSerie,
+    }));
+  }
+
   function submeterBuscaComFiltros() {
     setUltimaChaveAcumulada(null);
     setResultadosAcumulados([]);
     setTotalPaginasBusca(1);
     setModoBusca(true);
 
-    const intervalo =
-      filtroTipo === 'person'
-        ? { dateFrom: null, dateTo: null }
-        : resolverIntervaloPeriodo(periodoLancamento, dataDeIso, dataAteIso);
-    const rotuloPeriodo =
-      filtroTipo === 'person'
-        ? null
-        : formatarRotuloPeriodo(periodoLancamento, dataDeIso, dataAteIso);
+    const ehPessoa = filtros.filter === 'person';
+    const intervalo = ehPessoa
+      ? { dateFrom: null, dateTo: null }
+      : resolverIntervaloPeriodo(filtros.periodo, filtros.dataDeIso, filtros.dataAteIso);
+    const rotuloPeriodo = ehPessoa
+      ? null
+      : formatarRotuloPeriodo(filtros.periodo, filtros.dataDeIso, filtros.dataAteIso);
 
     setBuscaAtiva({
       tipo: 'filtros',
-      filter: filtroTipo,
-      generosIds: filtroTipo === 'person' ? [] : [...generosSelecionados],
-      melhoresAvaliados: filtroTipo === 'person' ? false : melhoresAvaliados,
+      filter: filtros.filter,
+      situacao: ehPessoa ? 'qualquer' : filtros.situacao,
+      generosIds: ehPessoa ? [] : [...filtros.generosIds],
+      generosExcluidosIds: ehPessoa ? [] : [...filtros.generosExcluidosIds],
+      modoGeneros: ehPessoa ? 'all' : filtros.modoGeneros,
+      streamingIds: ehPessoa ? [] : [...filtros.streamingIds],
+      ordenacao: ehPessoa ? 'popularidade' : filtros.ordenacao,
+      notaPublica: ehPessoa ? 'qualquer' : filtros.notaPublica,
+      meuStatus: ehPessoa ? 'todos' : filtros.meuStatus,
+      idioma: ehPessoa ? 'qualquer' : filtros.idioma,
+      duracaoFilme:
+        ehPessoa || filtros.filter === 'tv' ? 'qualquer' : filtros.duracaoFilme,
+      statusSerie:
+        ehPessoa || filtros.filter === 'movie' ? 'qualquer' : filtros.statusSerie,
       dateFrom: intervalo.dateFrom,
       dateTo: intervalo.dateTo,
       rotuloPeriodo,
@@ -436,9 +515,33 @@ export default function BuscaScreen() {
   }
 
   function limparPeriodo() {
-    setPeriodoLancamento('qualquer');
-    setDataDeIso('');
-    setDataAteIso('');
+    setFiltros((atual) => ({
+      ...atual,
+      periodo: 'qualquer',
+      dataDeIso: '',
+      dataAteIso: '',
+    }));
+    setChaveResetDatas((n) => n + 1);
+  }
+
+  function limparFiltrosAvancados() {
+    setFiltros((atual) => ({
+      ...atual,
+      periodo: 'qualquer',
+      dataDeIso: '',
+      dataAteIso: '',
+      notaPublica: 'qualquer',
+      meuStatus: 'todos',
+      idioma: 'qualquer',
+      duracaoFilme: 'qualquer',
+      statusSerie: 'qualquer',
+      generosExcluidosIds: [],
+    }));
+    setChaveResetDatas((n) => n + 1);
+  }
+
+  function limparTodosFiltros() {
+    setFiltros(ESTADO_FILTROS_INICIAL);
     setChaveResetDatas((n) => n + 1);
   }
 
@@ -462,9 +565,36 @@ export default function BuscaScreen() {
   }
 
   function alternarGenero(id: string) {
-    setGenerosSelecionados((atual) =>
-      atual.includes(id) ? atual.filter((item) => item !== id) : [...atual, id],
-    );
+    setFiltros((atual) => {
+      const jaMarcado = atual.generosIds.includes(id);
+      const proximosIncluidos = jaMarcado
+        ? atual.generosIds.filter((item) => item !== id)
+        : [...atual.generosIds, id];
+      return {
+        ...atual,
+        generosIds: proximosIncluidos,
+        generosExcluidosIds: atual.generosExcluidosIds.filter((item) => item !== id),
+        modoGeneros: proximosIncluidos.length <= 1 ? 'all' : atual.modoGeneros,
+      };
+    });
+  }
+
+  function alternarGeneroExcluido(id: string) {
+    setFiltros((atual) => ({
+      ...atual,
+      generosExcluidosIds: atual.generosExcluidosIds.includes(id)
+        ? atual.generosExcluidosIds.filter((item) => item !== id)
+        : [...atual.generosExcluidosIds, id],
+    }));
+  }
+
+  function alternarStreaming(id: number) {
+    setFiltros((atual) => ({
+      ...atual,
+      streamingIds: atual.streamingIds.includes(id)
+        ? atual.streamingIds.filter((item) => item !== id)
+        : [...atual.streamingIds, id],
+    }));
   }
 
   async function carregarMaisCategoria(categoria: CategoriaFeed) {
@@ -1147,12 +1277,21 @@ export default function BuscaScreen() {
 
     const tituloResultado =
       buscaAtiva.tipo === 'filtros'
-        ? construirResumoFiltrosBusca(
-            buscaAtiva.filter,
-            buscaAtiva.generosIds,
-            buscaAtiva.melhoresAvaliados,
-            buscaAtiva.rotuloPeriodo,
-          )
+        ? construirResumoFiltrosAvancados({
+            filter: buscaAtiva.filter,
+            situacao: buscaAtiva.situacao,
+            generosIds: buscaAtiva.generosIds,
+            generosExcluidosIds: buscaAtiva.generosExcluidosIds,
+            modoGeneros: buscaAtiva.modoGeneros,
+            streamingIds: buscaAtiva.streamingIds,
+            ordenacao: buscaAtiva.ordenacao,
+            rotuloPeriodo: buscaAtiva.rotuloPeriodo,
+            notaPublica: buscaAtiva.notaPublica,
+            meuStatus: buscaAtiva.meuStatus,
+            idioma: buscaAtiva.idioma,
+            duracaoFilme: buscaAtiva.duracaoFilme,
+            statusSerie: buscaAtiva.statusSerie,
+          })
         : `Resultados para “${buscaAtiva.termo}”`;
 
     const carregandoInicial =
@@ -1160,8 +1299,20 @@ export default function BuscaScreen() {
       (consultaAtiva.isLoading || consultaAtiva.isPending) &&
       resultadosAcumulados.length === 0;
 
-    const pessoas = resultadosAcumulados.filter((item) => item.kind === 'person');
-    const titulos = resultadosAcumulados.filter((item) => item.kind !== 'person');
+    const resultadosVisiveis =
+      buscaAtiva.tipo === 'filtros'
+        ? aplicarFiltroMeuStatus(
+            resultadosAcumulados,
+            buscaAtiva.meuStatus,
+            estadoTitulos.mapaEstados,
+          )
+        : resultadosAcumulados;
+
+    const ocultadosPeloFiltroPessoal =
+      resultadosAcumulados.length > 0 && resultadosVisiveis.length === 0;
+
+    const pessoas = resultadosVisiveis.filter((item) => item.kind === 'person');
+    const titulos = resultadosVisiveis.filter((item) => item.kind !== 'person');
     const temProximaPagina = buscaAtiva.page < totalPaginasBusca;
 
     return (
@@ -1234,7 +1385,7 @@ export default function BuscaScreen() {
               }}
             />
           </View>
-        ) : resultadosAcumulados.length === 0 ? (
+        ) : resultadosVisiveis.length === 0 ? (
           <View style={estilos.estadoCentral}>
             <Text
               style={[
@@ -1242,10 +1393,20 @@ export default function BuscaScreen() {
                 { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
               ]}
             >
-              {buscaAtiva.tipo === 'filtros'
-                ? 'Nenhum título com esses filtros. Tente outro gênero ou o tipo Tudo.'
-                : 'Nenhum resultado encontrado'}
+              {ocultadosPeloFiltroPessoal
+                ? 'Todos os títulos desta página foram ocultados pelo seu filtro pessoal.'
+                : buscaAtiva.tipo === 'filtros'
+                  ? 'Nenhum título com esses filtros. Tente ajustar a combinação ou limpar filtros.'
+                  : 'Nenhum resultado encontrado'}
             </Text>
+            {ocultadosPeloFiltroPessoal && temProximaPagina ? (
+              <Botao
+                titulo={consultaAtiva.isFetching ? 'Carregando...' : 'Carregar mais'}
+                variante="secundario"
+                desabilitado={consultaAtiva.isFetching}
+                onPress={carregarProximaPaginaBusca}
+              />
+            ) : null}
           </View>
         ) : (
           <View style={estilos.resultadosListaContainer}>
@@ -1311,8 +1472,141 @@ export default function BuscaScreen() {
   }
 
   function renderizarModoBusca() {
-    const filtrosDesabilitados = filtroTipo === 'person';
-    const rotuloGenero = formatarRotuloGenerosSelecionados(generosSelecionados);
+    const filtrosDesabilitados = filtros.filter === 'person';
+    const rotuloGenero = formatarRotuloGenerosSelecionados(filtros.generosIds);
+    const rotuloStreaming = formatarRotuloStreamings(filtros.streamingIds);
+    const rotuloOrdenacao = rotuloOpcao(ORDENACOES_BUSCA, filtros.ordenacao);
+    const qtdAvancados = contarFiltrosAvancadosAtivos(filtros);
+    const existeFiltroAtivo = temAlgumFiltroAtivo(filtros);
+
+    const tagsAtivas: {
+      chave: string;
+      rotulo: string;
+      labelRemover: string;
+      aoRemover: () => void;
+    }[] = [];
+
+    if (!filtrosDesabilitados) {
+      if (filtros.situacao !== 'qualquer') {
+        const r = rotuloOpcao(SITUACOES_LANCAMENTO, filtros.situacao);
+        tagsAtivas.push({
+          chave: `situacao-${filtros.situacao}`,
+          rotulo: r,
+          labelRemover: `Remover situação ${r}`,
+          aoRemover: () => setFiltros((a) => ({ ...a, situacao: 'qualquer' })),
+        });
+      }
+
+      for (const genero of obterGenerosSelecionados(filtros.generosIds)) {
+        tagsAtivas.push({
+          chave: `genero-${genero.id}`,
+          rotulo: genero.nome,
+          labelRemover: `Remover gênero ${genero.nome}`,
+          aoRemover: () => alternarGenero(genero.id),
+        });
+      }
+
+      if (filtros.generosIds.length > 1 && filtros.modoGeneros === 'any') {
+        tagsAtivas.push({
+          chave: 'modo-generos-any',
+          rotulo: 'Qualquer gênero (OU)',
+          labelRemover: 'Voltar combinação de gêneros para todos juntos',
+          aoRemover: () => setFiltros((a) => ({ ...a, modoGeneros: 'all' })),
+        });
+      }
+
+      for (const genero of obterGenerosSelecionados(filtros.generosExcluidosIds)) {
+        tagsAtivas.push({
+          chave: `excluir-genero-${genero.id}`,
+          rotulo: `Sem ${genero.nome}`,
+          labelRemover: `Remover exclusão de ${genero.nome}`,
+          aoRemover: () => alternarGeneroExcluido(genero.id),
+        });
+      }
+
+      for (const provedor of obterStreamingsSelecionados(filtros.streamingIds)) {
+        tagsAtivas.push({
+          chave: `streaming-${provedor.id}`,
+          rotulo: provedor.nome,
+          labelRemover: `Remover streaming ${provedor.nome}`,
+          aoRemover: () => alternarStreaming(provedor.id),
+        });
+      }
+
+      const intervaloPeriodo = resolverIntervaloPeriodo(
+        filtros.periodo,
+        filtros.dataDeIso,
+        filtros.dataAteIso,
+      );
+      const temPeriodoAtivo =
+        filtros.periodo !== 'qualquer' &&
+        (filtros.periodo !== 'personalizado' ||
+          intervaloPeriodo.dateFrom !== null ||
+          intervaloPeriodo.dateTo !== null);
+      if (temPeriodoAtivo) {
+        const rotuloPeriodo = formatarRotuloPeriodo(
+          filtros.periodo,
+          filtros.dataDeIso,
+          filtros.dataAteIso,
+        );
+        tagsAtivas.push({
+          chave: 'periodo',
+          rotulo: rotuloPeriodo,
+          labelRemover: 'Remover período',
+          aoRemover: limparPeriodo,
+        });
+      }
+
+      if (filtros.notaPublica !== 'qualquer') {
+        const r = rotuloOpcao(FILTROS_NOTA_PUBLICA, filtros.notaPublica);
+        tagsAtivas.push({
+          chave: `nota-${filtros.notaPublica}`,
+          rotulo: r,
+          labelRemover: `Remover filtro de nota ${r}`,
+          aoRemover: () => setFiltros((a) => ({ ...a, notaPublica: 'qualquer' })),
+        });
+      }
+
+      if (filtros.meuStatus !== 'todos') {
+        const r = rotuloOpcao(FILTROS_MEU_STATUS, filtros.meuStatus);
+        tagsAtivas.push({
+          chave: `meu-status-${filtros.meuStatus}`,
+          rotulo: r,
+          labelRemover: `Remover filtro ${r}`,
+          aoRemover: () => setFiltros((a) => ({ ...a, meuStatus: 'todos' })),
+        });
+      }
+
+      if (filtros.idioma !== 'qualquer') {
+        const r = rotuloOpcao(FILTROS_IDIOMA_ORIGEM, filtros.idioma);
+        tagsAtivas.push({
+          chave: `idioma-${filtros.idioma}`,
+          rotulo: r,
+          labelRemover: `Remover idioma ${r}`,
+          aoRemover: () => setFiltros((a) => ({ ...a, idioma: 'qualquer' })),
+        });
+      }
+
+      if (filtros.filter !== 'tv' && filtros.duracaoFilme !== 'qualquer') {
+        const r = rotuloOpcao(FILTROS_DURACAO_FILME, filtros.duracaoFilme);
+        tagsAtivas.push({
+          chave: `duracao-${filtros.duracaoFilme}`,
+          rotulo: r,
+          labelRemover: `Remover duração ${r}`,
+          aoRemover: () => setFiltros((a) => ({ ...a, duracaoFilme: 'qualquer' })),
+        });
+      }
+
+      if (filtros.filter !== 'movie' && filtros.statusSerie !== 'qualquer') {
+        const r = rotuloOpcao(FILTROS_STATUS_SERIE, filtros.statusSerie);
+        tagsAtivas.push({
+          chave: `status-serie-${filtros.statusSerie}`,
+          rotulo: r,
+          labelRemover: `Remover status da série ${r}`,
+          aoRemover: () => setFiltros((a) => ({ ...a, statusSerie: 'qualquer' })),
+        });
+      }
+    }
 
     return (
       <ScrollView
@@ -1475,14 +1769,37 @@ export default function BuscaScreen() {
             estiloSombraWeb(tema.extras.sombraRepousoCss),
           ]}
         >
-          <Text
-            style={[
-              estilos.tituloFiltros,
-              { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
-            ]}
-          >
-            Busca com filtros
-          </Text>
+          <View style={estilos.cabecalhoFiltros}>
+            <Text
+              style={[
+                estilos.tituloFiltros,
+                { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+              ]}
+            >
+              Busca com filtros
+            </Text>
+
+            {existeFiltroAtivo ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Limpar todos os filtros"
+                onPress={limparTodosFiltros}
+                style={({ pressed }) => [
+                  estilos.botaoLimparFiltros,
+                  pressed && estilos.cartaoPressionado,
+                ]}
+              >
+                <Text
+                  style={[
+                    estilos.textoLimparFiltros,
+                    { color: tema.cor.destaqueTexto, fontFamily: tema.fonte.textoSemi },
+                  ]}
+                >
+                  Limpar filtros
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
 
           <View style={estilos.linhaControlesFiltros}>
             <View
@@ -1496,13 +1813,13 @@ export default function BuscaScreen() {
               ]}
             >
               {FILTROS.map((opcao) => {
-                const ativo = filtroTipo === opcao.id;
+                const ativo = filtros.filter === opcao.id;
                 return (
                   <Pressable
                     key={opcao.id}
                     accessibilityRole="button"
                     accessibilityState={{ selected: ativo }}
-                    onPress={() => setFiltroTipo(opcao.id)}
+                    onPress={() => selecionarTipoFiltro(opcao.id)}
                     style={[
                       estilos.chipSegmentado,
                       {
@@ -1527,6 +1844,62 @@ export default function BuscaScreen() {
               })}
             </View>
 
+            <View
+              style={[
+                estilos.segmentadoTipo,
+                {
+                  borderColor: tema.cor.borda,
+                  backgroundColor: tema.cor.fundo,
+                  borderRadius: tema.raio.botao,
+                  opacity: filtrosDesabilitados ? 0.45 : 1,
+                },
+              ]}
+            >
+              {SITUACOES_LANCAMENTO.map((opcao) => {
+                const ativo = filtros.situacao === opcao.id;
+                const opcaoDesabilitada =
+                  filtrosDesabilitados ||
+                  (filtros.filter === 'tv' && opcao.id === 'nos_cinemas');
+                return (
+                  <Pressable
+                    key={opcao.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Situação: ${opcao.rotulo}`}
+                    accessibilityState={{
+                      selected: ativo,
+                      disabled: opcaoDesabilitada,
+                    }}
+                    disabled={opcaoDesabilitada}
+                    onPress={() =>
+                      setFiltros((atual) => ({ ...atual, situacao: opcao.id }))
+                    }
+                    style={[
+                      estilos.chipSegmentado,
+                      {
+                        borderRadius: tema.raio.botao,
+                        backgroundColor: ativo ? tema.cor.destaqueSuave : 'transparent',
+                        opacity: opcaoDesabilitada && !filtrosDesabilitados ? 0.4 : 1,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        estilos.chipSegmentadoTexto,
+                        {
+                          color: ativo ? tema.cor.sobreDestaqueSuave : tema.cor.texto,
+                          fontFamily: tema.fonte.textoSemi,
+                        },
+                      ]}
+                    >
+                      {opcao.rotulo}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          <View style={estilos.linhaControlesFiltros}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Selecionar gênero: ${rotuloGenero}`}
@@ -1564,78 +1937,116 @@ export default function BuscaScreen() {
               <Text style={{ color: tema.cor.textoSuave, fontSize: 12 }}>▾</Text>
             </Pressable>
 
-            {(() => {
-              const rotuloPeriodo = formatarRotuloPeriodo(
-                periodoLancamento,
-                dataDeIso,
-                dataAteIso,
-              );
-              return (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Selecionar período: ${rotuloPeriodo}`}
-                  accessibilityState={{ disabled: filtrosDesabilitados }}
-                  disabled={filtrosDesabilitados}
-                  onPress={() => setModalPeriodoAberto(true)}
-                  style={({ pressed }) => [
-                    estilos.botaoGeneroDropdown,
-                    {
-                      backgroundColor: tema.cor.fundo,
-                      borderColor: tema.cor.borda,
-                      borderRadius: tema.raio.botao,
-                      opacity: filtrosDesabilitados ? 0.45 : 1,
-                    },
-                    pressed && !filtrosDesabilitados && estilos.cartaoPressionado,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      estilos.rotuloGeneroPrefixo,
-                      { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
-                    ]}
-                  >
-                    Período
-                  </Text>
-                  <Text
-                    numberOfLines={1}
-                    style={[
-                      estilos.rotuloGeneroValor,
-                      { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
-                    ]}
-                  >
-                    {rotuloPeriodo}
-                  </Text>
-                  <Text style={{ color: tema.cor.textoSuave, fontSize: 12 }}>▾</Text>
-                </Pressable>
-              );
-            })()}
-
-            <View
-              style={[
-                estilos.grupoSwitchAvaliados,
-                { opacity: filtrosDesabilitados ? 0.45 : 1 },
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Selecionar streaming: ${rotuloStreaming}`}
+              accessibilityState={{ disabled: filtrosDesabilitados }}
+              disabled={filtrosDesabilitados}
+              onPress={() => setModalStreamingAberto(true)}
+              style={({ pressed }) => [
+                estilos.botaoGeneroDropdown,
+                {
+                  backgroundColor: tema.cor.fundo,
+                  borderColor: tema.cor.borda,
+                  borderRadius: tema.raio.botao,
+                  opacity: filtrosDesabilitados ? 0.45 : 1,
+                },
+                pressed && !filtrosDesabilitados && estilos.cartaoPressionado,
               ]}
             >
-              <Switch
-                accessibilityLabel="Melhores avaliados"
-                disabled={filtrosDesabilitados}
-                value={melhoresAvaliados}
-                onValueChange={setMelhoresAvaliados}
-                trackColor={{
-                  false: tema.cor.rebaixada,
-                  true: tema.cor.destaque,
-                }}
-                thumbColor={tema.cor.superficie}
-              />
               <Text
                 style={[
-                  estilos.rotuloSwitch,
-                  { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
+                  estilos.rotuloGeneroPrefixo,
+                  { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
                 ]}
               >
-                Melhores avaliados
+                Streaming
               </Text>
-            </View>
+              <Text
+                numberOfLines={1}
+                style={[
+                  estilos.rotuloGeneroValor,
+                  { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+                ]}
+              >
+                {rotuloStreaming}
+              </Text>
+              <Text style={{ color: tema.cor.textoSuave, fontSize: 12 }}>▾</Text>
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Ordenar por: ${rotuloOrdenacao}`}
+              accessibilityState={{ disabled: filtrosDesabilitados }}
+              disabled={filtrosDesabilitados}
+              onPress={() => setModalOrdenacaoAberto(true)}
+              style={({ pressed }) => [
+                estilos.botaoGeneroDropdown,
+                {
+                  backgroundColor: tema.cor.fundo,
+                  borderColor: tema.cor.borda,
+                  borderRadius: tema.raio.botao,
+                  opacity: filtrosDesabilitados ? 0.45 : 1,
+                },
+                pressed && !filtrosDesabilitados && estilos.cartaoPressionado,
+              ]}
+            >
+              <Text
+                style={[
+                  estilos.rotuloGeneroPrefixo,
+                  { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                ]}
+              >
+                Ordenar
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={[
+                  estilos.rotuloGeneroValor,
+                  { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
+                ]}
+              >
+                {rotuloOrdenacao}
+              </Text>
+              <Text style={{ color: tema.cor.textoSuave, fontSize: 12 }}>▾</Text>
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                qtdAvancados > 0
+                  ? `Mais filtros (${qtdAvancados} ativos)`
+                  : 'Mais filtros'
+              }
+              accessibilityState={{ disabled: filtrosDesabilitados }}
+              disabled={filtrosDesabilitados}
+              onPress={() => setModalMaisFiltrosAberto(true)}
+              style={({ pressed }) => [
+                estilos.botaoGeneroDropdown,
+                {
+                  backgroundColor:
+                    qtdAvancados > 0 ? tema.cor.destaqueSuave : tema.cor.fundo,
+                  borderColor: qtdAvancados > 0 ? tema.cor.destaque : tema.cor.borda,
+                  borderRadius: tema.raio.botao,
+                  opacity: filtrosDesabilitados ? 0.45 : 1,
+                },
+                pressed && !filtrosDesabilitados && estilos.cartaoPressionado,
+              ]}
+            >
+              <Text
+                numberOfLines={1}
+                style={[
+                  estilos.rotuloGeneroValor,
+                  {
+                    color:
+                      qtdAvancados > 0 ? tema.cor.sobreDestaqueSuave : tema.cor.texto,
+                    fontFamily: tema.fonte.textoNegrito,
+                  },
+                ]}
+              >
+                {qtdAvancados > 0 ? `Mais filtros (${qtdAvancados})` : 'Mais filtros'}
+              </Text>
+            </Pressable>
 
             <Pressable
               accessibilityRole="button"
@@ -1662,96 +2073,40 @@ export default function BuscaScreen() {
             </Pressable>
           </View>
 
-          {(() => {
-            const tagsGeneros = filtrosDesabilitados
-              ? []
-              : obterGenerosSelecionados(generosSelecionados);
-            const rotuloPeriodo = formatarRotuloPeriodo(
-              periodoLancamento,
-              dataDeIso,
-              dataAteIso,
-            );
-            const intervaloPeriodo = resolverIntervaloPeriodo(
-              periodoLancamento,
-              dataDeIso,
-              dataAteIso,
-            );
-            const temPeriodoAtivo =
-              !filtrosDesabilitados &&
-              periodoLancamento !== 'qualquer' &&
-              (periodoLancamento !== 'personalizado' ||
-                intervaloPeriodo.dateFrom !== null ||
-                intervaloPeriodo.dateTo !== null);
-
-            if (tagsGeneros.length === 0 && !temPeriodoAtivo) {
-              return null;
-            }
-
-            return (
-              <View style={estilos.linhaTagsFiltros}>
-                {tagsGeneros.map((genero) => (
-                  <Pressable
-                    key={genero.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Remover gênero ${genero.nome}`}
-                    onPress={() => alternarGenero(genero.id)}
-                    style={({ pressed }) => [
-                      estilos.tagFiltroSelecionado,
+          {tagsAtivas.length > 0 ? (
+            <View style={estilos.linhaTagsFiltros}>
+              {tagsAtivas.map((tag) => (
+                <Pressable
+                  key={tag.chave}
+                  accessibilityRole="button"
+                  accessibilityLabel={tag.labelRemover}
+                  onPress={tag.aoRemover}
+                  style={({ pressed }) => [
+                    estilos.tagFiltroSelecionado,
+                    {
+                      backgroundColor: tema.cor.destaqueSuave,
+                      borderColor: tema.cor.destaque,
+                      borderRadius: tema.raio.botao,
+                    },
+                    pressed && estilos.cartaoPressionado,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      estilos.textoTagFiltro,
                       {
-                        backgroundColor: tema.cor.destaqueSuave,
-                        borderColor: tema.cor.destaque,
-                        borderRadius: tema.raio.botao,
+                        color: tema.cor.sobreDestaqueSuave,
+                        fontFamily: tema.fonte.textoSemi,
                       },
-                      pressed && estilos.cartaoPressionado,
                     ]}
                   >
-                    <Text
-                      style={[
-                        estilos.textoTagFiltro,
-                        {
-                          color: tema.cor.sobreDestaqueSuave,
-                          fontFamily: tema.fonte.textoSemi,
-                        },
-                      ]}
-                    >
-                      {genero.nome}
-                    </Text>
-                    <IconeLimpar cor={tema.cor.sobreDestaqueSuave} tamanho={12} />
-                  </Pressable>
-                ))}
-
-                {temPeriodoAtivo ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Remover período"
-                    onPress={limparPeriodo}
-                    style={({ pressed }) => [
-                      estilos.tagFiltroSelecionado,
-                      {
-                        backgroundColor: tema.cor.destaqueSuave,
-                        borderColor: tema.cor.destaque,
-                        borderRadius: tema.raio.botao,
-                      },
-                      pressed && estilos.cartaoPressionado,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        estilos.textoTagFiltro,
-                        {
-                          color: tema.cor.sobreDestaqueSuave,
-                          fontFamily: tema.fonte.textoSemi,
-                        },
-                      ]}
-                    >
-                      {rotuloPeriodo}
-                    </Text>
-                    <IconeLimpar cor={tema.cor.sobreDestaqueSuave} tamanho={12} />
-                  </Pressable>
-                ) : null}
-              </View>
-            );
-          })()}
+                    {tag.rotulo}
+                  </Text>
+                  <IconeLimpar cor={tema.cor.sobreDestaqueSuave} tamanho={12} />
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
 
           <Text
             style={[
@@ -1759,8 +2114,8 @@ export default function BuscaScreen() {
               { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
             ]}
           >
-            Escolha o tipo, os gêneros (pode marcar mais de um), o período e se quer os
-            melhores avaliados. Depois toque em Buscar.
+            Combine tipo, situação (nos cinemas ou em breve), gêneros, streaming e mais
+            filtros como nota, idioma, duração e seu histórico. Depois toque em Buscar.
           </Text>
         </View>
 
@@ -1951,221 +2306,63 @@ export default function BuscaScreen() {
         )}
       </View>
 
-      <Modal
-        visible={modalGeneroAberto}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setModalGeneroAberto(false)}
-      >
-        <View style={estilos.modalFundo}>
-          <View
-            style={[
-              estilos.modalCartao,
-              {
-                backgroundColor: tema.cor.superficie,
-                borderColor: tema.cor.borda,
-                borderRadius: tema.raio.cartao,
-              },
-            ]}
-          >
-            <View style={estilos.modalCabecalho}>
-              <Text
-                style={[
-                  estilos.modalTitulo,
-                  { color: tema.cor.texto, fontFamily: tema.fonte.titulo },
-                ]}
-              >
-                Escolher gêneros
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Fechar gêneros"
-                onPress={() => setModalGeneroAberto(false)}
-                style={estilos.botaoFecharModal}
-              >
-                <IconeLimpar cor={tema.cor.texto} tamanho={18} />
-              </Pressable>
-            </View>
+      <ModalGenerosBusca
+        visivel={modalGeneroAberto}
+        generosSelecionados={filtros.generosIds}
+        modoGeneros={filtros.modoGeneros}
+        aoAlternarGenero={alternarGenero}
+        aoMudarModoGeneros={(modo) =>
+          setFiltros((atual) => ({ ...atual, modoGeneros: modo }))
+        }
+        aoLimpar={() =>
+          setFiltros((atual) => ({ ...atual, generosIds: [], modoGeneros: 'all' }))
+        }
+        aoFechar={() => setModalGeneroAberto(false)}
+      />
 
-            <ScrollView style={estilos.modalListaGeneros}>
-              <View style={estilos.gradeGenerosModal}>
-                {GENEROS_UNIFICADOS.map((genero) => {
-                  const marcado = generosSelecionados.includes(genero.id);
-                  return (
-                    <Pressable
-                      key={genero.id}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: marcado }}
-                      onPress={() => alternarGenero(genero.id)}
-                      style={[
-                        estilos.itemGeneroModal,
-                        {
-                          backgroundColor: marcado
-                            ? tema.cor.destaqueSuave
-                            : tema.cor.fundo,
-                          borderColor: marcado ? tema.cor.destaque : tema.cor.borda,
-                          borderRadius: tema.raio.pequeno,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          estilos.textoItemGenero,
-                          {
-                            color: marcado ? tema.cor.sobreDestaqueSuave : tema.cor.texto,
-                            fontFamily: marcado
-                              ? tema.fonte.textoNegrito
-                              : tema.fonte.texto,
-                          },
-                        ]}
-                      >
-                        {marcado ? `✓ ${genero.nome}` : genero.nome}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </ScrollView>
+      <ModalStreamingBusca
+        visivel={modalStreamingAberto}
+        streamingIds={filtros.streamingIds}
+        aoAlternarStreaming={alternarStreaming}
+        aoLimpar={() => setFiltros((atual) => ({ ...atual, streamingIds: [] }))}
+        aoFechar={() => setModalStreamingAberto(false)}
+      />
 
-            <View style={estilos.modalRodape}>
-              <Botao
-                titulo="Limpar"
-                variante="secundario"
-                onPress={() => setGenerosSelecionados([])}
-              />
-              <Botao titulo="Aplicar" onPress={() => setModalGeneroAberto(false)} />
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <ModalOrdenacaoBusca
+        visivel={modalOrdenacaoAberto}
+        ordenacao={filtros.ordenacao}
+        aoSelecionar={(nova) => setFiltros((atual) => ({ ...atual, ordenacao: nova }))}
+        aoFechar={() => setModalOrdenacaoAberto(false)}
+      />
 
-      <Modal
-        visible={modalPeriodoAberto}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setModalPeriodoAberto(false)}
-      >
-        <View style={estilos.modalFundo}>
-          <View
-            style={[
-              estilos.modalCartao,
-              {
-                backgroundColor: tema.cor.superficie,
-                borderColor: tema.cor.borda,
-                borderRadius: tema.raio.cartao,
-              },
-            ]}
-          >
-            <View style={estilos.modalCabecalho}>
-              <Text
-                style={[
-                  estilos.modalTitulo,
-                  { color: tema.cor.texto, fontFamily: tema.fonte.titulo },
-                ]}
-              >
-                Escolher período
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Fechar período"
-                onPress={() => setModalPeriodoAberto(false)}
-                style={estilos.botaoFecharModal}
-              >
-                <IconeLimpar cor={tema.cor.texto} tamanho={18} />
-              </Pressable>
-            </View>
-
-            <ScrollView style={estilos.modalListaGeneros}>
-              <View style={estilos.gradeGenerosModal}>
-                {PERIODOS_LANCAMENTO.map((opcao) => {
-                  const marcado = periodoLancamento === opcao.id;
-                  return (
-                    <Pressable
-                      key={opcao.id}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected: marcado }}
-                      onPress={() => setPeriodoLancamento(opcao.id)}
-                      style={[
-                        estilos.itemGeneroModal,
-                        {
-                          backgroundColor: marcado
-                            ? tema.cor.destaqueSuave
-                            : tema.cor.fundo,
-                          borderColor: marcado ? tema.cor.destaque : tema.cor.borda,
-                          borderRadius: tema.raio.pequeno,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          estilos.textoItemGenero,
-                          {
-                            color: marcado ? tema.cor.sobreDestaqueSuave : tema.cor.texto,
-                            fontFamily: marcado
-                              ? tema.fonte.textoNegrito
-                              : tema.fonte.texto,
-                          },
-                        ]}
-                      >
-                        {opcao.rotulo}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-
-              {periodoLancamento === 'personalizado' ? (
-                <View style={estilos.camposDatasPersonalizadas}>
-                  <View style={estilos.campoDataItem}>
-                    <Text
-                      style={[
-                        estilos.rotuloDataCampo,
-                        { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
-                      ]}
-                    >
-                      De
-                    </Text>
-                    <CampoDataBr
-                      key={`de-${chaveResetDatas}`}
-                      valorIso={dataDeIso}
-                      aoMudarIso={setDataDeIso}
-                      aoMudarTextoInvalido={(texto) => {
-                        if (!texto.trim()) setDataDeIso('');
-                      }}
-                      accessibilityLabel="Data inicial (DD/MM/AAAA)"
-                    />
-                  </View>
-
-                  <View style={estilos.campoDataItem}>
-                    <Text
-                      style={[
-                        estilos.rotuloDataCampo,
-                        { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
-                      ]}
-                    >
-                      Até
-                    </Text>
-                    <CampoDataBr
-                      key={`ate-${chaveResetDatas}`}
-                      valorIso={dataAteIso}
-                      aoMudarIso={setDataAteIso}
-                      aoMudarTextoInvalido={(texto) => {
-                        if (!texto.trim()) setDataAteIso('');
-                      }}
-                      accessibilityLabel="Data final (DD/MM/AAAA)"
-                    />
-                  </View>
-                </View>
-              ) : null}
-            </ScrollView>
-
-            <View style={estilos.modalRodape}>
-              <Botao titulo="Limpar" variante="secundario" onPress={limparPeriodo} />
-              <Botao titulo="Aplicar" onPress={() => setModalPeriodoAberto(false)} />
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <ModalMaisFiltrosBusca
+        visivel={modalMaisFiltrosAberto}
+        filtroTipo={filtros.filter}
+        periodo={filtros.periodo}
+        dataDeIso={filtros.dataDeIso}
+        dataAteIso={filtros.dataAteIso}
+        chaveResetDatas={chaveResetDatas}
+        notaPublica={filtros.notaPublica}
+        meuStatus={filtros.meuStatus}
+        idioma={filtros.idioma}
+        duracaoFilme={filtros.duracaoFilme}
+        statusSerie={filtros.statusSerie}
+        generosIncluidosIds={filtros.generosIds}
+        generosExcluidosIds={filtros.generosExcluidosIds}
+        aoMudarPeriodo={(p) => setFiltros((atual) => ({ ...atual, periodo: p }))}
+        aoMudarDataDe={(iso) => setFiltros((atual) => ({ ...atual, dataDeIso: iso }))}
+        aoMudarDataAte={(iso) => setFiltros((atual) => ({ ...atual, dataAteIso: iso }))}
+        aoMudarNotaPublica={(n) => setFiltros((atual) => ({ ...atual, notaPublica: n }))}
+        aoMudarMeuStatus={(s) => setFiltros((atual) => ({ ...atual, meuStatus: s }))}
+        aoMudarIdioma={(i) => setFiltros((atual) => ({ ...atual, idioma: i }))}
+        aoMudarDuracaoFilme={(d) =>
+          setFiltros((atual) => ({ ...atual, duracaoFilme: d }))
+        }
+        aoMudarStatusSerie={(s) => setFiltros((atual) => ({ ...atual, statusSerie: s }))}
+        aoAlternarGeneroExcluido={alternarGeneroExcluido}
+        aoLimparAvancados={limparFiltrosAvancados}
+        aoFechar={() => setModalMaisFiltrosAberto(false)}
+      />
 
       <FolhaEpisodio {...acoesCard.folhaEpisodio} />
       <ModalClassificarRapido
@@ -2294,9 +2491,24 @@ const estilos = StyleSheet.create({
     shadowRadius: 10,
     elevation: 2,
   },
+  cabecalhoFiltros: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
   tituloFiltros: {
     fontSize: 14,
     fontWeight: '700',
+  },
+  botaoLimparFiltros: {
+    minHeight: 44,
+    paddingHorizontal: 8,
+    justifyContent: 'center',
+  },
+  textoLimparFiltros: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   linhaControlesFiltros: {
     flexDirection: 'row',
@@ -2312,7 +2524,7 @@ const estilos = StyleSheet.create({
     gap: 2,
   },
   chipSegmentado: {
-    minHeight: 40,
+    minHeight: 44,
     paddingHorizontal: 14,
     alignItems: 'center',
     justifyContent: 'center',
@@ -2337,16 +2549,6 @@ const estilos = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     flexShrink: 1,
-  },
-  grupoSwitchAvaliados: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    minHeight: 44,
-  },
-  rotuloSwitch: {
-    fontSize: 14,
-    fontWeight: '600',
   },
   botaoBuscarFiltros: {
     minHeight: 44,
@@ -2376,17 +2578,6 @@ const estilos = StyleSheet.create({
     gap: 6,
   },
   textoTagFiltro: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  camposDatasPersonalizadas: {
-    marginTop: 14,
-    gap: 10,
-  },
-  campoDataItem: {
-    gap: 4,
-  },
-  rotuloDataCampo: {
     fontSize: 13,
     fontWeight: '600',
   },
@@ -2644,59 +2835,5 @@ const estilos = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     textAlign: 'center',
-  },
-  modalFundo: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
-  },
-  modalCartao: {
-    width: '100%',
-    maxWidth: 480,
-    maxHeight: '80%',
-    borderWidth: 1,
-    padding: 20,
-    gap: 14,
-  },
-  modalCabecalho: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  modalTitulo: {
-    fontSize: 20,
-    fontWeight: '700',
-  },
-  botaoFecharModal: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalListaGeneros: {
-    maxHeight: 340,
-  },
-  gradeGenerosModal: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  itemGeneroModal: {
-    minHeight: 42,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  textoItemGenero: {
-    fontSize: 14,
-  },
-  modalRodape: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 10,
   },
 });

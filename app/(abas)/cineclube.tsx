@@ -363,7 +363,7 @@ const estilos = StyleSheet.create({
   titulo: { fontSize: 28 },
   tituloDesktop: { fontSize: 44 },
   colunas: { flexDirection: 'row', alignItems: 'flex-start', gap: 28 },
-  colunaMeus: { flex: 1.25 },
+  colunaMeus: { flex: 1.15 },
   colunaSala: { flex: 1 },
   secao: { gap: 14 },
   subtitulo: { fontSize: 22 },
