@@ -9,6 +9,7 @@ import {
   calcularReprise,
   chaveDuracaoTemporada,
   chaveSeloReprise,
+  deduplicarEntradasSerie,
   detectarDiasEmLote,
   interpretarPeriodoReprise,
   listarTemporadasParaDuracao,
@@ -739,7 +740,11 @@ export async function processarReprise(
       periodo.fim,
     );
     const diasEmLote = montarDiasEmLoteDetalhados(entradas, periodo);
-    return formatarResposta(existente, diasEmLote, entradas.length);
+    return formatarResposta(
+      existente,
+      diasEmLote,
+      deduplicarEntradasSerie(entradas).length,
+    );
   }
 
   if (action === 'conferir_datas') {

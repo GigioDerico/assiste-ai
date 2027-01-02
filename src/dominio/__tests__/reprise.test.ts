@@ -636,4 +636,89 @@ describe('domínio/reprise', () => {
     expect(filtrada.melhor?.score).toBe(7);
     expect(filtrada.temDiasEmLote).toBe(true);
   });
+
+  test('nota na série inteira + nota na temporada conta como 1 título (não 2) em tudo na Reprise', () => {
+    const ano2026 = criarPeriodoReprise('ano', 2026);
+    const entradas: EntradaReprise[] = [
+      // Mesma série avaliada inteira e na temporada 1 no mesmo dia (abril)
+      criarEntrada({
+        id: 'ruptura-inteira',
+        mediaType: 'tv',
+        tmdbId: 95396,
+        seasonNumber: null,
+        title: 'Ruptura',
+        watchedOn: '2026-04-10',
+        score: 10,
+        runtimeMinutes: null,
+      }),
+      criarEntrada({
+        id: 'ruptura-t1',
+        mediaType: 'tv',
+        tmdbId: 95396,
+        seasonNumber: 1,
+        title: 'Ruptura',
+        watchedOn: '2026-04-10',
+        score: 10,
+        runtimeMinutes: null,
+      }),
+      // Outra série no mesmo dia também com nota na série e na T1:
+      // são 2 séries distintas no dia (4 linhas no banco), não deve disparar lote de 3+
+      criarEntrada({
+        id: 'dark-inteira',
+        mediaType: 'tv',
+        tmdbId: 70523,
+        seasonNumber: null,
+        title: 'Dark',
+        watchedOn: '2026-04-10',
+        score: 9,
+        runtimeMinutes: null,
+      }),
+      criarEntrada({
+        id: 'dark-t1',
+        mediaType: 'tv',
+        tmdbId: 70523,
+        seasonNumber: 1,
+        title: 'Dark',
+        watchedOn: '2026-04-10',
+        score: 9,
+        runtimeMinutes: null,
+      }),
+      // Série avaliada só na série inteira (T1 sem nota): nota geral continua no top5
+      criarEntrada({
+        id: 'urso-inteira',
+        mediaType: 'tv',
+        tmdbId: 136315,
+        seasonNumber: null,
+        title: 'O Urso',
+        watchedOn: '2026-05-02',
+        score: 8,
+        runtimeMinutes: null,
+      }),
+      criarEntrada({
+        id: 'urso-t1-sem-nota',
+        mediaType: 'tv',
+        tmdbId: 136315,
+        seasonNumber: 1,
+        title: 'O Urso',
+        watchedOn: '2026-05-02',
+        score: null,
+        runtimeMinutes: null,
+      }),
+    ];
+
+    expect(detectarDiasEmLote(entradas, ano2026)).toEqual([]);
+
+    const reprise = calcularReprise(ano2026, entradas);
+    expect(reprise.totalRegistros).toBe(3); // 3 séries, não 6
+    expect(reprise.series).toBe(3);
+    expect(reprise.temporadas).toBe(3);
+    expect(reprise.meses[3].total).toBe(2); // abril = 2, não 4
+    expect(reprise.meses[4].total).toBe(1); // maio = 1, não 2
+    // Top 5 sem duplicar Ruptura nem Dark, preservando O Urso (só a linha geral tem nota)
+    expect(reprise.top5.map((item) => item.id)).toEqual([
+      'ruptura-t1',
+      'dark-t1',
+      'urso-inteira',
+    ]);
+  });
 });
