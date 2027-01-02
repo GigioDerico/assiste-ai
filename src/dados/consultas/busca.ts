@@ -8,6 +8,17 @@ import {
   type ItemBusca,
   type RespostaBuscaTmdb,
 } from '../../dominio/busca';
+import {
+  obterIdsTmdbExcluidos,
+  resolverIntervaloDuracao,
+  type FiltroDuracaoFilme,
+  type FiltroIdiomaOrigem,
+  type FiltroNotaPublica,
+  type FiltroStatusSerie,
+  type ModoGeneros,
+  type OrdenacaoBusca,
+  type SituacaoLancamento,
+} from '../../dominio/filtrosBusca';
 import { montarFaixaParaVoce, obterIdsTmdbPorGeneros } from '../../dominio/generos';
 import type { MapaEstadosUsuario } from '../../dominio/listas';
 import type { Database } from '../../tipos/database';
@@ -42,15 +53,30 @@ interface RequisicaoPaginaFeedTmdb {
   page: number;
 }
 
+type ReleaseStatusApi = 'any' | 'in_theaters' | 'upcoming' | 'released';
+type SortByApi = 'popularity' | 'top_rated' | 'newest' | 'oldest' | 'upcoming_asc';
+type RatingFilterApi = 'any' | 'unrated' | '6' | '7' | '8';
+type TvStatusApi = 'any' | 'returning' | 'ended' | 'miniseries';
+
 interface RequisicaoDiscoverTmdb {
   action: 'discover';
   filter: FiltroBusca;
   movieGenreIds: number[];
   tvGenreIds: number[];
   withoutGenreIds: number[];
+  withoutMovieGenreIds?: number[];
+  withoutTvGenreIds?: number[];
   dateFrom?: string;
   dateTo?: string;
   topRated: boolean;
+  sortBy?: SortByApi;
+  releaseStatus?: ReleaseStatusApi;
+  ratingFilter?: RatingFilterApi;
+  watchProviderIds?: number[];
+  originalLanguage?: string;
+  runtimeMin?: number;
+  runtimeMax?: number;
+  tvStatus?: TvStatusApi;
   genreMode?: 'any';
   page: number;
 }
@@ -58,10 +84,81 @@ interface RequisicaoDiscoverTmdb {
 export interface ParametrosBuscaFiltros {
   filter: FiltroBusca;
   generosIds: string[];
-  melhoresAvaliados: boolean;
+  generosExcluidosIds?: string[];
+  modoGeneros?: ModoGeneros;
+  situacao?: SituacaoLancamento;
+  ordenacao?: OrdenacaoBusca;
+  /** Retrocompatível com chamadas antigas; ignorado quando `ordenacao` é informado. */
+  melhoresAvaliados?: boolean;
+  notaPublica?: FiltroNotaPublica;
+  streamingIds?: number[];
+  idioma?: FiltroIdiomaOrigem;
+  duracaoFilme?: FiltroDuracaoFilme;
+  statusSerie?: FiltroStatusSerie;
   dateFrom?: string | null;
   dateTo?: string | null;
   page?: number;
+}
+
+function mapearSituacaoApi(situacao?: SituacaoLancamento): ReleaseStatusApi | undefined {
+  switch (situacao) {
+    case 'nos_cinemas':
+      return 'in_theaters';
+    case 'em_breve':
+      return 'upcoming';
+    case 'ja_lancados':
+      return 'released';
+    default:
+      return undefined;
+  }
+}
+
+function mapearOrdenacaoApi(
+  ordenacao?: OrdenacaoBusca,
+  melhoresAvaliados?: boolean,
+): SortByApi {
+  switch (ordenacao) {
+    case 'melhores_avaliados':
+      return 'top_rated';
+    case 'mais_recentes':
+      return 'newest';
+    case 'mais_antigos':
+      return 'oldest';
+    case 'estreia_proxima':
+      return 'upcoming_asc';
+    case 'popularidade':
+      return 'popularity';
+    default:
+      return melhoresAvaliados ? 'top_rated' : 'popularity';
+  }
+}
+
+function mapearNotaPublicaApi(nota?: FiltroNotaPublica): RatingFilterApi | undefined {
+  switch (nota) {
+    case 'sem_nota':
+      return 'unrated';
+    case '6_mais':
+      return '6';
+    case '7_mais':
+      return '7';
+    case '8_mais':
+      return '8';
+    default:
+      return undefined;
+  }
+}
+
+function mapearStatusSerieApi(status?: FiltroStatusSerie): TvStatusApi | undefined {
+  switch (status) {
+    case 'em_andamento':
+      return 'returning';
+    case 'finalizada':
+      return 'ended';
+    case 'minisserie':
+      return 'miniseries';
+    default:
+      return undefined;
+  }
 }
 
 export interface DestaquesSemana {
@@ -308,19 +405,53 @@ export function useBuscaPorNomeSubmetida(termoSubmetido: string | null, page = 1
 /** Executa busca com filtros (`discover` / `person/popular`) somente após clique em Buscar. */
 export function useBuscaComFiltros(parametrosAtivos: ParametrosBuscaFiltros | null) {
   const page = parametrosAtivos?.page ?? 1;
-  const { movieGenreIds, tvGenreIds, withoutGenreIds } = obterIdsTmdbPorGeneros(
-    parametrosAtivos?.generosIds ?? [],
+  const generosIds = parametrosAtivos?.generosIds ?? [];
+  const generosExcluidosIds = parametrosAtivos?.generosExcluidosIds ?? [];
+  const { movieGenreIds, tvGenreIds, withoutGenreIds } =
+    obterIdsTmdbPorGeneros(generosIds);
+  const { withoutMovieGenreIds, withoutTvGenreIds } = obterIdsTmdbExcluidos(
+    generosIds,
+    generosExcluidosIds,
   );
-  const generosChave = [...(parametrosAtivos?.generosIds ?? [])].sort().join(',');
+  const generosChave = [...generosIds].sort().join(',');
+  const excluidosChave = [...generosExcluidosIds].sort().join(',');
+  const streamingsOrdenados = [...(parametrosAtivos?.streamingIds ?? [])].sort(
+    (a, b) => a - b,
+  );
+  const streamingsChave = streamingsOrdenados.join(',');
   const dateFrom = parametrosAtivos?.dateFrom?.trim() || undefined;
   const dateTo = parametrosAtivos?.dateTo?.trim() || undefined;
+  const sortBy = mapearOrdenacaoApi(
+    parametrosAtivos?.ordenacao,
+    parametrosAtivos?.melhoresAvaliados,
+  );
+  const releaseStatus = mapearSituacaoApi(parametrosAtivos?.situacao);
+  const ratingFilter = mapearNotaPublicaApi(parametrosAtivos?.notaPublica);
+  const tvStatus = mapearStatusSerieApi(parametrosAtivos?.statusSerie);
+  const idioma =
+    parametrosAtivos?.idioma && parametrosAtivos.idioma !== 'qualquer'
+      ? parametrosAtivos.idioma
+      : undefined;
+  const { runtimeMin, runtimeMax } = resolverIntervaloDuracao(
+    parametrosAtivos?.duracaoFilme ?? 'qualquer',
+  );
+  const genreMode = parametrosAtivos?.modoGeneros === 'any' ? 'any' : undefined;
 
   return useQuery<RespostaBuscaTmdb, Error>({
     queryKey: [
       'busca-filtros',
       parametrosAtivos?.filter ?? null,
       generosChave,
-      Boolean(parametrosAtivos?.melhoresAvaliados),
+      excluidosChave,
+      genreMode ?? 'all',
+      sortBy,
+      releaseStatus ?? 'any',
+      ratingFilter ?? 'any',
+      streamingsChave,
+      idioma ?? null,
+      runtimeMin ?? null,
+      runtimeMax ?? null,
+      tvStatus ?? 'any',
       dateFrom ?? null,
       dateTo ?? null,
       page,
@@ -335,9 +466,22 @@ export function useBuscaComFiltros(parametrosAtivos: ParametrosBuscaFiltros | nu
         movieGenreIds,
         tvGenreIds,
         withoutGenreIds,
+        ...(withoutMovieGenreIds.length > 0 ? { withoutMovieGenreIds } : {}),
+        ...(withoutTvGenreIds.length > 0 ? { withoutTvGenreIds } : {}),
+        ...(genreMode ? { genreMode } : {}),
         ...(dateFrom ? { dateFrom } : {}),
         ...(dateTo ? { dateTo } : {}),
-        topRated: parametrosAtivos.melhoresAvaliados,
+        topRated: sortBy === 'top_rated',
+        sortBy,
+        ...(releaseStatus ? { releaseStatus } : {}),
+        ...(ratingFilter ? { ratingFilter } : {}),
+        ...(streamingsOrdenados.length > 0
+          ? { watchProviderIds: streamingsOrdenados }
+          : {}),
+        ...(idioma ? { originalLanguage: idioma } : {}),
+        ...(runtimeMin !== undefined ? { runtimeMin } : {}),
+        ...(runtimeMax !== undefined ? { runtimeMax } : {}),
+        ...(tvStatus ? { tvStatus } : {}),
         page,
       });
     },

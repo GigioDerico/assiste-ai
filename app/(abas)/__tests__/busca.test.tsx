@@ -550,15 +550,17 @@ describe('Tela 2 · Bilheteria e Buscar (app/(abas)/index.tsx)', () => {
     await fireEvent.press(tagTerror);
     expect(screen.queryByRole('button', { name: 'Remover gênero Terror' })).toBeNull();
 
-    // Seleciona período Anos 2020
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'Selecionar período: Qualquer data' }),
-    );
+    // Seleciona período Anos 2020 e Sem nota ainda / volta para qualquer no modal Mais filtros
+    await fireEvent.press(screen.getByRole('button', { name: 'Mais filtros' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Anos 2020' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Aplicar' }));
     expect(screen.getByRole('button', { name: 'Remover período' })).toBeTruthy();
 
-    await fireEvent(screen.getByLabelText('Melhores avaliados'), 'valueChange', true);
+    // Seleciona ordenação Melhores avaliados
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Ordenar por: Mais populares' }),
+    );
+    await fireEvent.press(screen.getByRole('radio', { name: 'Melhores avaliados' }));
 
     expect(mockUseBuscaComFiltros).toHaveBeenLastCalledWith(null);
 
@@ -566,8 +568,16 @@ describe('Tela 2 · Bilheteria e Buscar (app/(abas)/index.tsx)', () => {
 
     expect(mockUseBuscaComFiltros).toHaveBeenLastCalledWith({
       filter: 'movie',
+      situacao: 'qualquer',
       generosIds: ['romance'],
-      melhoresAvaliados: true,
+      generosExcluidosIds: [],
+      modoGeneros: 'all',
+      streamingIds: [],
+      ordenacao: 'melhores_avaliados',
+      notaPublica: 'qualquer',
+      idioma: 'qualquer',
+      duracaoFilme: 'qualquer',
+      statusSerie: 'qualquer',
       dateFrom: '2020-01-01',
       dateTo: '2029-12-31',
       page: 1,
@@ -578,7 +588,97 @@ describe('Tela 2 · Bilheteria e Buscar (app/(abas)/index.tsx)', () => {
     expect(screen.getByText('Extermínio')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Pessoas' }));
-    expect(screen.getByLabelText('Melhores avaliados').props.disabled).toBe(true);
+    expect(
+      screen.getByRole('button', { name: 'Ordenar por: Melhores avaliados' }).props
+        .accessibilityState?.disabled,
+    ).toBe(true);
+  });
+
+  test('filtra por Em breve, Sem nota ainda, streaming e esconde títulos já assistidos', async () => {
+    const mapa = criarMapaEstadosUsuario(
+      [
+        {
+          mediaType: 'movie',
+          tmdbId: 872585,
+          title: 'Oppenheimer',
+          year: 2023,
+          posterPath: null,
+          score: 9,
+          temporadaNota: null,
+          rotuloNota: '9',
+          watchedOn: '2026-12-17',
+        },
+      ],
+      [],
+    );
+    mockUseEstadoTitulosUsuario.mockReturnValue({
+      mapaEstados: mapa,
+      isLoading: false,
+    });
+    mockUseBuscaComFiltros.mockImplementation((params) => {
+      if (params) {
+        return criarResultadoQuery<RespostaBuscaTmdb>({
+          data: {
+            results: [
+              {
+                kind: 'movie',
+                id: 872585,
+                title: 'Oppenheimer',
+                year: 2023,
+                posterOrProfilePath: null,
+                genresOrKnownFor: ['Drama'],
+              },
+              {
+                kind: 'movie',
+                id: 999001,
+                title: 'Estreia Futura',
+                year: 2027,
+                posterOrProfilePath: null,
+                genresOrKnownFor: ['Ficção científica'],
+              },
+            ],
+            page: 1,
+            totalPages: 1,
+          },
+        });
+      }
+      return criarResultadoQuery<RespostaBuscaTmdb>();
+    });
+
+    await renderizarBusca();
+    await fireEvent.press(screen.getByRole('button', { name: 'Busca com filtros' }));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Situação: Em breve' }));
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Selecionar streaming: Todos' }),
+    );
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Netflix' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Aplicar' }));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Mais filtros' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Sem nota ainda' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Esconder já assistidos' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Aplicar' }));
+
+    expect(screen.getByText('Mais filtros (2)')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Buscar com filtros' }));
+
+    expect(mockUseBuscaComFiltros).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        filter: 'all',
+        situacao: 'em_breve',
+        streamingIds: [8],
+        notaPublica: 'sem_nota',
+      }),
+    );
+    expect(screen.queryByText('Oppenheimer')).toBeNull();
+    expect(screen.getByText('Estreia Futura')).toBeTruthy();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Limpar todos os filtros' }),
+    );
+    expect(screen.getByText('Mais filtros')).toBeTruthy();
   });
 
   test('destaca o campo de busca no foco e exibe os carrosséis clicáveis da semana', async () => {

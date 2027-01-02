@@ -1921,3 +1921,84 @@ Deno.test(
     );
   },
 );
+
+Deno.test(
+  'descobrirNoTmdb suporta nos cinemas, em breve, sem nota, streaming, idioma, duração e status de série',
+  async () => {
+    const urls: string[] = [];
+    const fakeFetch: typeof fetch = (input) => {
+      urls.push(String(input));
+      return Promise.resolve(
+        new Response(JSON.stringify({ page: 1, total_pages: 1, results: [] }), {
+          status: 200,
+        }),
+      );
+    };
+    const agoraMs = Date.UTC(2027, 0, 1, 12, 0, 0);
+    const opcoes = { token: 'segredo', allowMock: false, fetchImpl: fakeFetch, agoraMs };
+
+    // 1) Nos cinemas com filter=all deve buscar só filmes com release_type 2|3
+    await descobrirNoTmdb({ filter: 'all', releaseStatus: 'in_theaters' }, opcoes);
+    assertEquals(urls.length, 1);
+    assertEquals(urls[0].includes('/discover/movie'), true);
+    assertEquals(urls[0].includes('with_release_type=2%7C3'), true);
+    assertEquals(urls[0].includes('release_date.lte=2027-01-01'), true);
+
+    // 2) Em breve + sem nota + top_rated deve usar vote_count.lte=0 e cair para popularity.desc
+    urls.length = 0;
+    await descobrirNoTmdb(
+      {
+        filter: 'all',
+        releaseStatus: 'upcoming',
+        ratingFilter: 'unrated',
+        sortBy: 'top_rated',
+      },
+      opcoes,
+    );
+    assertEquals(urls.length, 2);
+    assertEquals(urls[0].includes('primary_release_date.gte=2027-01-02'), true);
+    assertEquals(urls[0].includes('vote_count.lte=0'), true);
+    assertEquals(urls[0].includes('sort_by=popularity.desc'), true);
+    assertEquals(urls[0].includes('vote_count.gte='), false);
+    assertEquals(urls[1].includes('first_air_date.gte=2027-01-02'), true);
+
+    // 3) Streaming + nota mínima 7+ + idioma + duração curta + exclusão de gênero
+    urls.length = 0;
+    await descobrirNoTmdb(
+      {
+        filter: 'movie',
+        ratingFilter: '7',
+        watchProviderIds: [8, 1899],
+        originalLanguage: 'ko',
+        runtimeMax: 90,
+        withoutMovieGenreIds: [27],
+        sortBy: 'newest',
+      },
+      opcoes,
+    );
+    assertEquals(urls.length, 1);
+    assertEquals(urls[0].includes('sort_by=primary_release_date.desc'), true);
+    assertEquals(urls[0].includes('vote_average.gte=7'), true);
+    assertEquals(urls[0].includes('vote_count.gte=100'), true);
+    assertEquals(urls[0].includes('watch_region=BR'), true);
+    assertEquals(urls[0].includes('with_watch_providers=8%7C1899'), true);
+    assertEquals(urls[0].includes('with_original_language=ko'), true);
+    assertEquals(urls[0].includes('with_runtime.lte=90'), true);
+    assertEquals(urls[0].includes('without_genres=27'), true);
+
+    // 4) Status de série finalizada com filter=all consulta só /discover/tv
+    urls.length = 0;
+    await descobrirNoTmdb(
+      {
+        filter: 'all',
+        tvStatus: 'ended',
+        releaseStatus: 'released',
+      },
+      opcoes,
+    );
+    assertEquals(urls.length, 1);
+    assertEquals(urls[0].includes('/discover/tv'), true);
+    assertEquals(urls[0].includes('with_status=3'), true);
+    assertEquals(urls[0].includes('first_air_date.lte=2027-01-01'), true);
+  },
+);
