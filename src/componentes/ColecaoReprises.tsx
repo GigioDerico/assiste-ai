@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
@@ -7,6 +7,7 @@ import { useColecaoReprises, type ItemColecaoReprise } from '../dados/consultas/
 import {
   MINIMO_TITULOS_REPRISE,
   NOME_REPRISE,
+  NOME_REPRISE_MINUSCULO,
   NOME_REPRISE_PLURAL,
   rotuloPeriodoReprise,
 } from '../dominio/reprise';
@@ -60,13 +61,24 @@ function subtituloAno(item: ItemColecaoReprise): string {
     : `${item.totalCenas} cenas com o seu ano.`;
 }
 
-/** Seção "Suas reprises" exibida na Carteirinha, com destaque do ano e grade mensal. */
-export function ColecaoReprises() {
+export interface ColecaoReprisesProps {
+  /** Quando verdadeiro, mostra uma faixa compacta com botão "Ver todas" que expande a grade. */
+  recolhivel?: boolean;
+  /** Estado inicial quando `recolhivel` está ligado. */
+  abertoInicial?: boolean;
+}
+
+/** Seção "Suas reprises" exibida em Sessões vistas (Programação), com destaque e grade mensal. */
+export function ColecaoReprises({
+  recolhivel = false,
+  abertoInicial = false,
+}: ColecaoReprisesProps = {}) {
   const { tema } = useTema();
   const { ehDesktop } = useResponsivo();
   const router = useRouter();
   const colecaoQuery = useColecaoReprises();
   const colecao = colecaoQuery.data;
+  const [expandido, setExpandido] = useState(abertoInicial);
 
   const estiloTitulo: TextStyle = useMemo(
     () => ({
@@ -84,25 +96,159 @@ export function ColecaoReprises() {
   }
 
   const anosDisponiveis = colecao.anos.filter((a) => a.estado === 'disponivel');
+  const ultimoMesDisponivel =
+    colecao.meses.find((m) => m.estado === 'disponivel') ?? null;
+  const destaqueCompacto = ultimoMesDisponivel ?? anosDisponiveis[0] ?? null;
   const rotuloMesAtual = rotuloPeriodoReprise(colecao.mesAtual.periodo);
   const abreEm = formatarAberturaPorExtenso(colecao.mesAtual.dataAbertura);
 
+  if (recolhivel && !expandido) {
+    const rotuloDestaque = destaqueCompacto
+      ? rotuloPeriodoReprise(destaqueCompacto.periodo)
+      : null;
+    const tituloDestaque =
+      destaqueCompacto && rotuloDestaque
+        ? destaqueCompacto.periodo.tipo === 'ano'
+          ? `${NOME_REPRISE} ${rotuloDestaque.de}`
+          : `Sua ${NOME_REPRISE_MINUSCULO} ${rotuloDestaque.de}`
+        : `Suas ${NOME_REPRISE_PLURAL}`;
+    const subtituloDestaque = destaqueCompacto
+      ? resumirContagem(destaqueCompacto.filmes, destaqueCompacto.series) ||
+        `${destaqueCompacto.totalCenas} cenas prontas.`
+      : `${rotuloMesAtual.curto} abre em ${abreEm}.`;
+    const rotaDestaque = destaqueCompacto
+      ? `/reprise/${destaqueCompacto.periodo.tipo}/${destaqueCompacto.periodo.slug}`
+      : null;
+
+    return (
+      <View
+        testID="colecao-reprises-faixa"
+        style={[
+          estilos.faixaCompacta,
+          {
+            backgroundColor: tema.cor.cartao,
+            borderColor: tema.cor.borda,
+            borderRadius: tema.raio.cartao,
+          },
+        ]}
+      >
+        <View style={estilos.faixaCompactaTextos}>
+          <Text
+            style={[
+              estilos.faixaCompactaEtiqueta,
+              { color: tema.cor.destaqueTexto, fontFamily: tema.fonte.textoNegrito },
+            ]}
+          >
+            {NOME_REPRISE.toUpperCase()}
+          </Text>
+          <Text
+            style={[estiloTitulo, estilos.faixaCompactaTitulo, { color: tema.cor.texto }]}
+          >
+            {tituloDestaque}
+          </Text>
+          <Text
+            style={[
+              estilos.faixaCompactaSub,
+              { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+            ]}
+          >
+            {subtituloDestaque}
+          </Text>
+        </View>
+
+        <View style={estilos.faixaCompactaAcoes}>
+          {rotaDestaque ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Assistir ${tituloDestaque}`}
+              onPress={() => router.push(rotaDestaque)}
+              style={({ pressed }) => [
+                estilos.botaoCompactoPrimario,
+                {
+                  backgroundColor: tema.cor.destaque,
+                  borderRadius: tema.raio.botao,
+                },
+                pressed && estilos.pressionado,
+              ]}
+            >
+              <Text
+                style={[
+                  estilos.textoBotaoCompacto,
+                  { color: tema.cor.sobreDestaque, fontFamily: tema.fonte.textoSemi },
+                ]}
+              >
+                Assistir
+              </Text>
+            </Pressable>
+          ) : null}
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Ver todas as reprises"
+            onPress={() => setExpandido(true)}
+            style={({ pressed }) => [
+              estilos.botaoCompactoSecundario,
+              {
+                borderColor: tema.cor.borda,
+                backgroundColor: tema.cor.superficie,
+                borderRadius: tema.raio.botao,
+              },
+              pressed && estilos.pressionado,
+            ]}
+          >
+            <Text
+              style={[
+                estilos.textoBotaoCompacto,
+                { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
+              ]}
+            >
+              Ver todas
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <View testID="colecao-reprises" style={estilos.secao}>
-      <View style={estilos.cabecalho}>
-        <Text
-          style={[estilos.tituloSecao, { fontSize: ehDesktop ? 24 : 20 }, estiloTitulo]}
-        >
-          {`Suas ${NOME_REPRISE_PLURAL}`}
-        </Text>
-        <Text
-          style={[
-            estilos.subtituloSecao,
-            { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
-          ]}
-        >
-          Um ingresso por mês, e um do ano inteiro.
-        </Text>
+      <View style={estilos.cabecalhoLinha}>
+        <View style={estilos.cabecalho}>
+          <Text
+            style={[estilos.tituloSecao, { fontSize: ehDesktop ? 24 : 20 }, estiloTitulo]}
+          >
+            {`Suas ${NOME_REPRISE_PLURAL}`}
+          </Text>
+          <Text
+            style={[
+              estilos.subtituloSecao,
+              { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+            ]}
+          >
+            Um ingresso por mês, e um do ano inteiro.
+          </Text>
+        </View>
+
+        {recolhivel ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Recolher suas reprises"
+            onPress={() => setExpandido(false)}
+            style={({ pressed }) => [
+              estilos.botaoRecolher,
+              pressed && estilos.pressionado,
+            ]}
+          >
+            <Text
+              style={[
+                estilos.textoBotaoCompacto,
+                { color: tema.cor.destaqueTexto, fontFamily: tema.fonte.textoSemi },
+              ]}
+            >
+              Recolher
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
 
       {anosDisponiveis.map((anoItem) => {
@@ -360,8 +506,67 @@ const estilos = StyleSheet.create({
   secao: {
     gap: 14,
   },
+  cabecalhoLinha: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
   cabecalho: {
+    flex: 1,
     gap: 4,
+  },
+  botaoRecolher: {
+    minHeight: 44,
+    paddingHorizontal: 10,
+    justifyContent: 'center',
+  },
+  faixaCompacta: {
+    borderWidth: 1,
+    padding: 16,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  faixaCompactaTextos: {
+    flex: 1,
+    minWidth: 180,
+    gap: 2,
+  },
+  faixaCompactaEtiqueta: {
+    fontSize: 11,
+    letterSpacing: 1,
+  },
+  faixaCompactaTitulo: {
+    fontSize: 20,
+    lineHeight: 24,
+  },
+  faixaCompactaSub: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  faixaCompactaAcoes: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  botaoCompactoPrimario: {
+    minHeight: 44,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  botaoCompactoSecundario: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  textoBotaoCompacto: {
+    fontSize: 14,
   },
   tituloSecao: {
     lineHeight: 28,

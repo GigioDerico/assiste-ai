@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import { gravarItem, lerItem } from '../dados/armazenamento';
 import { useChamadaRepriseBilheteria } from '../dados/consultas/reprise';
+import { useSessionOpcional } from '../dados/sessao';
 import {
   NOME_REPRISE,
   NOME_REPRISE_MINUSCULO,
@@ -12,27 +14,74 @@ import {
 import { useTema } from '../temas/ThemeProvider';
 import { PicoteHorizontal } from './Picote';
 
+export function chaveDispensarChamadaReprise(userId: string, inicio: string): string {
+  return `assisteai.reprise.dispensada.${userId}.${inicio}`;
+}
+
 /**
- * Chamada da Reprise no topo da Bilheteria (primeiros 7 dias do mês e janeiro inteiro).
- * Fica oculta quando fora da janela ou quando a pessoa ainda não atingiu o mínimo do período.
+ * Chamada da Reprise ANUAL no topo da Bilheteria durante o mês de liberação.
+ * Depois que a pessoa já assistiu, oferece "Não mostrar mais" para ocultar da página inicial
+ * (a reprise continua acessível em Programação → Sessões vistas).
  */
 export function ChamadaReprise() {
   const { tema } = useTema();
   const router = useRouter();
+  const sessaoCtx = useSessionOpcional();
   const chamadaQuery = useChamadaRepriseBilheteria();
   const chamada = chamadaQuery.data;
 
-  if (!chamada) {
+  const userId = sessaoCtx?.sessao?.user?.id ?? 'anon';
+  const chaveStorage = chamada
+    ? chaveDispensarChamadaReprise(userId, chamada.periodo.inicio)
+    : null;
+
+  const [estadoDispensada, setEstadoDispensada] = useState<{
+    chave: string;
+    oculta: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!chaveStorage) return;
+    let cancelado = false;
+    void lerItem(chaveStorage)
+      .then((valor) => {
+        if (!cancelado) {
+          setEstadoDispensada({ chave: chaveStorage, oculta: valor === '1' });
+        }
+      })
+      .catch(() => {
+        if (!cancelado) {
+          setEstadoDispensada({ chave: chaveStorage, oculta: false });
+        }
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [chaveStorage]);
+
+  if (!chamada || !chaveStorage) {
     return null;
   }
 
-  const { periodo, resumoSubtitulo } = chamada;
+  // Enquanto não leu o armazenamento ou se foi dispensada, não pisca na tela.
+  const carregouPreferencia = estadoDispensada?.chave === chaveStorage;
+  if (!carregouPreferencia || estadoDispensada.oculta) {
+    return null;
+  }
+
+  const { periodo, resumoSubtitulo, jaVista } = chamada;
   const rotulo = rotuloPeriodoReprise(periodo);
   const titulo =
     periodo.tipo === 'ano'
       ? `${NOME_REPRISE} ${rotulo.de}`
       : `Sua ${NOME_REPRISE_MINUSCULO} ${rotulo.de}`;
   const rota = `/reprise/${periodo.tipo}/${periodo.slug}`;
+
+  function dispensar() {
+    if (!chaveStorage) return;
+    setEstadoDispensada({ chave: chaveStorage, oculta: true });
+    void gravarItem(chaveStorage, '1').catch(() => undefined);
+  }
 
   return (
     <View
@@ -141,8 +190,8 @@ export function ChamadaReprise() {
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Ver todas as reprises na Carteirinha"
-          onPress={() => router.push('/perfil')}
+          accessibilityLabel="Ver todas as reprises em Sessões vistas"
+          onPress={() => router.push('/listas?reprises=1')}
           style={({ pressed }) => [
             estilos.botaoSecundario,
             pressed && estilos.pressionado,
@@ -157,6 +206,27 @@ export function ChamadaReprise() {
             Ver todas
           </Text>
         </Pressable>
+
+        {jaVista ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Não mostrar mais esta chamada na página inicial"
+            onPress={dispensar}
+            style={({ pressed }) => [
+              estilos.botaoSecundario,
+              pressed && estilos.pressionado,
+            ]}
+          >
+            <Text
+              style={[
+                estilos.textoDispensar,
+                { color: tema.cor.sobreDestaque, fontFamily: tema.fonte.texto },
+              ]}
+            >
+              Não mostrar mais
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
@@ -201,6 +271,7 @@ const estilos = StyleSheet.create({
   },
   acoes: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: 18,
@@ -226,6 +297,10 @@ const estilos = StyleSheet.create({
   },
   textoSecundario: {
     fontSize: 15,
+  },
+  textoDispensar: {
+    fontSize: 14,
+    opacity: 0.9,
   },
   pressionado: {
     opacity: 0.8,

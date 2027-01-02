@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ControlesAssistindo } from '../../src/componentes/Assistindo';
 import { Botao } from '../../src/componentes/Botao';
 import { CarimboVisto } from '../../src/componentes/CarimboVisto';
 import { CardPoster } from '../../src/componentes/CardPoster';
+import { ColecaoReprises } from '../../src/componentes/ColecaoReprises';
 import { FolhaEpisodio } from '../../src/componentes/FolhaEpisodio';
 import { IconeLixeira, IconeOlho } from '../../src/componentes/Icones';
 import { ModalClassificarRapido } from '../../src/componentes/ModalClassificarRapido';
@@ -71,6 +72,9 @@ export default function ListasScreen() {
   const { tema } = useTema();
   const { largura, ehDesktop, ehTelaLarga } = useResponsivo();
   const router = useRouter();
+  const params = useLocalSearchParams<{ reprises?: string | string[] }>();
+  const abrirReprises =
+    (Array.isArray(params.reprises) ? params.reprises[0] : params.reprises) === '1';
   const [abaAtiva, setAbaAtiva] = useState<AbaLista>('assistidos');
 
   const assistidos = useAssistidos();
@@ -724,7 +728,12 @@ export default function ListasScreen() {
             </View>
           </ParteDaApresentacao>
 
-          {abaAtiva === 'assistidos' ? renderizarAssistidos() : null}
+          {abaAtiva === 'assistidos' ? (
+            <>
+              <ColecaoReprises recolhivel abertoInicial={abrirReprises} />
+              {renderizarAssistidos()}
+            </>
+          ) : null}
           {abaAtiva === 'assistindo' ? renderizarEmExibicao() : null}
           {abaAtiva === 'quero_assistir' ? renderizarQueroAssistir() : null}
         </View>

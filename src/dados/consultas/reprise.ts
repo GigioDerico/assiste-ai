@@ -258,36 +258,22 @@ async function verificarPeriodoElegivel(
 }
 
 /**
- * Verifica se há chamada da Reprise ativa na Bilheteria:
- * nos dias 1..7 de janeiro prioriza a do Ano (caindo para Dezembro se o Ano não atingir 10).
+ * Verifica se há chamada da Reprise ANUAL ativa na Bilheteria (mês de liberação anual).
+ * A retrospectiva mensal fica em Programação → Sessões vistas, não na página inicial.
  */
 export function useChamadaRepriseBilheteria() {
   const { sessao } = useSession();
   const userId = sessao?.user?.id;
   const ativas = chamadasBilheteriaAtivas();
-  const temAlgumaJanela = Boolean(ativas.ano || ativas.mes);
+  const periodoAnual = ativas.ano;
 
   return useQuery<ChamadaRepriseDisponivel | null>({
-    queryKey: [
-      ...chaveQueryChamadaBilheteria(userId),
-      ativas.ano?.inicio ?? '',
-      ativas.mes?.inicio ?? '',
-    ],
-    enabled: Boolean(userId && temAlgumaJanela),
+    queryKey: [...chaveQueryChamadaBilheteria(userId), periodoAnual?.inicio ?? ''],
+    enabled: Boolean(userId && periodoAnual),
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
-      if (!userId) return null;
-
-      if (ativas.ano) {
-        const anual = await verificarPeriodoElegivel(userId, ativas.ano);
-        if (anual) return anual;
-      }
-
-      if (ativas.mes) {
-        return verificarPeriodoElegivel(userId, ativas.mes);
-      }
-
-      return null;
+      if (!userId || !periodoAnual) return null;
+      return verificarPeriodoElegivel(userId, periodoAnual);
     },
   });
 }

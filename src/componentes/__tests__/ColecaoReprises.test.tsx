@@ -112,4 +112,85 @@ describe('ColecaoReprises', () => {
     );
     expect(mockPush).toHaveBeenCalledWith('/reprise/mes/2026-12');
   });
+
+  test('no modo recolhivel começa compacto com o último mês e expande/recolhe ao tocar', async () => {
+    const dados: ColecaoReprisesDados = {
+      anos: [
+        {
+          periodo: criarPeriodoReprise('ano', 2026),
+          estado: 'disponivel',
+          filmes: 118,
+          series: 21,
+          totalRegistros: 152,
+          totalCenas: 9,
+          tempoTexto: '406h',
+          salva: true,
+        },
+      ],
+      mesAtual: {
+        periodo: criarPeriodoReprise('mes', 2027, 1),
+        dataAbertura: '2027-02-01',
+      },
+      meses: [
+        {
+          periodo: criarPeriodoReprise('mes', 2026, 12),
+          estado: 'disponivel',
+          filmes: 14,
+          series: 3,
+          totalRegistros: 19,
+          totalCenas: 6,
+          tempoTexto: '48h',
+          salva: true,
+        },
+      ],
+    };
+
+    mockUseColecao.mockReturnValue({
+      data: dados,
+    } as ReturnType<typeof useColecaoReprises>);
+
+    await render(
+      <ThemeProvider>
+        <ColecaoReprises recolhivel />
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByTestId('colecao-reprises-faixa')).toBeTruthy();
+    expect(screen.getByText('Sua reprise de dezembro')).toBeTruthy();
+    expect(screen.queryByTestId('colecao-reprises')).toBeNull();
+
+    await fireEvent.press(screen.getByText('Assistir'));
+    expect(mockPush).toHaveBeenCalledWith('/reprise/mes/2026-12');
+
+    await fireEvent.press(screen.getByText('Ver todas'));
+    expect(screen.getByTestId('colecao-reprises')).toBeTruthy();
+    expect(screen.getByText('Recolher')).toBeTruthy();
+
+    await fireEvent.press(screen.getByText('Recolher'));
+    expect(screen.getByTestId('colecao-reprises-faixa')).toBeTruthy();
+  });
+
+  test('no modo recolhivel com abertoInicial=true já começa expandido', async () => {
+    const dados: ColecaoReprisesDados = {
+      anos: [],
+      mesAtual: {
+        periodo: criarPeriodoReprise('mes', 2027, 1),
+        dataAbertura: '2027-02-01',
+      },
+      meses: [],
+    };
+
+    mockUseColecao.mockReturnValue({
+      data: dados,
+    } as ReturnType<typeof useColecaoReprises>);
+
+    await render(
+      <ThemeProvider>
+        <ColecaoReprises recolhivel abertoInicial />
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByTestId('colecao-reprises')).toBeTruthy();
+    expect(screen.getByText('Recolher')).toBeTruthy();
+  });
 });

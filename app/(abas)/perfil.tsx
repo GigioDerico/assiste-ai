@@ -13,7 +13,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AvatarUsuario } from '../../src/componentes/AvatarUsuario';
 import { Botao } from '../../src/componentes/Botao';
 import { Cartao } from '../../src/componentes/Cartao';
-import { ColecaoReprises } from '../../src/componentes/ColecaoReprises';
 import { IconeCamera, IconeSair } from '../../src/componentes/Icones';
 import { PicoteVertical } from '../../src/componentes/Picote';
 import { SeloDiretor } from '../../src/componentes/SeloDiretor';
@@ -264,8 +263,6 @@ export default function PerfilScreen() {
                 </Text>
               </View>
             </View>
-
-            <ColecaoReprises />
 
             <Cartao style={estilos.cartaoEdicao}>
               <Text

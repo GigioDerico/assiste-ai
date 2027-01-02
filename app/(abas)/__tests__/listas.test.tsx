@@ -19,6 +19,7 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({
     push: mockPush,
   }),
+  useLocalSearchParams: () => ({}),
 }));
 
 jest.mock('react-native-safe-area-context', () => {
@@ -38,6 +39,10 @@ jest.mock('../../../src/dados/consultas/listas', () => ({
 
 jest.mock('../../../src/dados/consultas/avaliacoes', () => ({
   useToggleQueroAssistir: jest.fn(),
+}));
+
+jest.mock('../../../src/dados/consultas/reprise', () => ({
+  useColecaoReprises: jest.fn(() => ({ data: undefined })),
 }));
 
 const mockAssistindo = jest.fn(() => ({ itens: [] as unknown[], total: 0 }));
