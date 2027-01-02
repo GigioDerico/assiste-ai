@@ -29,7 +29,7 @@ const CACHE_TEMPORADA_COMPLETA_MS = 30 * 24 * 60 * 60 * 1000;
 const CACHE_TEMPORADA_INCOMPLETA_MS = 7 * 24 * 60 * 60 * 1000;
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export type AcaoReprise = 'abrir' | 'conferir_datas' | 'marcar_vista';
+export type AcaoReprise = 'abrir' | 'conferir_datas' | 'listar_lotes' | 'marcar_vista';
 
 export interface RegistroRepriseBanco {
   userId: string;
@@ -74,6 +74,7 @@ export interface RespostaReprise {
   vistaEm: string | null;
   criadaEm: string;
   diasEmLote: DiaEmLoteResposta[];
+  totalRegistrosBruto?: number;
 }
 
 export interface RepoReprise {
@@ -310,6 +311,7 @@ function montarDiasEmLoteDetalhados(
 function formatarResposta(
   registro: RegistroRepriseBanco,
   diasEmLote: DiaEmLoteResposta[],
+  totalRegistrosBruto?: number,
 ): RespostaReprise {
   return {
     tipo: registro.tipo,
@@ -320,6 +322,7 @@ function formatarResposta(
     vistaEm: registro.vistaEm,
     criadaEm: registro.criadaEm,
     diasEmLote,
+    ...(totalRegistrosBruto !== undefined ? { totalRegistrosBruto } : {}),
   };
 }
 
@@ -486,7 +489,6 @@ function criarRepoPadrao(): RepoReprise {
         .eq('user_id', params.userId)
         .eq('tipo', params.tipo)
         .eq('inicio', params.inicio)
-        .is('datas_conferidas_em', null)
         .select(
           'user_id, tipo, inicio, dados, fora, datas_conferidas_em, vista_em, criada_em',
         )
@@ -688,6 +690,7 @@ export async function processarReprise(
   if (
     actionRaw !== 'abrir' &&
     actionRaw !== 'conferir_datas' &&
+    actionRaw !== 'listar_lotes' &&
     actionRaw !== 'marcar_vista'
   ) {
     throw new ErroFuncao('invalid_action', 400);
@@ -725,6 +728,20 @@ export async function processarReprise(
     return formatarResposta(atualizada, []);
   }
 
+  if (action === 'listar_lotes') {
+    const existente = await repo.buscarReprise(userId, periodo.tipo, periodo.inicio);
+    if (!existente) {
+      throw new ErroFuncao('reprise_not_found', 404);
+    }
+    const { entradas } = await repo.listarEntradasESelos(
+      userId,
+      periodo.inicio,
+      periodo.fim,
+    );
+    const diasEmLote = montarDiasEmLoteDetalhados(entradas, periodo);
+    return formatarResposta(existente, diasEmLote, entradas.length);
+  }
+
   if (action === 'conferir_datas') {
     if (!Array.isArray(pedido.fora)) {
       throw new ErroFuncao('invalid_fora', 400);
@@ -738,9 +755,6 @@ export async function processarReprise(
     }
 
     const existente = await repo.buscarReprise(userId, periodo.tipo, periodo.inicio);
-    if (existente && existente.datasConferidasEm !== null) {
-      throw new ErroFuncao('already_confirmed', 409);
-    }
 
     const { entradas, selos } = await repo.listarEntradasESelos(
       userId,
@@ -776,7 +790,7 @@ export async function processarReprise(
         datasConferidasEm: agoraIso,
       });
       if (!atualizada) {
-        throw new ErroFuncao('already_confirmed', 409);
+        throw new ErroFuncao('database_error', 500);
       }
       return formatarResposta(atualizada, []);
     }

@@ -37,6 +37,9 @@ export interface RepriseCenasProps {
   aoFechar: () => void;
   /** Disponibilizado na Etapa 5 (Cartões) para abrir a prévia de compartilhamento. */
   aoCompartilhar?: (cenaAtual: IdCenaReprise) => void;
+  /** Reabre a tela "Conferir as datas" para ajustar títulos em lote. */
+  aoAjustarDatas?: () => void;
+  carregandoAjusteDatas?: boolean;
   aoMudarCena?: (cena: IdCenaReprise, indice: number) => void;
   /** Pausa temporariamente o avanço automático (ex.: enquanto o modal de compartilhar está aberto). */
   pausadoExterno?: boolean;
@@ -361,6 +364,8 @@ export function RepriseCenas({
   periodo,
   aoFechar,
   aoCompartilhar,
+  aoAjustarDatas,
+  carregandoAjusteDatas = false,
   aoMudarCena,
   pausadoExterno = false,
 }: RepriseCenasProps) {
@@ -1466,6 +1471,29 @@ export function RepriseCenas({
                 </Text>
               </Pressable>
             ) : null}
+
+            {aoAjustarDatas ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Ajustar datas"
+                disabled={carregandoAjusteDatas}
+                onPress={aoAjustarDatas}
+                style={({ pressed }) => [
+                  estilos.botaoRodapeFantasma,
+                  pressed && estilos.pressionado,
+                  carregandoAjusteDatas && estilos.desabilitado,
+                ]}
+              >
+                <Text
+                  style={[
+                    estilos.textoBotaoRodape,
+                    { color: paleta.texto, fontFamily: tema.fonte.textoSemi },
+                  ]}
+                >
+                  {carregandoAjusteDatas ? 'Abrindo...' : 'Ajustar datas'}
+                </Text>
+              </Pressable>
+            ) : null}
           </>
         ) : aoCompartilhar ? (
           <Pressable
@@ -1662,9 +1690,10 @@ const estilos = StyleSheet.create({
     paddingBottom: 20,
     paddingTop: 8,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 12,
+    gap: 10,
     zIndex: 4,
   },
   botaoRodape: {
@@ -1673,6 +1702,15 @@ const estilos = StyleSheet.create({
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  botaoRodapeFantasma: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  desabilitado: {
+    opacity: 0.6,
   },
   textoBotaoRodape: {
     fontSize: 15,

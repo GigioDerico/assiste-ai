@@ -591,10 +591,10 @@ describe('domínio/reprise', () => {
     ]);
   });
 
-  test('detecta dias com mais de 8 títulos e exclui registros marcados em fora', () => {
+  test('detecta dias com 3 ou mais títulos e exclui registros marcados em fora', () => {
     const dezembro = criarPeriodoReprise('mes', 2026, 12);
 
-    const lote9 = Array.from({ length: 9 }, (_, i) =>
+    const lote4 = Array.from({ length: 4 }, (_, i) =>
       criarEntrada({
         id: `lote-${i + 1}`,
         tmdbId: 200 + i,
@@ -603,7 +603,7 @@ describe('domínio/reprise', () => {
         score: 10,
       }),
     );
-    const diaNormal8 = Array.from({ length: 8 }, (_, i) =>
+    const diaNormal2 = Array.from({ length: 2 }, (_, i) =>
       criarEntrada({
         id: `ok-${i + 1}`,
         tmdbId: 300 + i,
@@ -612,20 +612,28 @@ describe('domínio/reprise', () => {
         score: 7,
       }),
     );
-    const todas = [...lote9, ...diaNormal8];
+    const outroDia1 = criarEntrada({
+      id: 'ok-3',
+      tmdbId: 310,
+      title: 'Normal 3',
+      watchedOn: '2026-12-12',
+      score: 7,
+    });
+    const todas = [...lote4, ...diaNormal2, outroDia1];
 
-    // 8 num dia não dispara; 9 dispara
+    // 2 num dia não dispara; 3 ou mais dispara
     const lotes = detectarDiasEmLote(todas, dezembro);
     expect(lotes).toHaveLength(1);
     expect(lotes[0].data).toBe('2026-12-20');
-    expect(lotes[0].total).toBe(9);
-    expect(lotes[0].ids).toHaveLength(9);
+    expect(lotes[0].total).toBe(4);
+    expect(lotes[0].ids).toHaveLength(4);
     expect(lotes[0].amostra).toHaveLength(3);
 
-    // Excluindo os 9 em lote, restam os 8 normais e o melhor passa a ser nota 7
+    // Excluindo os 4 em lote, restam os 3 normais e o melhor passa a ser nota 7
     const filtrada = calcularReprise(dezembro, todas, { fora: lotes[0].ids });
-    expect(filtrada.totalRegistros).toBe(8);
-    expect(filtrada.filmes).toBe(8);
+    expect(filtrada.totalRegistros).toBe(3);
+    expect(filtrada.filmes).toBe(3);
     expect(filtrada.melhor?.score).toBe(7);
+    expect(filtrada.temDiasEmLote).toBe(true);
   });
 });

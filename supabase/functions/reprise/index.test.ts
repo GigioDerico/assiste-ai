@@ -79,7 +79,7 @@ function criarRepoEmMemoria(inicial?: {
     atualizarDatasConferidas(params) {
       const k = chaveReprise(params.userId, params.tipo, params.inicio);
       const existente = reprises.get(k);
-      if (!existente || existente.datasConferidasEm !== null) {
+      if (!existente) {
         return Promise.resolve(null);
       }
       const atualizado: RegistroRepriseBanco = {
@@ -353,6 +353,7 @@ Deno.test(
           mediaType: 'tv',
           tmdbId: 400,
           seasonNumber: 1,
+          watchedOn: '2026-12-01',
           runtimeMinutes: null,
         }),
         // Série marcada inteira com 1 temporada -> deve buscar T1 no TMDB (com 1 ep sem runtime)
@@ -362,6 +363,7 @@ Deno.test(
           tmdbId: 401,
           seasonNumber: null,
           seasonCount: 1,
+          watchedOn: '2026-12-05',
           runtimeMinutes: null,
         }),
         // Série marcada inteira com 4 temporadas -> NÃO deve chamar TMDB
@@ -371,6 +373,7 @@ Deno.test(
           tmdbId: 402,
           seasonNumber: null,
           seasonCount: 4,
+          watchedOn: '2026-12-10',
           runtimeMinutes: null,
         }),
         // Temporada cujo TMDB retorna 404 -> não derruba, marca incompleto
@@ -379,6 +382,7 @@ Deno.test(
           mediaType: 'tv',
           tmdbId: 403,
           seasonNumber: 2,
+          watchedOn: '2026-12-15',
           runtimeMinutes: null,
         }),
       ],
@@ -439,9 +443,9 @@ Deno.test(
 );
 
 Deno.test(
-  'detecta lote > 8 títulos num dia, aplica conferir_datas uma única vez e marca vista',
+  'detecta lote >= 3 títulos num dia, permite reabrir listar_lotes, reconferir datas e marcar vista',
   async () => {
-    const lote9 = Array.from({ length: 9 }, (_, i) =>
+    const lote4 = Array.from({ length: 4 }, (_, i) =>
       criarEntrada({
         id: uuidTeste(10 + i),
         tmdbId: 500 + i,
@@ -462,9 +466,9 @@ Deno.test(
       }),
     );
 
-    const memoria = criarRepoEmMemoria({ entradas: [...lote9, ...normais3] });
+    const memoria = criarRepoEmMemoria({ entradas: [...lote4, ...normais3] });
 
-    // 1) Primeira abertura detecta o lote de 9 títulos e deixa datasConferidasEm = null
+    // 1) Primeira abertura detecta o lote de 4 títulos e deixa datasConferidasEm = null
     const aberta = await processarReprise(
       USER_ID,
       { tipo: 'mes', inicio: '2026-12' },
@@ -473,8 +477,8 @@ Deno.test(
     assertEquals(aberta.datasConferidasEm, null);
     assertEquals(aberta.diasEmLote.length, 1);
     assertEquals(aberta.diasEmLote[0].data, '2026-12-20');
-    assertEquals(aberta.diasEmLote[0].total, 9);
-    assertEquals(aberta.diasEmLote[0].itens.length, 9);
+    assertEquals(aberta.diasEmLote[0].total, 4);
+    assertEquals(aberta.diasEmLote[0].itens.length, 4);
 
     // 2) UUID inválido em fora é recusado
     await assertRejects(
@@ -493,7 +497,7 @@ Deno.test(
       'invalid_fora',
     );
 
-    // 3) Confirma deixando os 9 fora (e inclui um UUID que não é do período, que deve ser ignorado)
+    // 3) Confirma deixando os 4 fora (e inclui um UUID que não é do período, que deve ser ignorado)
     const idAlheio = uuidTeste(999);
     const conferida = await processarReprise(
       USER_ID,
@@ -508,23 +512,29 @@ Deno.test(
 
     assertEquals(conferida.datasConferidasEm, AGORA_JAN_2027.toISOString());
     assertEquals(conferida.diasEmLote, []);
-    assertEquals(conferida.fora.length, 9);
+    assertEquals(conferida.fora.length, 4);
     assertEquals(conferida.fora.includes(idAlheio), false);
     assertEquals(conferida.dados.filmes, 3);
     assertEquals(conferida.dados.tempo.minutos, 270);
     assertEquals(conferida.dados.melhor?.score, 8);
 
-    // 4) Tentar conferir de novo falha com 409 already_confirmed
-    await assertRejects(
-      () =>
-        processarReprise(
-          USER_ID,
-          { action: 'conferir_datas', tipo: 'mes', inicio: '2026-12', fora: [] },
-          { repo: memoria.repo, agora: AGORA_JAN_2027 },
-        ),
-      ErroFuncao,
-      'already_confirmed',
+    // 4) Permite listar_lotes e reconferir datas caso a pessoa tenha escolhido errado
+    const lotes = await processarReprise(
+      USER_ID,
+      { action: 'listar_lotes', tipo: 'mes', inicio: '2026-12' },
+      { repo: memoria.repo, agora: AGORA_JAN_2027 },
     );
+    assertEquals(lotes.diasEmLote.length, 1);
+    assertEquals(lotes.totalRegistrosBruto, 7);
+
+    const reconferida = await processarReprise(
+      USER_ID,
+      { action: 'conferir_datas', tipo: 'mes', inicio: '2026-12', fora: [] },
+      { repo: memoria.repo, agora: AGORA_JAN_2027 },
+    );
+    assertEquals(reconferida.fora, []);
+    assertEquals(reconferida.dados.filmes, 7);
+    assertEquals(reconferida.dados.melhor?.score, 10);
 
     // 5) Marcar como vista grava o primeiro timestamp e preserva em chamadas seguintes
     const vista1 = await processarReprise(

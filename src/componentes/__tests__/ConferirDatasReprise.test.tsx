@@ -77,5 +77,10 @@ describe('ConferirDatasReprise', () => {
     expect(ultimoFora).toHaveLength(8);
     expect(ultimoFora).not.toContain('id-1');
     expect(ultimoFora).toContain('id-2');
+
+    // 4) Botão rápido "Incluir dia" inclui todos os 9 títulos do dia de uma vez
+    await fireEvent.press(screen.getByLabelText('Incluir todos de 20 de dezembro'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver a reprise' }));
+    expect(aoConfirmar).toHaveBeenLastCalledWith([]);
   });
 });

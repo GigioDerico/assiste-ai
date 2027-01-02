@@ -22,7 +22,7 @@ export const MINIMO_TITULOS_REPRISE: Readonly<Record<TipoReprise, number>> = {
   ano: 10,
 };
 
-export const LIMITE_TITULOS_POR_DIA = 8;
+export const LIMITE_TITULOS_POR_DIA = 2;
 
 export const ORDEM_CENAS_MES: readonly IdCenaReprise[] = [
   'abertura',
@@ -195,6 +195,7 @@ export interface DadosReprise {
   meses: MesReprise[];
   generos: GeneroReprise[];
   cenas: IdCenaReprise[];
+  temDiasEmLote?: boolean;
 }
 
 export interface DiaEmLote {
@@ -739,6 +740,8 @@ export function calcularReprise(
       return a.nome.localeCompare(b.nome, 'pt-BR');
     });
 
+  const temDiasEmLote = detectarDiasEmLote(entradas, periodo).length > 0;
+
   const base: Omit<DadosReprise, 'cenas'> = {
     tipo: periodo.tipo,
     inicio: periodo.inicio,
@@ -756,6 +759,7 @@ export function calcularReprise(
     top5,
     meses,
     generos,
+    temDiasEmLote,
   };
 
   return {

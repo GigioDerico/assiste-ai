@@ -27,8 +27,8 @@ export const MINIMO_TITULOS_REPRISE: Readonly<Record<TipoReprise, number>> = {
 /** Dias corridos em que a chamada da Reprise mensal aparece na Bilheteria. */
 export const DIAS_CHAMADA_BILHETERIA_MES = 7;
 
-/** Quantidade de registros num único dia acima da qual a tela Conferir as datas abre. */
-export const LIMITE_TITULOS_POR_DIA = 8;
+/** Quantidade acima da qual (3 ou mais títulos num único dia) a tela Conferir as datas abre. */
+export const LIMITE_TITULOS_POR_DIA = 2;
 
 /** Tempo padrão de cada cena automática, em milissegundos. */
 export const DURACAO_CENA_REPRISE_MS = 7000;
@@ -225,6 +225,8 @@ export interface DadosReprise {
   meses: MesReprise[];
   generos: GeneroReprise[];
   cenas: IdCenaReprise[];
+  /** Verdadeiro quando o período teve algum dia com 3+ títulos (permite reabrir Ajustar datas). */
+  temDiasEmLote?: boolean;
 }
 
 export interface DiaEmLote {
@@ -932,6 +934,8 @@ export function calcularReprise(
       return a.nome.localeCompare(b.nome, 'pt-BR');
     });
 
+  const temDiasEmLote = detectarDiasEmLote(entradas, periodo).length > 0;
+
   const base: Omit<DadosReprise, 'cenas'> = {
     tipo: periodo.tipo,
     inicio: periodo.inicio,
@@ -949,6 +953,7 @@ export function calcularReprise(
     top5,
     meses,
     generos,
+    temDiasEmLote,
   };
 
   return {

@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import {
   useAbrirReprise,
   useConferirDatasReprise,
+  useListarLotesReprise,
   useMarcarRepriseVista,
   type RespostaRepriseFuncao,
 } from '../../../src/dados/consultas/reprise';
@@ -60,6 +61,7 @@ jest.mock('../../../src/temas/useResponsivo', () => ({
 jest.mock('../../../src/dados/consultas/reprise', () => ({
   useAbrirReprise: jest.fn(),
   useConferirDatasReprise: jest.fn(),
+  useListarLotesReprise: jest.fn(),
   useMarcarRepriseVista: jest.fn(),
 }));
 
@@ -82,6 +84,9 @@ const mockUseAbrirReprise = useAbrirReprise as jest.MockedFunction<
 const mockUseConferirDatas = useConferirDatasReprise as jest.MockedFunction<
   typeof useConferirDatasReprise
 >;
+const mockUseListarLotes = useListarLotesReprise as jest.MockedFunction<
+  typeof useListarLotesReprise
+>;
 const mockUseMarcarVista = useMarcarRepriseVista as jest.MockedFunction<
   typeof useMarcarRepriseVista
 >;
@@ -97,11 +102,13 @@ async function renderTela() {
 describe('Tela /reprise/[tipo]/[inicio]', () => {
   const mockMutate = jest.fn();
   const mockConferirMutateAsync = jest.fn();
+  const mockListarLotesMutateAsync = jest.fn();
 
   beforeEach(() => {
     mockParams = { tipo: 'mes', inicio: '2026-12' };
     mockMutate.mockReset();
     mockConferirMutateAsync.mockReset().mockResolvedValue(undefined);
+    mockListarLotesMutateAsync.mockReset().mockResolvedValue({ diasEmLote: [] });
     mockUseMarcarVista.mockReturnValue({
       mutate: mockMutate,
     } as unknown as ReturnType<typeof useMarcarRepriseVista>);
@@ -109,6 +116,10 @@ describe('Tela /reprise/[tipo]/[inicio]', () => {
       mutateAsync: mockConferirMutateAsync,
       isPending: false,
     } as unknown as ReturnType<typeof useConferirDatasReprise>);
+    mockUseListarLotes.mockReturnValue({
+      mutateAsync: mockListarLotesMutateAsync,
+      isPending: false,
+    } as unknown as ReturnType<typeof useListarLotesReprise>);
   });
 
   test('mostra aviso para endereço de período inválido', async () => {

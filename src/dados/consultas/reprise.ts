@@ -42,6 +42,7 @@ export interface RespostaRepriseFuncao {
   vistaEm: string | null;
   criadaEm: string;
   diasEmLote: DiaEmLoteResposta[];
+  totalRegistrosBruto?: number;
 }
 
 export interface ChamadaRepriseDisponivel {
@@ -144,6 +145,21 @@ export function useConferirDatasReprise() {
         queryKey: chaveQueryColecaoReprises(userId),
       });
     },
+  });
+}
+
+/** Lista os dias com 3+ títulos de uma reprise já salva para reabrir "Ajustar datas". */
+export function useListarLotesReprise() {
+  return useMutation({
+    mutationFn: (params: { tipo: TipoReprise; inicio: string }) =>
+      chamarFuncao<
+        { action: 'listar_lotes'; tipo: TipoReprise; inicio: string },
+        RespostaRepriseFuncao
+      >('reprise', {
+        action: 'listar_lotes',
+        tipo: params.tipo,
+        inicio: params.inicio,
+      }),
   });
 }
 

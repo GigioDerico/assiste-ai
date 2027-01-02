@@ -23,6 +23,8 @@ export interface ConferirDatasRepriseProps {
   periodo: PeriodoReprise;
   totalRegistrosPeriodo: number;
   diasEmLote: readonly DiaEmLoteResposta[];
+  /** Seleção já salva ao reabrir "Ajustar datas". */
+  foraInicial?: readonly string[];
   salvando: boolean;
   erro: string | null;
   aoConfirmar: (fora: string[]) => void;
@@ -57,31 +59,53 @@ function formatarDiaExtenso(dataIso: string): string {
 }
 
 /**
- * Tela "Conferir as datas": aparece uma única vez antes da 1ª cena quando um dia
- * tem mais de 8 títulos marcados. Títulos deixados fora continuam nas Sessões vistas.
+ * Tela "Conferir as datas": aparece antes da 1ª cena quando há dia com 3+ títulos
+ * marcados (e pode ser reaberta pelo botão "Ajustar datas"). Títulos deixados fora
+ * continuam intactos nas Sessões vistas, com a nota.
  */
 export function ConferirDatasReprise({
   periodo,
   totalRegistrosPeriodo,
   diasEmLote,
+  foraInicial,
   salvando,
   erro,
   aoConfirmar,
   aoFechar,
 }: ConferirDatasRepriseProps) {
   const { tema } = useTema();
-  const [escolha, setEscolha] = useState<EscolhaDatas>('fora');
 
-  const todosItensLote = useMemo(
-    () =>
-      diasEmLote.flatMap((dia) => dia.itens.map((item) => ({ ...item, data: dia.data }))),
+  const diasOrdenados = useMemo(
+    () => [...diasEmLote].sort((a, b) => a.data.localeCompare(b.data)),
     [diasEmLote],
   );
-  const todosIdsLote = useMemo(() => diasEmLote.flatMap((dia) => dia.ids), [diasEmLote]);
+  const todosItensLote = useMemo(
+    () =>
+      diasOrdenados.flatMap((dia) =>
+        dia.itens.map((item) => ({ ...item, data: dia.data })),
+      ),
+    [diasOrdenados],
+  );
+  const todosIdsLote = useMemo(
+    () => diasOrdenados.flatMap((dia) => dia.ids),
+    [diasOrdenados],
+  );
 
-  // Na opção "Escolher um por um", começa deixando os itens do lote fora (a pessoa marca os que viu mesmo).
-  const [excluidosIndividuais, setExcluidosIndividuais] = useState<Set<string>>(
-    () => new Set(todosIdsLote),
+  const [escolha, setEscolha] = useState<EscolhaDatas>(() => {
+    if (!foraInicial || foraInicial.length === 0) {
+      return 'fora';
+    }
+    const conjunto = new Set(foraInicial);
+    const excluidosNoLote = todosIdsLote.filter((id) => conjunto.has(id)).length;
+    if (excluidosNoLote > 0 && excluidosNoLote < todosIdsLote.length) {
+      return 'escolher';
+    }
+    return 'fora';
+  });
+
+  // Na opção "Escolher um por um", parte dos IDs já excluídos (ou de todo o lote na 1ª vez).
+  const [excluidosIndividuais, setExcluidosIndividuais] = useState<Set<string>>(() =>
+    foraInicial && foraInicial.length > 0 ? new Set(foraInicial) : new Set(todosIdsLote),
   );
 
   const rotulo = useMemo(() => rotuloPeriodoReprise(periodo), [periodo]);
@@ -115,6 +139,20 @@ export function ConferirDatasReprise({
         proximo.delete(id);
       } else {
         proximo.add(id);
+      }
+      return proximo;
+    });
+  }
+
+  function alternarDiaInteiro(idsDia: readonly string[], incluirDia: boolean) {
+    setExcluidosIndividuais((atual) => {
+      const proximo = new Set(atual);
+      for (const id of idsDia) {
+        if (incluirDia) {
+          proximo.delete(id);
+        } else {
+          proximo.add(id);
+        }
       }
       return proximo;
     });
@@ -301,78 +339,142 @@ export function ConferirDatasReprise({
             >
               Marque os títulos que você realmente assistiu neste período:
             </Text>
-            {todosItensLote.map((item, idx) => {
-              const incluido = !excluidosIndividuais.has(item.id);
-              const subtitulo = [
-                item.mediaType === 'tv' && item.seasonNumber !== null
-                  ? `T${item.seasonNumber}`
-                  : item.mediaType === 'tv'
-                    ? 'Série'
-                    : 'Filme',
-                item.score !== null ? `nota ${item.score}` : null,
-                formatarDiaExtenso(item.data),
-              ]
-                .filter(Boolean)
-                .join(' · ');
-
+            {diasOrdenados.map((dia, indiceDia) => {
+              const todosIncluidosNoDia = dia.ids.every(
+                (id) => !excluidosIndividuais.has(id),
+              );
+              const rotuloDia = formatarDiaExtenso(dia.data);
               return (
-                <Pressable
-                  key={item.id}
-                  accessibilityRole="checkbox"
-                  accessibilityLabel={`${item.title}, ${subtitulo}`}
-                  accessibilityState={{ checked: incluido }}
-                  onPress={() => alternarItemIndividual(item.id)}
-                  style={({ pressed }) => [
-                    estilos.itemIndividual,
-                    idx > 0 && {
-                      borderTopWidth: 1,
-                      borderTopColor: tema.cor.borda,
-                    },
-                    pressed && estilos.pressionado,
-                  ]}
-                >
+                <View key={dia.data}>
                   <View
                     style={[
-                      estilos.caixaCheck,
-                      {
-                        borderColor: incluido ? tema.cor.destaque : tema.cor.textoSuave,
-                        backgroundColor: incluido ? tema.cor.destaque : 'transparent',
+                      estilos.cabecalhoDia,
+                      indiceDia > 0 && {
+                        borderTopWidth: 1,
+                        borderTopColor: tema.cor.borda,
                       },
                     ]}
                   >
-                    {incluido ? (
-                      <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
-                        <Path
-                          d="M5 12.5L9.5 17L19 7.5"
-                          stroke={tema.cor.sobreDestaque}
-                          strokeWidth={3}
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </Svg>
-                    ) : null}
-                  </View>
-                  <View style={estilos.itemIndividualTexto}>
                     <Text
-                      numberOfLines={1}
                       style={[
-                        estilos.itemIndividualTitulo,
-                        { color: tema.cor.texto, fontFamily: tema.fonte.textoSemi },
+                        estilos.tituloDia,
+                        { color: tema.cor.texto, fontFamily: tema.fonte.textoNegrito },
                       ]}
                     >
-                      {item.title}
+                      {`${rotuloDia} (${dia.total})`}
                     </Text>
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        estilos.itemIndividualSub,
-                        { color: tema.cor.textoSuave, fontFamily: tema.fonte.texto },
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        todosIncluidosNoDia
+                          ? `Tirar todos de ${rotuloDia}`
+                          : `Incluir todos de ${rotuloDia}`
+                      }
+                      onPress={() => alternarDiaInteiro(dia.ids, !todosIncluidosNoDia)}
+                      style={({ pressed }) => [
+                        estilos.botaoDia,
+                        pressed && estilos.pressionado,
                       ]}
                     >
-                      {subtitulo}
-                    </Text>
+                      <Text
+                        style={[
+                          estilos.textoBotaoDia,
+                          {
+                            color: tema.cor.destaqueTexto,
+                            fontFamily: tema.fonte.textoSemi,
+                          },
+                        ]}
+                      >
+                        {todosIncluidosNoDia ? 'Tirar dia' : 'Incluir dia'}
+                      </Text>
+                    </Pressable>
                   </View>
-                </Pressable>
+
+                  {dia.itens.map((item) => {
+                    const incluido = !excluidosIndividuais.has(item.id);
+                    const subtitulo = [
+                      item.mediaType === 'tv' && item.seasonNumber !== null
+                        ? `T${item.seasonNumber}`
+                        : item.mediaType === 'tv'
+                          ? 'Série'
+                          : 'Filme',
+                      item.score !== null ? `nota ${item.score}` : null,
+                      rotuloDia,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ');
+
+                    return (
+                      <Pressable
+                        key={item.id}
+                        accessibilityRole="checkbox"
+                        accessibilityLabel={`${item.title}, ${subtitulo}`}
+                        accessibilityState={{ checked: incluido }}
+                        onPress={() => alternarItemIndividual(item.id)}
+                        style={({ pressed }) => [
+                          estilos.itemIndividual,
+                          {
+                            borderTopWidth: 1,
+                            borderTopColor: tema.cor.borda,
+                          },
+                          pressed && estilos.pressionado,
+                        ]}
+                      >
+                        <View
+                          style={[
+                            estilos.caixaCheck,
+                            {
+                              borderColor: incluido
+                                ? tema.cor.destaque
+                                : tema.cor.textoSuave,
+                              backgroundColor: incluido
+                                ? tema.cor.destaque
+                                : 'transparent',
+                            },
+                          ]}
+                        >
+                          {incluido ? (
+                            <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
+                              <Path
+                                d="M5 12.5L9.5 17L19 7.5"
+                                stroke={tema.cor.sobreDestaque}
+                                strokeWidth={3}
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                              />
+                            </Svg>
+                          ) : null}
+                        </View>
+                        <View style={estilos.itemIndividualTexto}>
+                          <Text
+                            numberOfLines={1}
+                            style={[
+                              estilos.itemIndividualTitulo,
+                              {
+                                color: tema.cor.texto,
+                                fontFamily: tema.fonte.textoSemi,
+                              },
+                            ]}
+                          >
+                            {item.title}
+                          </Text>
+                          <Text
+                            numberOfLines={1}
+                            style={[
+                              estilos.itemIndividualSub,
+                              {
+                                color: tema.cor.textoSuave,
+                                fontFamily: tema.fonte.texto,
+                              },
+                            ]}
+                          >
+                            {subtitulo}
+                          </Text>
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               );
             })}
           </View>
@@ -495,6 +597,25 @@ const estilos = StyleSheet.create({
   ajudaLista: {
     fontSize: 13,
     paddingVertical: 6,
+  },
+  cabecalhoDia: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 10,
+    paddingBottom: 6,
+    gap: 8,
+  },
+  tituloDia: {
+    fontSize: 14,
+  },
+  botaoDia: {
+    minHeight: 44,
+    paddingHorizontal: 10,
+    justifyContent: 'center',
+  },
+  textoBotaoDia: {
+    fontSize: 13,
   },
   itemIndividual: {
     minHeight: 54,

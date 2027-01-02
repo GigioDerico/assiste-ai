@@ -11,7 +11,9 @@ import { usePerfil } from '../../../src/dados/consultas/perfil';
 import {
   useAbrirReprise,
   useConferirDatasReprise,
+  useListarLotesReprise,
   useMarcarRepriseVista,
+  type DiaEmLoteResposta,
 } from '../../../src/dados/consultas/reprise';
 import { ErroFuncaoCliente } from '../../../src/dados/funcoes';
 import {
@@ -52,19 +54,25 @@ export default function RepriseScreen() {
 
   const repriseQuery = useAbrirReprise(jaFechou ? periodo : null);
   const conferirDatas = useConferirDatasReprise();
+  const listarLotes = useListarLotesReprise();
   const marcarVista = useMarcarRepriseVista();
   const perfil = usePerfil();
   const marcouVistaRef = useRef<string | null>(null);
   const [cenaCompartilhar, setCenaCompartilhar] = useState<IdCenaReprise | null>(null);
+  const [lotesReabertos, setLotesReabertos] = useState<{
+    dias: DiaEmLoteResposta[];
+    totalBruto: number;
+  } | null>(null);
   const [erroConferir, setErroConferir] = useState<string | null>(null);
 
   const resposta = repriseQuery.data;
-  const precisaConferirDatas = Boolean(
+  const precisaConferirInicial = Boolean(
     resposta && resposta.datasConferidasEm === null && resposta.diasEmLote.length > 0,
   );
+  const mostrandoConferirDatas = precisaConferirInicial || lotesReabertos !== null;
 
   useEffect(() => {
-    if (!periodo || !resposta || precisaConferirDatas) return;
+    if (!periodo || !resposta || mostrandoConferirDatas) return;
     if (!resposta.dados.temMinimo || resposta.vistaEm) return;
 
     const chave = `${periodo.tipo}:${periodo.inicio}`;
@@ -72,7 +80,7 @@ export default function RepriseScreen() {
     marcouVistaRef.current = chave;
 
     marcarVista.mutate({ tipo: periodo.tipo, inicio: periodo.inicio });
-  }, [marcarVista, periodo, precisaConferirDatas, resposta]);
+  }, [marcarVista, mostrandoConferirDatas, periodo, resposta]);
 
   const fechar = useCallback(() => {
     if (router.canGoBack()) {
@@ -185,8 +193,31 @@ export default function RepriseScreen() {
   }
 
   const { dados } = resposta;
+  const podeAjustarDatas = Boolean(dados.temDiasEmLote || resposta.fora.length > 0);
 
-  if (precisaConferirDatas) {
+  async function abrirAjusteDatas() {
+    if (!periodo) return;
+    setErroConferir(null);
+    try {
+      const resLotes = await listarLotes.mutateAsync({
+        tipo: periodo.tipo,
+        inicio: periodo.inicio,
+      });
+      if (resLotes.diasEmLote.length > 0) {
+        setLotesReabertos({
+          dias: resLotes.diasEmLote,
+          totalBruto: resLotes.totalRegistrosBruto ?? dados.totalRegistros,
+        });
+      }
+    } catch {
+      setErroConferir('Não foi possível abrir os títulos deste período agora.');
+    }
+  }
+
+  if (mostrandoConferirDatas) {
+    const dias = lotesReabertos ? lotesReabertos.dias : resposta.diasEmLote;
+    const totalBruto = lotesReabertos ? lotesReabertos.totalBruto : dados.totalRegistros;
+
     return (
       <SafeAreaView
         edges={['top', 'bottom']}
@@ -194,11 +225,18 @@ export default function RepriseScreen() {
       >
         <ConferirDatasReprise
           periodo={periodo}
-          totalRegistrosPeriodo={dados.totalRegistros}
-          diasEmLote={resposta.diasEmLote}
+          totalRegistrosPeriodo={totalBruto}
+          diasEmLote={dias}
+          foraInicial={lotesReabertos ? resposta.fora : undefined}
           salvando={conferirDatas.isPending}
           erro={erroConferir}
-          aoFechar={fechar}
+          aoFechar={() => {
+            if (lotesReabertos) {
+              setLotesReabertos(null);
+            } else {
+              fechar();
+            }
+          }}
           aoConfirmar={(fora) => {
             setErroConferir(null);
             void conferirDatas
@@ -206,6 +244,9 @@ export default function RepriseScreen() {
                 tipo: periodo.tipo,
                 inicio: periodo.inicio,
                 fora,
+              })
+              .then(() => {
+                setLotesReabertos(null);
               })
               .catch(() => {
                 setErroConferir(
@@ -226,6 +267,15 @@ export default function RepriseScreen() {
       qtd === 0
         ? `Nenhum título registrado neste período. A ${NOME_REPRISE_MINUSCULO} abre a partir de ${minimo} títulos.`
         : `Você registrou ${qtd} ${qtd === 1 ? 'título' : 'títulos'} neste período. A ${NOME_REPRISE_MINUSCULO} abre com pelo menos ${minimo}.`,
+      podeAjustarDatas ? (
+        <Botao
+          titulo="Ajustar datas"
+          carregando={listarLotes.isPending}
+          onPress={() => {
+            void abrirAjusteDatas();
+          }}
+        />
+      ) : undefined,
     );
   }
 
@@ -240,6 +290,14 @@ export default function RepriseScreen() {
         aoFechar={fechar}
         pausadoExterno={cenaCompartilhar !== null}
         aoCompartilhar={(cenaAtual) => setCenaCompartilhar(cenaAtual)}
+        aoAjustarDatas={
+          podeAjustarDatas
+            ? () => {
+                void abrirAjusteDatas();
+              }
+            : undefined
+        }
+        carregandoAjusteDatas={listarLotes.isPending}
       />
       {cenaCompartilhar !== null ? (
         <CartoesReprise
